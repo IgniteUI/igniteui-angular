@@ -6,6 +6,8 @@ All notable changes for each version of this project will be documented in this 
 
 ### New Functionality
 
+- `IgxButtonDirective`, `IgxIconButtonDirective`
+    - Added a `focusVisible` input. It shows the focused state of the button while the focus is on another element, for example a list that marks the button as its active entry with `aria-activedescendant`. The button still shows the focused state when it has keyboard focus.
 - `IgxComboComponent`
     - Added the `showSelectAll` input. It adds a "Select all" option as the first row of the list, which selects the items that the list shows, or deselects them when all of them are selected. Its checkbox is indeterminate while only some of them are selected. The list shows the option only while it shows items, and with `totalItemCount` it acts on the loaded items. The text comes from the `igx_combo_select_all` resource string.
         ```html
@@ -30,10 +32,15 @@ All notable changes for each version of this project will be documented in this 
 - `IgxButtonDirective`
     - An `aria-label` set on the button, statically or through a binding, is no longer removed. The button changes `aria-label` only through `igxLabel`, and clearing `igxLabel` removes only the value it set (#18009).
     - Buttons that use `igxLabel` no longer receive the label styles of `IgxLabelDirective`, such as its text color (#18009).
+- `IgxDragDirective`
+    - A ghost with a margin stays under the pointer while the pointer is held at the edge of the viewport. Previously it moved away from the pointer by its margin on every auto-scroll step.
+    - While a ghost with a margin is rendered, `location` reports the top-left corner of its border box, like `getBoundingClientRect()`. Previously it was off by the margin.
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
     - Auto-sizing columns with `width="auto"` no longer throws when a column group is partly scrolled out of view and one of its child columns with a cell template has no rendered cells. Such a column is now measured when it is scrolled into view.
 - `IgxPivotGridComponent`
     - In the horizontal row layout, a key press that scrolls to another row dimension header, such as `Home` or `End`, now highlights that header. Previously the header that was active before the key press stayed highlighted (#17932).
+- `IgxMaskDirective`
+    - No mask position accepts an emoji or another character that takes two UTF-16 code units. Previously such a character was written into one position, which made the masked text longer than the mask and left the caret in the middle of the character (#17818).
 
 ## 22.3.1
 
@@ -158,6 +165,9 @@ All notable changes for each version of this project will be documented in this 
     - A slide activated through its `active` property now animates in the direction of its position, or in its own `direction` when one is set.
 - `IgxCircularProgressBarComponent`, `IgxLinearProgressBarComponent`
     - In Safari, the initial animation no longer overshoots the value and then crawls back to it. The initial fill and later value changes now use the same transition, so a value that changes while the bar is still animating goes straight to the new value in every browser. The Bootstrap circular bar now also animates its initial fill in RTL.
+- `IgxComboComponent`, `IgxSimpleComboComponent`
+    - The default "Add item" button no longer takes the background or outline of a focused list item when it is reached with the keyboard. It shows the focus state of a flat button instead.
+    - In `IgxSimpleComboComponent`, "Add item" no longer appears focused before it is reached with the keyboard, for example right after typing text that matches no item or when the list reopens.
 - `IgxCsvExporterService`
     - Exporting a grid with summaries no longer adds an extra `GRID_LEVEL_COL` column with the nesting level of each record. Only the grid's columns are exported, as with the Excel and PDF exporters.
 - `IgxDatePickerComponent`
