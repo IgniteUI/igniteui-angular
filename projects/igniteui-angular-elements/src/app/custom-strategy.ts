@@ -38,6 +38,8 @@ class IgxCustomNgElementStrategy extends ComponentNgElementStrategy {
      * content children (e.g. column group `selected`). Retried once content queries resolve.
      */
     private pendingContentValues = new Map<string, any>();
+    /** Component values per input right after they were last set through the element */
+    private appliedInputValues = new Map<string, any>();
     /** Whether the initial content queries of the component have resolved */
     private queriesResolved = false;
     /** Whether the initial content queries of the component and of all its query children have resolved */
@@ -100,6 +102,7 @@ class IgxCustomNgElementStrategy extends ComponentNgElementStrategy {
         this.queriesResolved = false;
         this.contentResolved = false;
         this.pendingContentValues.clear();
+        this.appliedInputValues.clear();
 
         // set componentRef to non-null to prevent DOM moves from re-initializing
         // TODO: Fail handling or cancellation needed?
@@ -333,7 +336,21 @@ class IgxCustomNgElementStrategy extends ComponentNgElementStrategy {
             this.notifyChanges();
             return;
         }
+        if (this.appliedInputValues.has(property) && !this.isSameInputValue(componentRef.instance[property], this.appliedInputValues.get(property))) {
+            // the component changed the value itself (e.g. paging through the UI), so the last value
+            // `setInput` remembers is stale and would make it skip the same value set again
+            ((componentRef as any).previousInputValues as Map<string, any> | null)?.delete(this._inputMap.get(property)!);
+        }
         super.setInputValue(property, value);
+        this.appliedInputValues.set(property, componentRef.instance[property]);
+    }
+
+    /** Arrays with the same items also match, as some getters (e.g. `selectedRows`) build a new array on each read */
+    private isSameInputValue(current: any, applied: any): boolean {
+        if (Array.isArray(current) && Array.isArray(applied)) {
+            return current.length === applied.length && current.every((item, index) => item === applied[index]);
+        }
+        return current === applied;
     }
 
     /**
