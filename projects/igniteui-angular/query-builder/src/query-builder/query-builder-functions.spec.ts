@@ -797,6 +797,9 @@ export class QueryBuilderFunctions {
     public static async selectFieldsInEditModeExpression(fix, deselectItemIndexes, level = 0) {
         QueryBuilderFunctions.clickQueryBuilderFieldsCombo(fix, level);
         fix.detectChanges();
+        // Let ngModel write its pending value to the combo first, or it overwrites the clicked selection
+        await wait();
+        fix.detectChanges();
 
         const dropdownList = Array.from(document.querySelectorAll(`.igx-drop-down__list-scroll`)).filter(item => (item as HTMLElement).checkVisibility())[0];
         for (const index of deselectItemIndexes) {
