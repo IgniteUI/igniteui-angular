@@ -1212,7 +1212,12 @@ export abstract class IgxComboBaseDirective implements IgxComboBase, AfterViewCh
         // option, are not records, so the state names the records the rows show.
         const leadingRows = this.leadingRowCount;
         const startIndex = Math.max(0, state.startIndex - leadingRows);
-        const endIndex = state.endIndex - leadingRows;
+        let endIndex = state.endIndex - leadingRows;
+        if (endIndex < startIndex && state.endIndex >= state.startIndex) {
+            // The list shows only the rows before the records, as a viewport shorter than a
+            // row does. It still asks for the first record, so that a remote list loads.
+            endIndex = startIndex;
+        }
         const chunkSize = endIndex - startIndex + 1;
         if (this._virtualizationState.startIndex === startIndex &&
             this._virtualizationState.chunkSize === chunkSize) {

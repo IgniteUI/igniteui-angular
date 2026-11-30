@@ -2065,6 +2065,36 @@ describe('igxCombo', () => {
                 await settle();
             });
 
+            it('should ask for the first record when the list shows only "Select all" before any data', async () => {
+                // A combo that loads its first page only from dataPreLoad.
+                const emptyFixture = TestBed.createComponent(IgxComboZonelessRemoteComponent);
+                const emptyHost = emptyFixture.componentInstance;
+                const emptyCombo = emptyHost.instance;
+                const settleEmpty = async () => {
+                    await emptyFixture.whenStable();
+                    await emptyCombo.virtualScrollContainer.layoutComplete;
+                    await emptyFixture.whenStable();
+                };
+                try {
+                    await emptyFixture.whenStable();
+                    emptyCombo.showSelectAll = true;
+                    emptyCombo.totalItemCount = 1000;
+                    // Shorter than one row, so the list shows only the "Select all" row.
+                    emptyCombo.itemsMaxHeight = 20;
+                    emptyCombo.open();
+                    await settleEmpty();
+
+                    expect(emptyHost.requests.map(({ startIndex, chunkSize }) => ({ startIndex, chunkSize })))
+                        .toEqual([{ startIndex: 0, chunkSize: 1 }]);
+
+                    emptyHost.complete(emptyHost.requests[0]);
+                    await settleEmpty();
+                    expect(emptyCombo.data.map(record => record.id)).toEqual([0]);
+                } finally {
+                    emptyFixture.destroy();
+                }
+            });
+
             it('should preserve the loaded remote page without requests when closing and reopening', async () => {
                 await combo.virtualScrollContainer.scrollToIndex(40);
                 await settle();
@@ -4007,6 +4037,11 @@ describe('igxCombo', () => {
                 row.click();
                 await render();
             };
+            const focused = () => rows().find(row => row.classList.contains(CSS_CLASS_FOCUSED));
+            const press = async (key: string) => {
+                UIInteractions.triggerEventHandlerKeyDown(key, fixture.debugElement.query(By.css(`.${CSS_CLASS_CONTENT}`)));
+                await render();
+            };
 
             it('should render "Select all" as the first option only while the list shows items', async () => {
                 await openList();
@@ -4155,12 +4190,6 @@ describe('igxCombo', () => {
                 combo.showSelectAll = true;
                 combo.groupSelection = true;
                 await openList();
-                const dropdownContent = fixture.debugElement.query(By.css(`.${CSS_CLASS_CONTENT}`));
-                const focused = () => rows().find(row => row.classList.contains(CSS_CLASS_FOCUSED));
-                const press = async (key: string) => {
-                    UIInteractions.triggerEventHandlerKeyDown(key, dropdownContent);
-                    await render();
-                };
 
                 await press('ArrowDown');
                 expect(focused()).toBe(selectAllRow());
@@ -4178,6 +4207,42 @@ describe('igxCombo', () => {
 
                 await press('Space');
                 expect(combo.value.length).toEqual(combo.data.length);
+            });
+
+            it('should not keep a group header active after groupSelection turns off while the list is closed', async () => {
+                combo.autoFocusSearch = false;
+                combo.groupSelection = true;
+                await openList();
+                await press('Home');
+                const group = firstGroupRow().textContent.trim();
+                expect(focused()).toBe(firstGroupRow());
+
+                combo.toggle();
+                await render();
+                combo.groupSelection = false;
+                await openList();
+
+                // The record of a group header has its group name as the value key.
+                await press('Space');
+                expect(combo.value).not.toContain(group);
+            });
+
+            it('should not keep a group header active after groupSelection turns off while its row is scrolled out', async () => {
+                combo.groupSelection = true;
+                await openList();
+                await press('Home');
+                const group = firstGroupRow().textContent.trim();
+                expect(focused()).toBe(firstGroupRow());
+
+                await combo.virtualScrollContainer.scrollToIndex(combo.data.length);
+                await render();
+                combo.groupSelection = false;
+                await render();
+                await combo.virtualScrollContainer.scrollToIndex(0);
+                await render();
+
+                await press('Space');
+                expect(combo.value).not.toContain(group);
             });
 
             it('should render a record with an isSelectAll field as an item', async () => {

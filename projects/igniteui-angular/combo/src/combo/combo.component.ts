@@ -642,9 +642,12 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
         return this._toggleCounts;
     }
 
-    /** Leaves the open list without an active option. */
+    /**
+     * Leaves the list without an active option. A closed list and a row scrolled out of view
+     * keep their active option too, so it is cleared before the list shows it again.
+     */
     private clearActiveOption(): void {
-        if (this.dropdown && !this.dropdown.collapsed && this.dropdown.focusedItem) {
+        if (this.dropdown) {
             this.dropdown.focusedItem = null;
             this.setActiveDescendant();
         }
