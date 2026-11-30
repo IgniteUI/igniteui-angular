@@ -4117,6 +4117,68 @@ describe('igxCombo', () => {
                 expect(selectAllRow().getAttribute('aria-checked')).toEqual('false');
             });
 
+            it('should check the toggle options again when a shown item changes its key in place', async () => {
+                const items = [{ field: 'A', region: 'R' }, { field: 'B', region: 'R' }];
+                fixture.componentInstance.items = items;
+                combo.showSelectAll = true;
+                combo.groupSelection = true;
+                fixture.detectChanges();
+                await openList();
+                await click(selectAllRow());
+                expect(selectAllRow().getAttribute('aria-checked')).toEqual('true');
+
+                // As the row of the item, the toggle options follow its new key, which is not selected.
+                items[1].field = 'C';
+                await render();
+                expect(selectAllRow().getAttribute('aria-checked')).toEqual('mixed');
+                expect(firstGroupRow().getAttribute('aria-checked')).toEqual('mixed');
+
+                await click(firstGroupRow());
+                expect(combo.value).toEqual(['A', 'B', 'C']);
+                expect(selectAllRow().getAttribute('aria-checked')).toEqual('true');
+                expect(firstGroupRow().getAttribute('aria-checked')).toEqual('true');
+            });
+
+            it('should select the items from a toggle option when a key changes in place right before a click', async () => {
+                const items = [{ field: 'A', region: 'R' }, { field: 'B', region: 'R' }];
+                fixture.componentInstance.items = items;
+                combo.showSelectAll = true;
+                fixture.detectChanges();
+                await openList();
+                await click(selectAllRow());
+
+                // No check runs between the change and the click.
+                items[1].field = 'C';
+                await click(selectAllRow());
+                expect(changingSpy.mock.calls.at(-1)[0].added).toEqual([items[1]]);
+                expect(combo.value).toEqual(['A', 'B', 'C']);
+            });
+
+            it('should look for changed keys once per check for all the toggle options', async () => {
+                let reads = 0;
+                const items = ['A', 'B', 'C', 'D'].map((field, index) => ({
+                    get field() {
+                        reads++;
+                        return field;
+                    },
+                    region: index % 2 ? 'Odd' : 'Even'
+                }));
+                fixture.componentInstance.items = items;
+                combo.showSelectAll = true;
+                combo.groupSelection = true;
+                fixture.detectChanges();
+                await openList();
+                await click(selectAllRow());
+
+                // The "Select all" option and the two group header options read the counts in a check.
+                combo.ngDoCheck();
+                reads = 0;
+                const counts = combo['getToggleCounts']();
+                expect(combo['getToggleCounts']()).toBe(counts);
+                expect(combo['getToggleCounts']()).toBe(counts);
+                expect(reads).toEqual(items.length);
+            });
+
             it('should give the group header options the text style of the group headers in each theme', async () => {
                 const textStyle = (row: HTMLElement) => {
                     const { textTransform, fontSize, fontWeight, letterSpacing } = getComputedStyle(row);

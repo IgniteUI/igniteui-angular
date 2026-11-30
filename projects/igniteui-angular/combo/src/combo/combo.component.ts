@@ -85,6 +85,8 @@ interface ToggleCount {
 /** The counts of the toggle options, and what they were counted from. */
 interface ToggleCounts {
     items: any[];
+    /** The key of each item when it was counted, to find a key that changed in place. */
+    keys: any[];
     selection: Set<any> | undefined;
     valueKey: string;
     groupKey: string;
@@ -273,6 +275,8 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
     private _showSelectAll = false;
     private _groupSelection = false;
     private _toggleCounts: ToggleCounts | null = null;
+    /** Whether the keys of the counted items were compared in this check. */
+    private _toggleKeysChecked = false;
     /** Keeps the records of a remote page inside the total, as the list does. */
     private readonly _recordWindow = new IgxComboRecordWindowPipe();
     private _shownRecords: { source: any[]; total: number; start: number; records: any[] } | null = null;
@@ -330,6 +334,9 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
 
     /** @hidden @internal */
     public ngDoCheck(): void {
+        // A key can change in place between checks, as a row shows, so the toggle options
+        // compare the keys of their items again in this check.
+        this._toggleKeysChecked = false;
         if (!this.data?.length) {
             return;
         }
@@ -538,6 +545,8 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
      * ```
      */
     public override toggleRecord(record: any, event?: Event): void {
+        // A click or a key press comes between checks, so the keys are compared again.
+        this._toggleKeysChecked = false;
         const shown = this.shownRecords;
         const items = record === COMBO_SELECT_ALL_RECORD
             ? shown
@@ -587,25 +596,33 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
 
     /**
      * How many of the shown items are selected, in all and in each group. The rows read it
-     * on each check, so it is counted again only for new shown items or a new selection.
+     * on each check, so it is counted again only for new shown items, a new selection or a
+     * key that changed in place. The keys are compared once per check, for all the rows.
      */
     private getToggleCounts(): ToggleCounts {
         const items = this.shownRecords;
         const selection = this.selectionService.get(this.selectionKey);
-        const cached = this._toggleCounts;
-
-        if (cached && cached.items === items && cached.selection === selection &&
-            cached.valueKey === this.valueKey && cached.groupKey === this.groupKey) {
-            return cached;
-        }
-
         // A valueKey of 0 still names a field, as in the selection service.
         const valueKey = this.valueKey;
         const hasValueKey = valueKey !== null && valueKey !== undefined;
+        const keyOf = (item: any) => hasValueKey ? item?.[valueKey] : item;
+        const sameKeys = (counts: ToggleCounts) => counts.keys.length === items.length &&
+            counts.keys.every((key, index) => key === keyOf(items[index]));
+        const cached = this._toggleCounts;
+
+        if (cached && cached.items === items && cached.selection === selection &&
+            cached.valueKey === valueKey && cached.groupKey === this.groupKey &&
+            (this._toggleKeysChecked || sameKeys(cached))) {
+            this._toggleKeysChecked = true;
+            return cached;
+        }
+
+        const keys = new Array(items.length);
         const all: ToggleCount = { total: 0, selected: 0 };
         const groups = new Map<string, ToggleCount>();
-        for (const item of items) {
-            const key = hasValueKey ? item?.[valueKey] : item;
+        for (let index = 0; index < items.length; index++) {
+            const item = items[index];
+            const key = keys[index] = keyOf(item);
             if (key === undefined) {
                 // An item without a key cannot be selected, so it does not count.
                 continue;
@@ -624,7 +641,8 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
             groups.set(group, count);
         }
 
-        this._toggleCounts = { items, selection, valueKey: this.valueKey, groupKey: this.groupKey, all, groups };
+        this._toggleKeysChecked = true;
+        this._toggleCounts = { items, keys, selection, valueKey, groupKey: this.groupKey, all, groups };
         return this._toggleCounts;
     }
 
