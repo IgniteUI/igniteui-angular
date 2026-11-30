@@ -153,6 +153,53 @@ describe('MaskParsingService', () => {
             expect(parser.applyMask('a٣b', options('000'))).toEqual('_3_');
         });
 
+        it('should keep a literal that is a digit of another numbering system', () => {
+            expect(parser.applyMask('٣12', options('٣00'))).toEqual('٣12');
+            expect(parser.applyMask('12', options('٣00'))).toEqual('٣12');
+            expect(parser.replaceInMask('٣__', '٣12', options('٣00'), 0, 0)).toEqual({ value: '٣12', end: 3 });
+        });
+
+        it('should convert a digit in an editable position when the mask has it as a literal', () => {
+            expect(parser.replaceInMask('٣__', '٣', options('٣00'), 1, 1)).toEqual({ value: '٣3_', end: 2 });
+        });
+
+        it('should handle a converted digit as its ASCII digit when the mask has that digit as a literal', () => {
+            expect(parser.applyMask('٣12', options('300'))).toEqual(parser.applyMask('312', options('300')));
+            expect(parser.replaceInMask('3__', '٣12', options('300'), 0, 0))
+                .toEqual(parser.replaceInMask('3__', '312', options('300'), 0, 0));
+        });
+
+        it('should keep a prompt character that is a digit of another numbering system', () => {
+            const arabicZeroPrompt: MaskOptions = { format: '000', promptChar: '٠' };
+
+            expect(parser.applyMask('1٠٠', arabicZeroPrompt)).toEqual('1٠٠');
+            expect(parser.replaceInMask('٠٠٠', '1٠٠', arabicZeroPrompt, 0, 0)).toEqual({ value: '1٠٠', end: 3 });
+            // the other digits of the same numbering system are still converted
+            expect(parser.applyMask('1٢٣', arabicZeroPrompt)).toEqual('123');
+            expect(parser.replaceInMask('٠٠٠', '1٢٣', arabicZeroPrompt, 0, 0)).toEqual({ value: '123', end: 3 });
+        });
+
+        it('should reject a number that has no ASCII digit with asciiDigitsOnly', () => {
+            const asciiOnly = (format: string): MaskOptions => ({ format, promptChar: '_', asciiDigitsOnly: true });
+
+            for (const flag of '09#Aa') {
+                for (const char of ['²', '½', 'Ⅷ', '߃']) {
+                    expect(parser.replaceInMask('_', char, asciiOnly(flag), 0, 0), `${char} in ${flag}`)
+                        .toEqual({ value: '_', end: 0 });
+                    expect(parser.applyMask(char, asciiOnly(flag)), `${char} in ${flag}`).toEqual('_');
+                }
+            }
+        });
+
+        it('should still convert the digits of other numbering systems with asciiDigitsOnly', () => {
+            const asciiOnly: MaskOptions = { format: '00/00/00', promptChar: '_', asciiDigitsOnly: true };
+
+            expect(parser.replaceInMask('__/__/__', '٠٧०५２０', asciiOnly, 0, 0)).toEqual({ value: '07/05/20', end: 8 });
+            expect(parser.applyMask('٠٧०५２０', asciiOnly)).toEqual('07/05/20');
+            // the mask stops at the number that is not converted
+            expect(parser.replaceInMask('__/__/__', '٠٧²٥', asciiOnly, 0, 0)).toEqual({ value: '07/__/__', end: 2 });
+        });
+
         it('should return the empty mask for no value', () => {
             expect(parser.applyMask('', options('00-00'))).toEqual('__-__');
             expect(parser.applyMask(null!, options('00-00'))).toEqual('__-__');

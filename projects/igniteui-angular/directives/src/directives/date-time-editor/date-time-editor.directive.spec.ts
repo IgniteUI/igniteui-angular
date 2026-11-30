@@ -1233,6 +1233,33 @@ describe('IgxDateTimeEditor', () => {
                 fixture.detectChanges();
                 expect(inputElement.nativeElement.value).toEqual('07/05/20');
             });
+            it('should reject a number that is not converted to a digit', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yy';
+                fixture.detectChanges();
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+                const validationFailed = vi.fn();
+                dateTimeEditorDirective.validationFailed.subscribe(validationFailed);
+
+                // a superscript, a fraction, a Roman numeral and the NKo digit two, a numbering system that is not converted
+                for (const char of ['²', '½', 'Ⅷ', '߂']) {
+                    UIInteractions.simulateTyping(char, inputElement);
+                    fixture.detectChanges();
+                    expect(inputElement.nativeElement.value, char).toEqual('__/__/__');
+                }
+
+                // the NKo text for 22/12/20: before, the day was read as 1
+                UIInteractions.simulatePaste('߂߂߁߂߂߀', inputElement, 0, 8);
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('__/__/__');
+                expect(dateTimeEditorDirective.value).toBeFalsy();
+
+                UIInteractions.simulatePaste('²²1220', inputElement, 0, 8);
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('__/__/__');
+                expect(dateTimeEditorDirective.value).toBeFalsy();
+                expect(validationFailed).not.toHaveBeenCalled();
+            });
             it('should properly increment/decrement date-time portions with arrow up/down keys in shadow DOM', () => {
                 fixture = TestBed.createComponent(IgxDateTimeEditorShadowDomComponent);
                 fixture.detectChanges();

@@ -49,10 +49,21 @@ const UNICODE_DIGIT_TO_ASCII = new Map<number, string>(
 const replaceUnicodeNumbers = (text: string) =>
     text.replace(/\p{Nd}/gu, (digit) => UNICODE_DIGIT_TO_ASCII.get(digit.charCodeAt(0)) ?? digit);
 
+/** Converts `char` as {@link replaceUnicodeNumbers} does, except for the prompt character, which stays as it is. */
+const toAsciiDigit = (char: string, promptChar: string) => char === promptChar ? char : replaceUnicodeNumbers(char);
+
+/** Returns whether `char` is a Unicode number other than the digits 0-9, such as `²` or `½`. */
+const isNonAsciiNumber = (char: string) => /\p{Number}/u.test(char) && !/[0-9]/.test(char);
+
 /** @hidden */
 export interface MaskOptions {
     format: string;
     promptChar: string;
+    /**
+     * Rejects a number that is not one of the digits 0-9 after the conversion, such as `²` or `½`.
+     * For masks whose digits are parsed as numbers, as in the date time editor.
+     */
+    asciiDigitsOnly?: boolean;
 }
 
 /** @hidden */
@@ -109,7 +120,7 @@ export class MaskParsingService {
         const literalValues: string[] = Array.from(literals.values());
 
         if (inputVal != null) {
-            value = replaceUnicodeNumbers(inputVal.toString());
+            value = inputVal.toString();
         }
 
         for (const _maskSym of mask) {
@@ -124,11 +135,11 @@ export class MaskParsingService {
             return outputVal;
         }
 
-        const nonLiteralValues: string[] = this.getNonLiteralValues(value, literalValues);
+        const nonLiteralValues: string[] = this.getNonLiteralValues(value, literalValues, maskOptions.promptChar);
 
         for (let i = 0; i < nonLiteralValues.length; i++) {
             const char = nonLiteralValues[i];
-            const isCharValid = this.validateCharOnPosition(char, nonLiteralIndices[i], mask);
+            const isCharValid = this.validateCharOnPosition(char, nonLiteralIndices[i], mask, maskOptions.asciiDigitsOnly);
 
             if (!isCharValid && char !== maskOptions.promptChar) {
                 nonLiteralValues[i] = maskOptions.promptChar;
@@ -165,21 +176,24 @@ export class MaskParsingService {
     public replaceInMask(maskedValue: string, value: string, maskOptions: MaskOptions, start: number, end: number): Replaced {
         const { literals, mask } = parseMask(maskOptions.format);
         const literalsPositions = Array.from(literals.keys());
-        value = replaceUnicodeNumbers(value);
-        const chars = Array.from(value);
+        // A literal and the prompt character are recognized as they are written, also when they are
+        // digits of another numbering system. The other digits are converted to ASCII.
+        const rawChars = Array.from(value);
+        const chars = rawChars.map((char) => toAsciiDigit(char, maskOptions.promptChar));
         let cursor = start;
         end = Math.min(end, maskedValue.length);
 
         for (let i = start; i < end || (chars.length && i < maskedValue.length); i++) {
             if (literalsPositions.indexOf(i) !== -1) {
-                if (chars[0] === maskedValue[i] || value.length < 1) {
+                if (chars[0] === maskedValue[i] || rawChars[0] === maskedValue[i] || value.length < 1) {
                     cursor = i + 1;
                     chars.shift();
+                    rawChars.shift();
                 }
                 continue;
             }
             if (chars[0]
-                && !this.validateCharOnPosition(chars[0], i, mask)
+                && !this.validateCharOnPosition(chars[0], i, mask, maskOptions.asciiDigitsOnly)
                 && chars[0] !== maskOptions.promptChar) {
                 break;
             }
@@ -188,6 +202,7 @@ export class MaskParsingService {
             if (chars.length) {
                 cursor = i + 1;
                 char = chars.shift()!;
+                rawChars.shift();
             }
             if (value.length < 1) {
                 // on `delete` the cursor should move forward
@@ -201,10 +216,11 @@ export class MaskParsingService {
 
     /**
      * Validates only non literal positions. A position holds one UTF-16 code unit,
-     * so an astral character, such as most emoji, never fits.
+     * so an astral character, such as most emoji, never fits. With `asciiDigitsOnly`, a number
+     * other than the digits 0-9 does not fit either.
      */
-    private validateCharOnPosition(inputChar: string, position: number, mask: string): boolean {
-        if (isSurrogate(inputChar)) {
+    private validateCharOnPosition(inputChar: string, position: number, mask: string, asciiDigitsOnly = false): boolean {
+        if (isSurrogate(inputChar) || (asciiDigitsOnly && isNonAsciiNumber(inputChar))) {
             return false;
         }
 
@@ -223,12 +239,22 @@ export class MaskParsingService {
 
         return nonLiteralsIndices;
     }
-    private getNonLiteralValues(value: string, literalValues: string[]): string[] {
+    /**
+     * Returns the characters of `value` that are not literals, with their digits converted to ASCII.
+     * A literal is recognized as it is written in the mask, and also after the conversion,
+     * so that a converted digit is handled as its ASCII digit.
+     */
+    private getNonLiteralValues(value: string, literalValues: string[], promptChar: string): string[] {
         const nonLiteralValues: string[] = [];
 
         for (const val of value) {
-            if (literalValues.indexOf(val) === -1) {
-                nonLiteralValues.push(val);
+            if (literalValues.indexOf(val) !== -1) {
+                continue;
+            }
+
+            const char = toAsciiDigit(val, promptChar);
+            if (literalValues.indexOf(char) === -1) {
+                nonLiteralValues.push(char);
             }
         }
 
