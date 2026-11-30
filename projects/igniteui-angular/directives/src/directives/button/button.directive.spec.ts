@@ -16,7 +16,8 @@ describe('IgxButton', () => {
         outlined: 'igx-button--outlined',
         fab: 'igx-button--fab',
         disabled: 'igx-button--disabled',
-        ready: 'igx-button--ready'
+        ready: 'igx-button--ready',
+        focused: 'igx-button--focused'
     } as const;
 
     beforeEach(async () => {
@@ -25,7 +26,8 @@ describe('IgxButton', () => {
                 NoopAnimationsModule,
                 InitButtonComponent,
                 ButtonWithAttribsComponent,
-                ButtonWithRoleComponent
+                ButtonWithRoleComponent,
+                ButtonWithFocusVisibleComponent
             ]
         }).compileComponents();
     });
@@ -100,6 +102,51 @@ describe('IgxButton', () => {
         });
     });
 
+    describe('focusVisible', () => {
+        let fixture: ComponentFixture<ButtonWithFocusVisibleComponent>;
+        let buttonElement: HTMLElement;
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(ButtonWithFocusVisibleComponent);
+            fixture.detectChanges();
+            buttonElement = fixture.debugElement.query(By.css('button')).nativeElement as HTMLElement;
+        });
+
+        it('should show the focused state while focusVisible is set', () => {
+            expect(hasClass(buttonElement, CSS_CLASSES.focused)).toBe(false);
+
+            fixture.componentRef.setInput('focusVisible', true);
+            fixture.detectChanges();
+            expect(fixture.componentInstance.button().focusVisible).toBe(true);
+            expect(hasClass(buttonElement, CSS_CLASSES.focused)).toBe(true);
+
+            fixture.componentRef.setInput('focusVisible', false);
+            fixture.detectChanges();
+            expect(hasClass(buttonElement, CSS_CLASSES.focused)).toBe(false);
+        });
+
+        it('should keep the focused state of its own keyboard focus while focusVisible is not set', () => {
+            buttonElement.focus();
+            buttonElement.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }));
+            fixture.detectChanges();
+            expect(fixture.componentInstance.button().focusVisible).toBe(false);
+            expect(hasClass(buttonElement, CSS_CLASSES.focused)).toBe(true);
+
+            buttonElement.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            fixture.detectChanges();
+            expect(hasClass(buttonElement, CSS_CLASSES.focused)).toBe(false);
+        });
+
+        it('should keep the focused state on pointerdown while focusVisible is set', () => {
+            fixture.componentRef.setInput('focusVisible', true);
+            fixture.detectChanges();
+
+            buttonElement.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            fixture.detectChanges();
+            expect(hasClass(buttonElement, CSS_CLASSES.focused)).toBe(true);
+        });
+    });
+
     it('Should enable transitions only after the first render', () => {
         const fixture = TestBed.createComponent(InitButtonComponent);
 
@@ -119,6 +166,92 @@ describe('IgxButton', () => {
 
         const button = fixture.debugElement.query(By.css('span')).nativeElement as HTMLElement;
         expect(button.getAttribute('role')).toBe('menuitem');
+    });
+
+    describe('aria-label', () => {
+        it('should keep a static aria-label', () => {
+            const fixture = TestBed.createComponent(ButtonWithAriaLabelComponent);
+            fixture.detectChanges();
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector('span').getAttribute('aria-label')).toBe('Save');
+        });
+
+        it('should keep a bound aria-label', () => {
+            const fixture = TestBed.createComponent(ButtonWithBoundAriaLabelComponent);
+            fixture.detectChanges();
+            const button = fixture.nativeElement.querySelector('span') as HTMLElement;
+
+            expect(button.getAttribute('aria-label')).toBe('Save');
+
+            fixture.componentRef.setInput('ariaLabel', 'Close');
+            fixture.detectChanges();
+
+            expect(button.getAttribute('aria-label')).toBe('Close');
+        });
+
+        it('should not add an aria-label when neither aria-label nor igxLabel is set', () => {
+            const fixture = TestBed.createComponent(ButtonWithAttribsComponent);
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector('span').hasAttribute('aria-label')).toBe(false);
+        });
+
+        it('should set aria-label from igxLabel', () => {
+            const fixture = TestBed.createComponent(ButtonWithIgxLabelComponent);
+            fixture.detectChanges();
+            const button = fixture.nativeElement.querySelector('span') as HTMLElement;
+
+            expect(button.getAttribute('aria-label')).toBe('Close');
+
+            fixture.componentRef.setInput('label', 'Dismiss');
+            fixture.detectChanges();
+
+            expect(button.getAttribute('aria-label')).toBe('Dismiss');
+        });
+
+        it('should remove the aria-label it set when igxLabel is cleared', () => {
+            const fixture = TestBed.createComponent(ButtonWithIgxLabelComponent);
+            fixture.detectChanges();
+            const button = fixture.nativeElement.querySelector('span') as HTMLElement;
+
+            fixture.componentRef.setInput('label', null);
+            fixture.detectChanges();
+
+            expect(button.hasAttribute('aria-label')).toBe(false);
+        });
+
+        it('should replace a static aria-label while igxLabel is set', () => {
+            const fixture = TestBed.createComponent(ButtonWithAriaLabelAndIgxLabelComponent);
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector('span').getAttribute('aria-label')).toBe('Close');
+        });
+
+        it('should keep an aria-label that changed after igxLabel set it', () => {
+            const fixture = TestBed.createComponent(ButtonWithBoundAriaLabelAndIgxLabelComponent);
+            fixture.detectChanges();
+            const button = fixture.nativeElement.querySelector('span') as HTMLElement;
+
+            fixture.componentRef.setInput('ariaLabel', 'Dismiss');
+            fixture.detectChanges();
+            fixture.componentRef.setInput('label', null);
+            fixture.detectChanges();
+
+            expect(button.getAttribute('aria-label')).toBe('Dismiss');
+        });
+
+        it('should remove a server-rendered aria-label when igxLabel is cleared', () => {
+            // After hydration the element already has the aria-label igxLabel wrote on the server.
+            const fixture = TestBed.createComponent(ServerRenderedIgxLabelComponent);
+            fixture.detectChanges();
+            const button = fixture.nativeElement.querySelector('span') as HTMLElement;
+
+            fixture.componentRef.setInput('label', null);
+            fixture.detectChanges();
+
+            expect(button.hasAttribute('aria-label')).toBe(false);
+        });
     });
 });
 
@@ -155,4 +288,67 @@ function hasClass(element: HTMLElement, className: string): boolean {
     imports: [IgxButtonDirective]
 })
 class ButtonWithRoleComponent {
+}
+
+@Component({
+    template: `<button type="button" igxButton="flat" [focusVisible]="focusVisible()">Test</button>`,
+    imports: [IgxButtonDirective]
+})
+class ButtonWithFocusVisibleComponent {
+    public button = viewChild.required(IgxButtonDirective);
+    public focusVisible = input(false);
+}
+
+@Component({
+    template: `<span igxButton aria-label="Save">Test</span>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxButtonDirective]
+})
+class ButtonWithAriaLabelComponent {
+}
+
+@Component({
+    template: `<span igxButton [attr.aria-label]="ariaLabel()">Test</span>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxButtonDirective]
+})
+class ButtonWithBoundAriaLabelComponent {
+    public ariaLabel = input('Save');
+}
+
+@Component({
+    template: `<span igxButton [igxLabel]="label()">Test</span>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxButtonDirective]
+})
+class ButtonWithIgxLabelComponent {
+    public label = input<string | null>('Close');
+}
+
+@Component({
+    template: `<span igxButton aria-label="Save" [igxLabel]="label()">Test</span>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxButtonDirective]
+})
+class ButtonWithAriaLabelAndIgxLabelComponent {
+    public label = input<string | null>('Close');
+}
+
+@Component({
+    template: `<span igxButton [attr.aria-label]="ariaLabel()" [igxLabel]="label()">Test</span>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxButtonDirective]
+})
+class ButtonWithBoundAriaLabelAndIgxLabelComponent {
+    public ariaLabel = input('Save');
+    public label = input<string | null>('Close');
+}
+
+@Component({
+    template: `<span igxButton aria-label="Close" [igxLabel]="label()">Test</span>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxButtonDirective]
+})
+class ServerRenderedIgxLabelComponent {
+    public label = input<string | null>('Close');
 }
