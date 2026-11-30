@@ -5,14 +5,49 @@ const FLAGS = new Set('aACL09#&?');
 const REGEX = new Map([
     ['C', /(?!^$)/u], // Non-empty
     ['&', /[^\p{Separator}]/u], // Non-whitespace
-    ['a', /[\p{Letter}\d\p{Separator}]/u], // Alphanumeric & whitespace
-    ['A', /[\p{Letter}\d]/u], // Alphanumeric
+    ['a', /[\p{Letter}\p{Number}\p{Separator}]/u], // Alphanumeric & whitespace
+    ['A', /[\p{Letter}\p{Number}]/u], // Alphanumeric
     ['?', /[\p{Letter}\p{Separator}]/u], // Alpha & whitespace
     ['L', /\p{Letter}/u], // Alpha
-    ['0', /\d/], // Numeric
-    ['9', /[\d\p{Separator}]/u], // Numeric & whitespace
-    ['#', /[\d\-+]/], // Numeric and sign
+    ['0', /\p{Number}/u], // Numeric
+    ['9', /[\p{Number}\p{Separator}]/u], // Numeric & whitespace
+    ['#', /[\p{Number}\-+]/u], // Numeric and sign
 ]);
+
+const ASCII_ZERO = 0x0030;
+
+/** The code point of the digit zero in each numbering system that is converted to ASCII. */
+const DIGIT_ZERO_CODEPOINTS = [
+    ASCII_ZERO, // ASCII
+    0x0660, // Arabic-Indic
+    0x06f0, // Extended Arabic-Indic
+    0x0966, // Devanagari
+    0x09e6, // Bengali
+    0x0a66, // Gurmukhi
+    0x0ae6, // Gujarati
+    0x0b66, // Oriya
+    0x0c66, // Telugu
+    0x0ce6, // Kannada
+    0x0d66, // Malayalam
+    0x0e50, // Thai
+    0x0ed0, // Lao
+    0x0f20, // Tibetan
+    0x1040, // Myanmar
+    0x17e0, // Khmer
+    0x1810, // Mongolian
+    0xff10, // Full-width
+] as const;
+
+/** Maps the code point of each digit in {@link DIGIT_ZERO_CODEPOINTS} to its ASCII digit. */
+const UNICODE_DIGIT_TO_ASCII = new Map<number, string>(
+    DIGIT_ZERO_CODEPOINTS.flatMap((zeroCodePoint) =>
+        Array.from({ length: 10 }, (_, i): [number, string] => [zeroCodePoint + i, String.fromCharCode(ASCII_ZERO + i)])
+    )
+);
+
+/** Converts the decimal digits of other numbering systems to ASCII. A digit of a system that is not listed stays as it is. */
+const replaceUnicodeNumbers = (text: string) =>
+    text.replace(/\p{Nd}/gu, (digit) => UNICODE_DIGIT_TO_ASCII.get(digit.charCodeAt(0)) ?? digit);
 
 /** @hidden */
 export interface MaskOptions {
@@ -74,7 +109,7 @@ export class MaskParsingService {
         const literalValues: string[] = Array.from(literals.values());
 
         if (inputVal != null) {
-            value = inputVal.toString();
+            value = replaceUnicodeNumbers(inputVal.toString());
         }
 
         for (const _maskSym of mask) {
@@ -130,7 +165,7 @@ export class MaskParsingService {
     public replaceInMask(maskedValue: string, value: string, maskOptions: MaskOptions, start: number, end: number): Replaced {
         const { literals, mask } = parseMask(maskOptions.format);
         const literalsPositions = Array.from(literals.keys());
-        value = this.replaceIMENumbers(value);
+        value = replaceUnicodeNumbers(value);
         const chars = Array.from(value);
         let cursor = start;
         end = Math.min(end, maskedValue.length);
@@ -198,12 +233,5 @@ export class MaskParsingService {
         }
 
         return nonLiteralValues;
-    }
-
-    private replaceIMENumbers(value: string): string {
-        return value.replace(/[０１２３４５６７８９]/g, (num) => (({
-            '１': '1', '２': '2', '３': '3', '４': '4', '５': '5',
-            '６': '6', '７': '7', '８': '8', '９': '9', '０': '0'
-        } as Record<string, string>)[num]));
     }
 }

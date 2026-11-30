@@ -1209,6 +1209,30 @@ describe('IgxDateTimeEditor', () => {
                 fixture.detectChanges();
                 expect(inputElement.nativeElement.value).toEqual('07/05/20');
             });
+            it('should convert typed digits of other numbering systems', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yy';
+                fixture.detectChanges();
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+                // Arabic-Indic, Devanagari and Thai digits
+                UIInteractions.simulateTyping('١٩१२๐๘', inputElement);
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('19/12/08');
+                expect(dateTimeEditorDirective.value).toEqual(new Date(2008, 11, 19));
+            });
+            it('should convert pasted digits of other numbering systems', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yy';
+                fixture.detectChanges();
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+                UIInteractions.simulatePaste('٠٧٠٥٢٠', inputElement, 0, 8);
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('07/05/20');
+                expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 4, 7));
+                inputElement.triggerEventHandler('blur', { target: inputElement.nativeElement });
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('07/05/20');
+            });
             it('should properly increment/decrement date-time portions with arrow up/down keys in shadow DOM', () => {
                 fixture = TestBed.createComponent(IgxDateTimeEditorShadowDomComponent);
                 fixture.detectChanges();
