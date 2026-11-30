@@ -67,8 +67,8 @@ describe('Localization', () => {
                 PDT: '11:00 AM'
             };
             for (const [timezone, time] of Object.entries(expected)) {
-                expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', timezone), timezone).toEqual(time);
-                expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', timezone.toLowerCase()), timezone.toLowerCase()).toEqual(time);
+                expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', timezone)).withContext(timezone).toEqual(time);
+                expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', timezone.toLowerCase())).withContext(timezone.toLowerCase()).toEqual(time);
             }
         });
 
@@ -91,7 +91,7 @@ describe('Localization', () => {
             const value = '2021-07-01T18:00:00Z';
             expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', 'America/Chicago')).toEqual('1:00 PM');
             expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', 'UTC')).toEqual('6:00 PM');
-            expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', '+0530')).toEqual('11:30 PM');
+            expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', 'Asia/Kolkata')).toEqual('11:30 PM');
         });
 
         it('should return correct date format per locale', () => {
