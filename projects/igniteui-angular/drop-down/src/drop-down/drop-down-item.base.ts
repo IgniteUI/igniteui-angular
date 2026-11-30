@@ -116,10 +116,19 @@ export class IgxDropDownItemBaseDirective implements DoCheck {
      * ```
      */
     @Input({ transform: booleanAttribute })
-    @HostBinding('attr.aria-selected')
     @HostBinding('class.igx-drop-down__item--selected')
     public get selected(): boolean {
         return this._selected;
+    }
+
+    /**
+     * @hidden @internal
+     * The `aria-selected` state of the item, which is `selected`. An item that reports its
+     * state with another attribute, such as `aria-checked`, returns `null` to leave it out.
+     */
+    @HostBinding('attr.aria-selected')
+    protected get ariaSelected(): boolean | null {
+        return this.selected;
     }
 
     public set selected(value: boolean) {

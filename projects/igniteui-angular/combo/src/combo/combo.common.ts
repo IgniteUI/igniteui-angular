@@ -91,6 +91,8 @@ export interface IgxComboBase {
     isToggleRecord(record: any): boolean;
     toggleRecordState(record: any): ComboToggleState;
     toggleRecord(record: any, event?: Event): void;
+    /** @hidden @internal The group of the items without a `groupKey` value. */
+    defaultFallbackGroup: string;
 }
 
 /**

@@ -69,11 +69,6 @@ export interface IComboItemAdditionEvent extends IBaseEventArgs, CancelableEvent
     newCollection: any[];
 }
 
-/**
- * When called with sets A & B, returns A - B (as array);
- *
- * @hidden
- */
 /** How many of the items of a toggle option there are, and how many are selected. */
 interface ToggleCount {
     total: number;
@@ -92,6 +87,11 @@ interface ToggleCounts {
     groups: Map<string, ToggleCount>;
 }
 
+/**
+ * When called with sets A & B, returns A - B (as array);
+ *
+ * @hidden
+ */
 const diffInSets = (set1: Set<any>, set2: Set<any>): any[] => {
     const results: any[] = [];
     set1.forEach(entry => {
@@ -587,7 +587,7 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
 
     /** The group of an item or a group header, as the grouping names it. */
     private groupOf(record: any): string {
-        return String(record?.[this.groupKey] ?? 'Other');
+        return String(record?.[this.groupKey] ?? this.defaultFallbackGroup);
     }
 
     /**

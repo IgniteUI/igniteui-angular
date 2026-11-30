@@ -334,11 +334,11 @@ When igxCombo is opened and list item is focused:
 
 - `Space` will select/deselect active list item. On the "Select all" option or on a group header option of `groupSelection`, it selects the shown items, or deselects them when all of them are selected.
 
-The "Select all" option and the group header options of `groupSelection` are list items for the arrow keys, `Home` and `End`.
-
 - `Enter` will confirm the already selected items and will close the list.
 
 - `Esc` will close the list.
+
+The "Select all" option and the group header options of `groupSelection` are list items for the arrow keys, `Home` and `End`.
 
 When igxCombo is opened, allow custom values are enabled and add item button is focused:
 

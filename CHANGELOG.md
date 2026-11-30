@@ -17,8 +17,14 @@ All notable changes for each version of this project will be documented in this 
         ```html
         <igx-combo [groupKey]="'region'" [groupSelection]="true"></igx-combo>
         ```
-    - The "Select all" option and the group header options are reached with the arrow keys, `Home` and `End`, and `Space` toggles them. A click or `Space` on them emits one `selectionChanging` event, which can be canceled, with all the items that change. They have `role="option"` and `aria-checked`, which is `mixed` while only some of their items are selected.
+    - The "Select all" option and the group header options are reached with the arrow keys, `Home` and `End`, and `Space` toggles them. A click or `Space` on them emits one `selectionChanging` event, which can be canceled, with all the items that change. They have `role="option"` and `aria-checked`, which is `mixed` while only some of their items are selected, and no `aria-selected`.
+    - The group header of the items without a `groupKey` value reads "Other", also without `groupSelection`. Previously the header was empty, so it had no accessible name.
     - With `showSelectAll`, the list shows the records one row further down. `virtualizationState` and the `dataPreLoad` event still give the indices of the records in the data source, not of the rows.
+
+### Bug Fixes
+
+- `IgxSimpleComboComponent`
+    - The group header of the items without a `groupKey` value reads "Other". Previously the header was empty, so it had no accessible name.
 
 ## 22.3.2
 

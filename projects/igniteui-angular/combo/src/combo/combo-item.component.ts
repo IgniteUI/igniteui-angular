@@ -62,6 +62,14 @@ export class IgxComboItemComponent extends IgxDropDownItemComponent {
         return this._selected ? 'true' : this._indeterminate ? 'mixed' : 'false';
     }
 
+    /**
+     * @hidden @internal
+     * A toggle option reports its state with `aria-checked` only. The items keep `aria-selected`.
+     */
+    protected override get ariaSelected(): boolean | null {
+        return this._isToggle ? null : this.selected;
+    }
+
     /** @hidden @internal */
     @Input({ transform: booleanAttribute })
     public singleMode!: boolean;

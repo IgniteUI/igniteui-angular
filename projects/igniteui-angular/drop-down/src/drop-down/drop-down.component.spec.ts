@@ -486,6 +486,16 @@ describe('IgxDropDown ', () => {
                 selectedItem = fixture.debugElement.query(By.css(`.${CSS_CLASS_SELECTED}`));
                 expect(selectedItem.componentInstance.itemIndex).toEqual(5);
             });
+            it('should report the selected state of the items with aria-selected', async () => {
+                dropdown.toggle();
+                fixture.detectChanges();
+                dropdown.setSelectedItem(2);
+                fixture.detectChanges();
+
+                expect(dropdown.items.length).toBeGreaterThan(2);
+                dropdown.items.forEach((item, index) =>
+                    expect(item.element.nativeElement.getAttribute('aria-selected')).toEqual(String(index === 2)));
+            });
             it('should focus the first enabled item by pressing HOME key', async () => {
                 dropdown.items[0].disabled = true;
                 dropdown.items[1].isHeader = true;

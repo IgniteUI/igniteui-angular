@@ -4146,6 +4146,67 @@ describe('igxCombo', () => {
                 expect(firstGroupRow().hasAttribute('aria-label')).toBe(false);
             });
 
+            describe('the group of the items without a group value', () => {
+                // "Other" sorts before "West", so its option is the first row.
+                const ungroupedItems = () => [{ field: 'A', region: 'West' }, { field: 'B' }, { field: 'C', region: null }];
+                const groupRow = (name: string) => rows().find(row =>
+                    row.classList.contains(CSS_CLASS_GROUP_OPTION) && row.textContent.trim() === name);
+
+                beforeEach(() => {
+                    fixture.componentInstance.items = ungroupedItems();
+                    combo.groupSelection = true;
+                    fixture.detectChanges();
+                });
+
+                it('should name its header option "Other"', async () => {
+                    await openList();
+
+                    const other = groupRow('Other');
+                    expect(other).toBeDefined();
+                    expect(other.getAttribute('role')).toEqual('option');
+                    // The option is named by its text, which an empty aria-label would replace.
+                    expect(other.hasAttribute('aria-label')).toBe(false);
+
+                    // A group header that is not an option shows the same name.
+                    combo.groupSelection = false;
+                    await render();
+                    const header = rows().find(row => row.classList.contains(CSS_CLASS_HEADERITEM));
+                    expect(header.textContent.trim()).toEqual('Other');
+                    expect(header.getAttribute('aria-label')).toEqual('Other');
+                });
+
+                it('should select only its items from its header option with a click', async () => {
+                    await openList();
+
+                    await click(groupRow('Other'));
+                    expect(combo.value).toEqual(['B', 'C']);
+                    expect(groupRow('Other').getAttribute('aria-checked')).toEqual('true');
+                    expect(groupRow('West').getAttribute('aria-checked')).toEqual('false');
+                });
+
+                it('should select only its items from its header option with Space', async () => {
+                    await openList();
+
+                    await press('Home');
+                    expect(focused()).toBe(groupRow('Other'));
+                    await press('Space');
+                    expect(combo.value).toEqual(['B', 'C']);
+                });
+
+                it('should be named by defaultFallbackGroup', async () => {
+                    combo.defaultFallbackGroup = 'No region';
+                    // The grouping runs again for new data.
+                    fixture.componentInstance.items = ungroupedItems();
+                    fixture.detectChanges();
+                    await openList();
+
+                    expect(groupRow('Other')).toBeUndefined();
+                    await click(groupRow('No region'));
+                    expect(combo.value).toEqual(['B', 'C']);
+                    expect(groupRow('No region').getAttribute('aria-checked')).toEqual('true');
+                });
+            });
+
             it('should select the shown items of a group from its header, and deselect them when all are selected', async () => {
                 combo.groupSelection = true;
                 await openList();
@@ -4184,6 +4245,33 @@ describe('igxCombo', () => {
                 await render();
                 expect(selectAllRow().getAttribute('aria-checked')).toEqual('true');
                 expect(selectAllRow().querySelector('igx-checkbox').classList).not.toContain(CSS_CLASS_INDETERMINATE);
+            });
+
+            it('should report aria-checked on the toggle options and aria-selected on the items', async () => {
+                combo.showSelectAll = true;
+                combo.groupSelection = true;
+                await openList();
+                const toggles = () => [selectAllRow(), ...rows().filter(row => row.classList.contains(CSS_CLASS_GROUP_OPTION))];
+                const items = () => rows().filter(row => !toggles().includes(row));
+                const group = firstGroupRow().textContent.trim();
+                const selectedKey = itemsOf(group)[0][combo.valueKey];
+
+                combo.select([selectedKey]);
+                await render();
+                expect(selectAllRow().getAttribute('aria-checked')).toEqual('mixed');
+                expect(firstGroupRow().getAttribute('aria-checked')).toEqual('mixed');
+                toggles().forEach(row => expect(row.hasAttribute('aria-selected')).toBe(false));
+                expect(items().length).toBeGreaterThan(1);
+                items().forEach(row => {
+                    expect(row.hasAttribute('aria-checked')).toBe(false);
+                    expect(row.getAttribute('aria-selected')).toEqual(String(combo.value.includes(row.getAttribute('aria-label'))));
+                });
+
+                // A toggle option with all of its items selected is still only checked.
+                await click(selectAllRow());
+                expect(selectAllRow().getAttribute('aria-checked')).toEqual('true');
+                toggles().forEach(row => expect(row.hasAttribute('aria-selected')).toBe(false));
+                items().forEach(row => expect(row.getAttribute('aria-selected')).toEqual('true'));
             });
 
             it('should navigate to "Select all" and the group headers, and toggle them with Space', async () => {
