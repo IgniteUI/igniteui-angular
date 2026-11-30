@@ -35,6 +35,18 @@ interface PinnableColumn {
     pinsToEnd?: boolean;
 }
 
+interface ReproState {
+    width: string;
+    widthIsFinite: boolean;
+    pinned: boolean;
+    inPinnedArea: boolean;
+    /** `width` is not a pixel value, or `pinned` and the pinned area disagree. */
+    reproduced: boolean;
+}
+
+/** Index of the tab that reproduces #18039. */
+const REPRO_TAB = 3;
+
 @Component({
     selector: 'app-grid-column-pinning-sample',
     styleUrls: ['grid-column-pinning.sample.scss'],
@@ -68,6 +80,7 @@ export class GridColumnPinningSampleComponent implements AfterViewInit {
     private readonly flatGrid = viewChild<IgxGridComponent>('flatGrid');
     private readonly treeGrid = viewChild<IgxTreeGridComponent>('treeGrid');
     private readonly hierarchicalGrid = viewChild<IgxHierarchicalGridComponent>('hierarchicalGrid');
+    private readonly reproGrid = viewChild<IgxGridComponent>('reproGrid');
     private readonly snackbar = viewChild.required<IgxSnackbarComponent>('snackbar');
     private readonly customControls = viewChild.required<TemplateRef<any>>('customControls');
 
@@ -177,6 +190,12 @@ export class GridColumnPinningSampleComponent implements AfterViewInit {
 
     protected message = signal('');
 
+    /** Bound to `[pinned]` on the Contact Name column of the #18039 tab. */
+    protected reproPinned = signal(false);
+
+    /** What the #18039 tab reads back from the grid after each change of `reproPinned`. */
+    protected reproState = signal<ReproState | null>(null);
+
     /**
      * The pinned columns are read from the grid whenever a pin state changes, rather than during
      * change detection - the pinned collections are rebuilt while the grid renders.
@@ -229,9 +248,30 @@ export class GridColumnPinningSampleComponent implements AfterViewInit {
     protected onTabChange(index: number): void {
         // Leaving a tab destroys its grid, so the pinned state starts over on the new one.
         this.pinnedRowKeys.set(new Set());
+        this.reproPinned.set(false);
+        this.reproState.set(null);
         this.activeTab.set(index);
         // The grid of the selected tab is created with the next render.
-        this.afterRender(() => this.pinFirstRow());
+        this.afterRender(() => {
+            if (index === REPRO_TAB) {
+                this.refreshPinnedColumns();
+                this.readReproState();
+            } else {
+                this.pinFirstRow();
+            }
+        });
+    }
+
+    /**
+     * Step 4 of #18039: change the `[pinned]` binding. Before the fix, the column's `width` was
+     * `-Infinitypx`, so the `pinned` setter skipped `pin()` and the column never moved.
+     */
+    protected toggleReproPinned(): void {
+        this.reproPinned.update(pinned => !pinned);
+        this.afterRender(() => {
+            this.refreshPinnedColumns();
+            this.readReproState();
+        });
     }
 
     protected refreshPinnedColumns(): void {
@@ -290,7 +330,26 @@ export class GridColumnPinningSampleComponent implements AfterViewInit {
     }
 
     private activeGrid(): IgxGridBaseDirective {
-        return [this.flatGrid(), this.treeGrid(), this.hierarchicalGrid()][this.activeTab()] as IgxGridBaseDirective;
+        return [this.flatGrid(), this.treeGrid(), this.hierarchicalGrid(), this.reproGrid()][this.activeTab()] as IgxGridBaseDirective;
+    }
+
+    private readReproState(): void {
+        const grid = this.reproGrid();
+        const column = grid?.getColumnByName('ContactName');
+        if (!column) {
+            return;
+        }
+
+        const widthIsFinite = Number.isFinite(parseFloat(column.width));
+        const inPinnedArea = grid.pinnedColumns.includes(column);
+
+        this.reproState.set({
+            width: column.width,
+            widthIsFinite,
+            pinned: column.pinned,
+            inPinnedArea,
+            reproduced: !widthIsFinite || column.pinned !== inPinnedArea
+        });
     }
 
     /** Pinning a row from code takes the row key - the primaryKey value of the record. */
