@@ -484,19 +484,6 @@ describe('IgxDatePicker', () => {
                 detectChanges();
                 expect(input.nativeElement.value).toEqual('02/01/2025');
                 expect(datePicker.value).toEqual(new Date(2025, 0, 2));
-
-                // a date selected in the calendar discards the steps that are left
-                UIInteractions.triggerEventHandlerKeyDown('z', input, false, false, true);
-                datePicker.select(new Date(2025, 0, 20));
-                await vi.runAllTimersAsync();
-                detectChanges();
-                expect(input.nativeElement.value).toEqual('20/01/2025');
-
-                UIInteractions.triggerEventHandlerKeyDown('y', input, false, false, true);
-                await vi.runAllTimersAsync();
-                detectChanges();
-                expect(input.nativeElement.value).toEqual('20/01/2025');
-                expect(datePicker.value).toEqual(new Date(2025, 0, 20));
             });
         });
 

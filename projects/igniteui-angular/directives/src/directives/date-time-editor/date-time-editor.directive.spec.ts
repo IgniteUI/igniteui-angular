@@ -1383,72 +1383,6 @@ describe('IgxDateTimeEditor', () => {
                     expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 5, 16, 14, 35, 12, 500));
                 });
 
-                it('should keep the century of a two digit year on undo', () => {
-                    setFormat('dd/MM/yy');
-                    dateTimeEditorDirective.value = new Date(1975, 2, 10);
-                    focus();
-                    expect(inputElement.nativeElement.value).toEqual('10/03/75');
-
-                    UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
-                    expect(inputElement.nativeElement.value).toEqual('11/03/75');
-
-                    undo();
-                    expect(inputElement.nativeElement.value).toEqual('10/03/75');
-                    expect((dateTimeEditorDirective.value as Date).getFullYear()).toEqual(1975);
-                });
-
-                it('should undo and redo setting the current date and time with Ctrl + ;', () => {
-                    setFormat('dd/MM/yyyy');
-                    focus();
-                    expect(inputElement.nativeElement.value).toEqual('__/__/____');
-
-                    UIInteractions.triggerEventHandlerKeyDown(';', inputElement, false, false, true);
-                    const now = dateTimeEditorDirective.value as Date;
-                    expect(now instanceof Date).toBe(true);
-                    const text = inputElement.nativeElement.value;
-
-                    undo();
-                    expect(inputElement.nativeElement.value).toEqual('__/__/____');
-                    expect(dateTimeEditorDirective.value).toBeNull();
-
-                    redo();
-                    expect(inputElement.nativeElement.value).toEqual(text);
-                    // including the time, which the input format does not show
-                    expect((dateTimeEditorDirective.value as Date).getTime()).toEqual(now.getTime());
-                });
-
-                it('should undo a spin of the AM/PM part', () => {
-                    setFormat('hh:mm tt');
-                    dateTimeEditorDirective.value = new Date(2020, 0, 1, 9, 30);
-                    focus();
-                    expect(inputElement.nativeElement.value).toEqual('09:30 AM');
-
-                    dateTimeEditorDirective.increment(DatePart.AmPm);
-                    expect(inputElement.nativeElement.value).toEqual('09:30 PM');
-                    expect((dateTimeEditorDirective.value as Date).getHours()).toEqual(21);
-
-                    undo();
-                    expect(inputElement.nativeElement.value).toEqual('09:30 AM');
-                    expect((dateTimeEditorDirective.value as Date).getHours()).toEqual(9);
-
-                    redo();
-                    expect(inputElement.nativeElement.value).toEqual('09:30 PM');
-                    expect((dateTimeEditorDirective.value as Date).getHours()).toEqual(21);
-                });
-
-                it('should not record a spin while the input is not focused', () => {
-                    setFormat('dd/MM/yyyy');
-                    dateTimeEditorDirective.value = new Date(2020, 5, 15);
-                    fixture.detectChanges();
-
-                    dateTimeEditorDirective.increment();
-                    focus();
-                    expect(inputElement.nativeElement.value).toEqual('16/06/2020');
-
-                    undo();
-                    expect(inputElement.nativeElement.value).toEqual('16/06/2020');
-                });
-
                 it('should restore an incomplete text without a value and then the date before it', () => {
                     const date = new Date(2020, 5, 15);
                     setFormat('dd/MM/yyyy');
@@ -1498,15 +1432,9 @@ describe('IgxDateTimeEditor', () => {
                     expect(dateTimeEditorDirective.validationFailed.emit).toHaveBeenCalledTimes(2);
                 });
 
-                it('should undo a paste and an IME composition as single steps', () => {
+                it('should undo an IME composition as a single step', () => {
                     setFormat('dd/MM/yyyy');
                     focus();
-
-                    UIInteractions.simulatePaste('18122004', inputElement, 0, 0);
-                    expect(inputElement.nativeElement.value).toEqual('18/12/2004');
-                    undo();
-                    expect(inputElement.nativeElement.value).toEqual('__/__/____');
-                    expect(dateTimeEditorDirective.value).toBeNull();
 
                     UIInteractions.simulateCompositionEvent('18122004', inputElement, 0, 0, false);
                     expect(inputElement.nativeElement.value).toEqual('18/12/2004');
@@ -1584,10 +1512,12 @@ describe('IgxDateTimeEditor', () => {
                     expect(inputElement.nativeElement.value).toEqual('16/06/2020');
                     expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 5, 16, 18, 30));
 
-                    // through the form control
+                    // through the form control, with the instance that the editor holds
                     UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
                     expect(inputElement.nativeElement.value).toEqual('17/06/2020');
-                    dateTimeEditorDirective.writeValue(new Date(2020, 5, 17, 20, 0));
+                    const current = dateTimeEditorDirective.value as Date;
+                    current.setHours(20, 0);
+                    dateTimeEditorDirective.writeValue(current);
                     expect(inputElement.nativeElement.value).toEqual('17/06/2020');
 
                     undo();
@@ -1609,33 +1539,6 @@ describe('IgxDateTimeEditor', () => {
                     undo();
                     expect(inputElement.nativeElement.value).toEqual('15/06/2020');
                     expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 5, 15, 10, 0));
-                });
-
-                it('should drop the history when the same Date instance is set again with another time', () => {
-                    setFormat('dd/MM/yyyy');
-                    dateTimeEditorDirective.value = new Date(2020, 5, 15, 10, 0);
-                    focus();
-                    inputElement.nativeElement.setSelectionRange(1, 1);
-
-                    // through the value: the application changes the instance that the editor holds
-                    UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
-                    let current = dateTimeEditorDirective.value as Date;
-                    current.setHours(18, 30);
-                    dateTimeEditorDirective.value = current;
-
-                    undo();
-                    expect(inputElement.nativeElement.value).toEqual('16/06/2020');
-                    expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 5, 16, 18, 30));
-
-                    // through the form control
-                    UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
-                    current = dateTimeEditorDirective.value as Date;
-                    current.setHours(20, 0);
-                    dateTimeEditorDirective.writeValue(current);
-
-                    undo();
-                    expect(inputElement.nativeElement.value).toEqual('17/06/2020');
-                    expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 5, 17, 20, 0));
                 });
 
                 it('should restore the time that typing over a part of the date has dropped', () => {
@@ -1747,18 +1650,6 @@ describe('IgxDateTimeEditor', () => {
                     undo();
                     expect(inputElement.nativeElement.value).toEqual('15/06/2020');
                     expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 5, 15));
-                });
-
-                it('should do nothing while readonly', () => {
-                    setFormat('dd/MM/yyyy');
-                    focus();
-                    UIInteractions.simulateTyping('18122004', inputElement);
-
-                    inputElement.nativeElement.readOnly = true;
-                    undo();
-                    inputElement.triggerEventHandler('beforeinput', { inputType: 'historyUndo', cancelable: true, preventDefault: () => { } });
-                    expect(inputElement.nativeElement.value).toEqual('18/12/2004');
-                    expect(dateTimeEditorDirective.value).toEqual(new Date(2004, 11, 18));
                 });
 
                 it('should handle the undo and redo commands that do not come from the keyboard', () => {

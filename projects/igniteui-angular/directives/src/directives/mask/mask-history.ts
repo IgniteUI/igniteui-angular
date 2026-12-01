@@ -1,15 +1,23 @@
 /**
- * A snapshot of a masked editor as it was *before* an edit was applied.
+ * A text selection in a masked editor. A caret is a selection with the same start and end.
  *
  * @hidden @internal
  */
-export interface MaskHistoryState {
-    /** The masked text. */
-    value: string;
+export interface MaskSelection {
     /** The start of the text selection. */
     start: number;
     /** The end of the text selection. */
     end: number;
+}
+
+/**
+ * A snapshot of a masked editor as it was *before* an edit was applied.
+ *
+ * @hidden @internal
+ */
+export interface MaskHistoryState extends MaskSelection {
+    /** The masked text. */
+    value: string;
     /**
      * Optional data of the host that the text alone cannot restore, such as the date behind a date editor text.
      * The history only carries it along.

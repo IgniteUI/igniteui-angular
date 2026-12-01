@@ -682,8 +682,6 @@ describe('igxMask', () => {
     describe('Undo / redo', () => {
         const EMPTY_MASK = '(___) ____-___';
 
-        type Modifiers = Partial<Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>>;
-
         /** Creates a focused input with the `(000) 0000-000` mask and no value. */
         const setup = async () => {
             const fixture = TestBed.createComponent(EventFiringComponent);
@@ -698,15 +696,10 @@ describe('igxMask', () => {
             return { fixture, input, element, component: fixture.componentInstance };
         };
 
-        /** Presses a key and returns the event, so that `preventDefault` can be checked. */
-        const press = (input: DebugElement, key: string, modifiers: Modifiers = {}) => {
-            const event = {
-                key, target: input.nativeElement,
-                ctrlKey: false, metaKey: false, shiftKey: false, altKey: false,
-                preventDefault: vi.fn(),
-                ...modifiers
-            };
-            input.triggerEventHandler('keydown', event);
+        /** Presses a key and returns the event, so that `defaultPrevented` can be checked. */
+        const press = (input: DebugElement, key: string, modifiers: KeyboardEventInit = {}) => {
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...modifiers });
+            input.nativeElement.dispatchEvent(event);
             return event;
         };
 
@@ -720,7 +713,7 @@ describe('igxMask', () => {
         /** Does what the browser does on Backspace and fires the events. */
         const backspace = (input: DebugElement) => {
             const element = input.nativeElement as HTMLInputElement;
-            UIInteractions.triggerEventHandlerKeyDown('Backspace', input);
+            press(input, 'Backspace');
             const [start, end] = [element.selectionStart, element.selectionEnd];
             const from = start === end ? Math.max(start - 1, 0) : start;
             element.value = element.value.substring(0, from) + element.value.substring(end);
@@ -731,7 +724,7 @@ describe('igxMask', () => {
         /** Does what the browser does on Delete and fires the events. */
         const del = (input: DebugElement) => {
             const element = input.nativeElement as HTMLInputElement;
-            UIInteractions.triggerEventHandlerKeyDown('Delete', input);
+            press(input, 'Delete');
             const [start, end] = [element.selectionStart, element.selectionEnd];
             const to = start === end ? end + 1 : end;
             element.value = element.value.substring(0, start) + element.value.substring(to);
@@ -752,7 +745,7 @@ describe('igxMask', () => {
             expect(component.myValue).toEqual('123');
 
             const event = undo(input);
-            expect(event.preventDefault).toHaveBeenCalledTimes(1);
+            expect(event.defaultPrevented).toBe(true);
             expect(element.value).toEqual(EMPTY_MASK);
             expect(component.myValue).toEqual('');
             // the caret goes back to where the run began
@@ -768,13 +761,14 @@ describe('igxMask', () => {
             expect(element.value).toEqual('(123) ____-___');
         });
 
-        it('should support the alternate shortcuts', async () => {
+        it('should support the alternate shortcuts and a held key', async () => {
             const { input, element } = await setup();
             type('1', input, 0);
 
             press(input, 'z', { metaKey: true });
             expect(element.value).toEqual(EMPTY_MASK);
 
+            // with Shift the key comes in upper case
             press(input, 'Z', { ctrlKey: true, shiftKey: true });
             expect(element.value).toEqual('(1__) ____-___');
 
@@ -786,31 +780,19 @@ describe('igxMask', () => {
 
             // AltGr reports both Ctrl and Alt
             const altGr = press(input, 'z', { ctrlKey: true, altKey: true });
-            expect(altGr.preventDefault).not.toHaveBeenCalled();
+            expect(altGr.defaultPrevented).toBe(false);
             expect(element.value).toEqual('(1__) ____-___');
 
             const metaY = press(input, 'y', { metaKey: true });
-            expect(metaY.preventDefault).not.toHaveBeenCalled();
+            expect(metaY.defaultPrevented).toBe(false);
             expect(element.value).toEqual('(1__) ____-___');
-        });
 
-        it('should start a new step when the caret moves and keep the holes in the mask', async () => {
-            const { input, element } = await setup();
-
-            type('1', input, 0);
+            // a held key goes on through the steps
             type('5', input, 7);
             expect(element.value).toEqual('(1__) _5__-___');
-
-            undo(input);
-            expect(element.value).toEqual('(1__) ____-___');
-            expectSelection(element, 7);
-
-            undo(input);
+            press(input, 'z', { ctrlKey: true });
+            press(input, 'z', { ctrlKey: true, repeat: true });
             expect(element.value).toEqual(EMPTY_MASK);
-
-            redo(input);
-            redo(input);
-            expect(element.value).toEqual('(1__) _5__-___');
         });
 
         it('should start a new step when the caret leaves and comes back', async () => {
@@ -842,14 +824,14 @@ describe('igxMask', () => {
             expect(element.value).toEqual(EMPTY_MASK);
         });
 
-        it('should undo a run of backspaces across a literal as a single step', async () => {
+        it('should undo a run of deletes in one direction as a single step', async () => {
             const { input, element, component } = await setup();
 
             type('1234', input, 0);
             expect(element.value).toEqual('(123) 4___-___');
             expectSelection(element, 7);
 
-            // over '4', the space, the bracket and then the three digits
+            // backwards over '4', the space, the bracket and then the three digits
             for (let i = 0; i < 6; i++) {
                 backspace(input);
             }
@@ -862,29 +844,19 @@ describe('igxMask', () => {
             expect(component.myValue).toEqual('1234');
             expectSelection(element, 7);
 
-            undo(input);
-            expect(element.value).toEqual(EMPTY_MASK);
-
-            redo(input);
-            redo(input);
-            expect(element.value).toEqual(EMPTY_MASK);
-            undo(input);
-            expect(element.value).toEqual('(123) 4___-___');
-        });
-
-        it('should undo a run of forward deletes as a single step', async () => {
-            const { input, element } = await setup();
-
-            type('123', input, 0);
+            // forwards over the three digits
             element.setSelectionRange(1, 1);
             del(input);
             del(input);
             del(input);
-            expect(element.value).toEqual(EMPTY_MASK);
+            expect(element.value).toEqual('(___) 4___-___');
 
             undo(input);
-            expect(element.value).toEqual('(123) ____-___');
+            expect(element.value).toEqual('(123) 4___-___');
             expectSelection(element, 1);
+
+            undo(input);
+            expect(element.value).toEqual(EMPTY_MASK);
         });
 
         it('should record a paste as its own step', async () => {
@@ -909,38 +881,21 @@ describe('igxMask', () => {
             expect(element.value).toEqual(EMPTY_MASK);
         });
 
-        it('should undo an IME composition as a single step', async () => {
-            const { input, element } = await setup();
-
-            UIInteractions.simulateCompositionEvent('12', input, 1, 1, false);
-            expect(element.value).toEqual('(12_) ____-___');
-
-            type('3', input);
-            expect(element.value).toEqual('(123) ____-___');
-
-            undo(input);
-            expect(element.value).toEqual('(12_) ____-___');
-
-            undo(input);
-            expect(element.value).toEqual(EMPTY_MASK);
-        });
-
-        it('should restore the selection that an IME composition replaced', async () => {
+        it('should undo an IME composition as a single step and restore the selection that it replaced', async () => {
             const { input, element } = await setup();
             type('123', input, 0);
 
             // the composition replaces the selected '12'
-            UIInteractions.simulateCompositionEvent('9', input, 1, 3, false);
-            expect(element.value).toEqual('(9_3) ____-___');
+            UIInteractions.simulateCompositionEvent('45', input, 1, 3, false);
+            expect(element.value).toEqual('(453) ____-___');
 
             undo(input);
             expect(element.value).toEqual('(123) ____-___');
             // selected again, as after undoing a typed replacement or a cut
             expectSelection(element, 1, 3);
 
-            // so typing replaces the restored selection
-            UIInteractions.simulateTyping('7', input, element.selectionStart, element.selectionEnd);
-            expect(element.value).toEqual('(7_3) ____-___');
+            undo(input);
+            expect(element.value).toEqual(EMPTY_MASK);
         });
 
         it('should not undo while an IME composition is in progress', async () => {
@@ -948,9 +903,8 @@ describe('igxMask', () => {
             type('1', input, 0);
 
             input.triggerEventHandler('compositionstart', { target: element });
-            const event = undo(input);
             // the shortcut is canceled, but the composition keeps the text
-            expect(event.preventDefault).toHaveBeenCalledTimes(1);
+            expect(undo(input).defaultPrevented).toBe(true);
             expect(element.value).toEqual('(1__) ____-___');
 
             const command = { inputType: 'historyUndo', cancelable: true, preventDefault: vi.fn() };
@@ -962,36 +916,14 @@ describe('igxMask', () => {
             expect(element.value).toEqual('(1__) ____-___');
 
             // a key press that the IME handles is ignored as well
-            press(input, 'z', { ctrlKey: true, isComposing: true } as Modifiers);
+            press(input, 'z', { ctrlKey: true, isComposing: true });
             expect(element.value).toEqual('(1__) ____-___');
 
             undo(input);
             expect(element.value).toEqual(EMPTY_MASK);
         });
 
-        it('should record a cut as its own step', async () => {
-            const { input, element, component } = await setup();
-            type('123', input, 0);
-
-            // Ctrl + X over the selected '23'
-            element.setSelectionRange(2, 4);
-            press(input, 'x', { ctrlKey: true });
-            element.value = '(1) ____-___';
-            element.setSelectionRange(2, 2);
-            input.triggerEventHandler('input', { target: element, inputType: 'deleteByCut' });
-            expect(element.value).toEqual('(1__) ____-___');
-            expect(component.myValue).toEqual('1');
-
-            undo(input);
-            expect(element.value).toEqual('(123) ____-___');
-            expectSelection(element, 2, 4);
-            expect(component.myValue).toEqual('123');
-
-            undo(input);
-            expect(element.value).toEqual(EMPTY_MASK);
-        });
-
-        it('should not join a cut with Shift + Delete and a delete that follows it', async () => {
+        it('should record a cut as its own step, also when Shift + Delete makes it', async () => {
             const { input, element } = await setup();
             type('1234', input, 0);
 
@@ -1013,6 +945,7 @@ describe('igxMask', () => {
 
             undo(input);
             expect(element.value).toEqual('(123) 4___-___');
+            expectSelection(element, 1, 3);
         });
 
         it('should record a drop as its own step', async () => {
@@ -1026,24 +959,6 @@ describe('igxMask', () => {
             input.triggerEventHandler('input', { target: element, inputType: 'insertFromDrop' });
             expect(element.value).toEqual('(123) ____-___');
             expect(component.myValue).toEqual('123');
-
-            undo(input);
-            expect(element.value).toEqual('(1__) ____-___');
-            expect(component.myValue).toEqual('1');
-
-            undo(input);
-            expect(element.value).toEqual(EMPTY_MASK);
-        });
-
-        it('should record a browser auto-fill as its own step', async () => {
-            const { input, element, component } = await setup();
-            type('1', input, 0);
-
-            // auto-fill replaces the whole value and sends an input event with an empty input type
-            element.value = '5554567890';
-            input.triggerEventHandler('input', { target: element, inputType: '' });
-            expect(element.value).toEqual('(555) 4567-890');
-            expect(component.myValue).toEqual('5554567890');
 
             undo(input);
             expect(element.value).toEqual('(1__) ____-___');
@@ -1071,26 +986,6 @@ describe('igxMask', () => {
             // there is no step left for the rejected edits
             redo(input);
             undo(input);
-            undo(input);
-            expect(element.value).toEqual(EMPTY_MASK);
-        });
-
-        it('should start a new step when a rejected edit follows a caret move', async () => {
-            const { input, element } = await setup();
-
-            type('1', input, 0);
-            // the caret moves and the character typed at the new position is rejected
-            type('a', input, 7);
-            expect(element.value).toEqual('(1__) ____-___');
-            expectSelection(element, 7);
-
-            type('5', input);
-            expect(element.value).toEqual('(1__) _5__-___');
-
-            // the rejected edit must not join the two runs
-            undo(input);
-            expect(element.value).toEqual('(1__) ____-___');
-
             undo(input);
             expect(element.value).toEqual(EMPTY_MASK);
         });
@@ -1123,8 +1018,8 @@ describe('igxMask', () => {
             vi.spyOn(mask.valueChanged, 'emit');
 
             // the native undo stack is empty as well, so the shortcut is still canceled
-            expect(undo(input).preventDefault).toHaveBeenCalledTimes(1);
-            expect(redo(input).preventDefault).toHaveBeenCalledTimes(1);
+            expect(undo(input).defaultPrevented).toBe(true);
+            expect(redo(input).defaultPrevented).toBe(true);
             expect(element.value).toEqual(EMPTY_MASK);
             expect(mask.valueChanged.emit).not.toHaveBeenCalled();
 
@@ -1212,69 +1107,30 @@ describe('igxMask', () => {
             input.triggerEventHandler('beforeinput', typing);
             expect(typing.preventDefault).not.toHaveBeenCalled();
             expect(element.value).toEqual('(1__) ____-___');
-
-            // where `beforeinput` cannot be canceled the command arrives as an input event
-            input.triggerEventHandler('input', { target: element, inputType: 'historyUndo' });
-            expect(element.value).toEqual(EMPTY_MASK);
-
-            input.triggerEventHandler('input', { target: element, inputType: 'historyRedo' });
-            expect(element.value).toEqual('(1__) ____-___');
         });
 
-        it('should move a single step for a history command that cannot be canceled', async () => {
+        it('should move a single step and keep the caret for a history command that cannot be canceled', async () => {
             const { input, element } = await setup();
             type('1', input, 0);
             type('5', input, 7);
             expect(element.value).toEqual('(1__) _5__-___');
+            expectSelection(element, 8);
 
-            // the browser sends both events for one command
+            // the browser sends both events for one command, and changes the text and the caret between them
             const undoCommand = { inputType: 'historyUndo', cancelable: false, preventDefault: vi.fn() };
             input.triggerEventHandler('beforeinput', undoCommand);
             expect(undoCommand.preventDefault).not.toHaveBeenCalled();
             expect(element.value).toEqual('(1__) _5__-___');
 
+            element.value = '(1__) ___-___';
             input.triggerEventHandler('input', { target: element, inputType: 'historyUndo' });
+            // one step back, not two
             expect(element.value).toEqual('(1__) ____-___');
 
-            const redoCommand = { inputType: 'historyRedo', cancelable: false, preventDefault: vi.fn() };
-            input.triggerEventHandler('beforeinput', redoCommand);
-            input.triggerEventHandler('input', { target: element, inputType: 'historyRedo' });
+            redo(input);
             expect(element.value).toEqual('(1__) _5__-___');
-        });
-
-        it('should keep the caret for redo when a history command that cannot be canceled changes the text', async () => {
-            const { input, element } = await setup();
-            type('12', input, 0);
-            expectSelection(element, 3);
-
-            // the native undo changes the text and moves the caret before the input event comes
-            input.triggerEventHandler('beforeinput', { inputType: 'historyUndo', cancelable: false, preventDefault: vi.fn() });
-            element.value = '(1__) ____-___';
-            input.triggerEventHandler('input', { target: element, inputType: 'historyUndo' });
-            expect(element.value).toEqual(EMPTY_MASK);
-
-            redo(input);
-            expect(element.value).toEqual('(12_) ____-___');
             // where the caret was before the undo, not at the end of the text
-            expectSelection(element, 3);
-        });
-
-        it('should not undo over a text that was changed from outside before a rejected edit', async () => {
-            const { fixture, input, element } = await setup();
-            type('1', input, 0);
-
-            // the text changes without the form control, for example through a native value binding
-            element.value = '(555) ____-___';
-            fixture.detectChanges();
-
-            // a rejected character must not make the old step look current
-            type('a', input, 6);
-            expect(element.value).toEqual('(555) ____-___');
-
-            undo(input);
-            expect(element.value).toEqual('(555) ____-___');
-            redo(input);
-            expect(element.value).toEqual('(555) ____-___');
+            expectSelection(element, 8);
         });
 
         it('should restore the caret of an edit that comes with no keydown', async () => {

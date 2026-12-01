@@ -5,7 +5,7 @@ import {
 } from '@angular/forms';
 import { IgxMaskDirective } from '../mask/mask.directive';
 import { MaskHistoryState } from '../mask/mask-history';
-import { isDate, DatePartInfo, DatePart, DatePartDeltas, DateTimeUtil, I18N_FORMATTER } from 'igniteui-angular/core';
+import { isDate, DatePartInfo, DatePart, DatePartDeltas, DateTimeUtil, I18N_FORMATTER, IgxKeyBindingsService } from 'igniteui-angular/core';
 import { IgxDateTimeEditorEventArgs } from './date-time-editor.common';
 import { noop } from 'rxjs';
 
@@ -46,7 +46,9 @@ import { noop } from 'rxjs';
     exportAs: 'igxDateTimeEditor',
     providers: [
         { provide: NG_VALUE_ACCESSOR, useExisting: IgxDateTimeEditorDirective, multi: true },
-        { provide: NG_VALIDATORS, useExisting: IgxDateTimeEditorDirective, multi: true }
+        { provide: NG_VALIDATORS, useExisting: IgxDateTimeEditorDirective, multi: true },
+        // The providers of the mask directive are not inherited, and it binds the undo and redo shortcuts.
+        IgxKeyBindingsService
     ],
     standalone: true
 })

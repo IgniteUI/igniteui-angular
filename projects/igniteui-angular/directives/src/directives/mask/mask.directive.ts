@@ -1,18 +1,24 @@
 import { Directive, ElementRef, EventEmitter, HostListener, Output, PipeTransform, Renderer2, Input, OnInit, AfterViewChecked, booleanAttribute, inject } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MaskParsingService, MaskOptions, parseMask } from './mask-parsing.service';
-import { MaskEditKind, MaskHistory, MaskHistoryState } from './mask-history';
-import { IBaseEventArgs, PlatformUtil } from 'igniteui-angular/core';
+import { MaskEditKind, MaskHistory, MaskHistoryState, MaskSelection } from './mask-history';
+import {
+    IBaseEventArgs, IgxKeyBindingsService, PlatformUtil,
+    arrowDown, arrowLeft, arrowRight, arrowUp, ctrlKey, endKey, homeKey, metaKey, pageDownKey, pageUpKey, shiftKey
+} from 'igniteui-angular/core';
 import { noop } from 'rxjs';
 
 /** The keys that move the caret or change the selection without editing the text. */
-const NAVIGATION_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+const NAVIGATION_KEYS = new Set<string>([arrowLeft, arrowRight, arrowUp, arrowDown, homeKey, endKey, pageUpKey, pageDownKey]);
 
 /** The input types that are always a history step of their own, whichever key started them. */
 const ATOMIC_INPUT_TYPES = new Set(['deleteByCut', 'deleteByDrag']);
 
 @Directive({
-    providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: IgxMaskDirective, multi: true }],
+    providers: [
+        { provide: NG_VALUE_ACCESSOR, useExisting: IgxMaskDirective, multi: true },
+        IgxKeyBindingsService
+    ],
     selector: '[igxMask]',
     exportAs: 'igxMask',
     standalone: true
@@ -22,6 +28,9 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     protected maskParser = inject(MaskParsingService);
     protected renderer = inject(Renderer2);
     protected platform = inject(PlatformUtil);
+    // A subclass does not inherit the providers of this directive. Without an instance of its own it gets
+    // no shortcuts, instead of binding them on the element of an ancestor.
+    private readonly _keyBindings = inject(IgxKeyBindingsService, { self: true, optional: true });
 
     /**
      * Sets the input mask.
@@ -137,6 +146,11 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
         return this._end;
     }
 
+    /** The selection as the input reports it, without the correction for a drop. */
+    private get nativeSelection(): MaskSelection {
+        return { start: this.nativeElement.selectionStart!, end: this.nativeElement.selectionEnd! };
+    }
+
     /**
      * The identity of the mask pattern that the history snapshots are taken against.
      *
@@ -169,11 +183,11 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     private _hasDropAction!: boolean;
     private _pasting = false;
     /** The selection before the browser applied the pending edit. `_start` and `_end` are adjusted per edit. */
-    private _selectionBefore: { start: number; end: number } | null = null;
+    private _selectionBefore: MaskSelection | null = null;
     /** The selection before a native undo or redo command that could not be canceled. */
-    private _historyCommandSelection: { start: number; end: number } | null = null;
+    private _historyCommandSelection: MaskSelection | null = null;
     /** The selection when an IME composition began. The composition replaces it. */
-    private _compositionSelection: { start: number; end: number } | null = null;
+    private _compositionSelection: MaskSelection | null = null;
 
     /**
      * The last edit, when it changed no text and so was not recorded. A subclass whose value holds more
@@ -188,22 +202,30 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     protected _onTouchedCallback: () => void = noop;
     protected _onChangeCallback: (_: any) => void = noop;
 
+    constructor() {
+        const step = (direction: 'undo' | 'redo') => (event: KeyboardEvent): void => {
+            // An IME composition owns the text until it is committed.
+            if (!this._composing && !event.isComposing) {
+                this.historyStep(direction);
+            }
+        };
+
+        // The native undo stack is empty, because the mask writes the input value on each edit, so the
+        // shortcuts step the history of the mask. A held key repeats the step, as the native undo does.
+        this._keyBindings
+            ?.configure({ skip: () => this.nativeElement.readOnly, bindingDefaults: { repeat: true } })
+            .set([ctrlKey, 'z'], step('undo'))
+            .set([metaKey, 'z'], step('undo'))
+            .set([ctrlKey, 'y'], step('redo'))
+            .set([ctrlKey, shiftKey, 'z'], step('redo'))
+            .set([metaKey, shiftKey, 'z'], step('redo'));
+    }
+
     /** @hidden */
     @HostListener('keydown', ['$event'])
     public onKeyDown(event: KeyboardEvent): void {
         const key = event.key;
         if (!key) {
-            return;
-        }
-
-        const historyAction = this.getHistoryAction(event);
-        if (historyAction) {
-            // The native undo stack is empty, because the mask writes the input value on each edit.
-            event.preventDefault();
-            // An IME composition owns the text until it is committed.
-            if (!this._composing && !event.isComposing) {
-                this.historyStep(historyAction);
-            }
             return;
         }
 
@@ -231,10 +253,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public onCompositionStart(): void {
         if (!this._composing) {
             this._compositionStartIndex = this._start;
-            this._compositionSelection = {
-                start: this.nativeElement.selectionStart!,
-                end: this.nativeElement.selectionEnd!
-            };
+            this._compositionSelection = this.nativeSelection;
             this._composing = true;
         }
     }
@@ -345,7 +364,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
             // The selection that the edit is about to replace. An edit that comes with no `keydown`,
             // for example from a software keyboard or the context menu, has no other source for it.
             if (!this._composing) {
-                this._selectionBefore = { start: this.nativeElement.selectionStart!, end: this.nativeElement.selectionEnd! };
+                this._selectionBefore = this.nativeSelection;
             }
             return;
         }
@@ -353,10 +372,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
         // Where the command cannot be canceled, the `input` event that follows handles it. Stepping here too
         // would move two steps for a single command. Keep the selection, which the command is about to change.
         if (!event.cancelable) {
-            this._historyCommandSelection = {
-                start: this.nativeElement.selectionStart!,
-                end: this.nativeElement.selectionEnd!
-            };
+            this._historyCommandSelection = this.nativeSelection;
             return;
         }
 
@@ -593,21 +609,6 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
         this._onChangeCallback(this._dataValue);
 
         this.valueChanged.emit({ rawValue: rawVal, formattedValue: this.inputValue });
-    }
-
-    private getHistoryAction(event: KeyboardEvent): 'undo' | 'redo' | null {
-        // AltGr reports both `ctrlKey` and `altKey`.
-        if (event.altKey || !(event.ctrlKey || event.metaKey)) {
-            return null;
-        }
-
-        // With Shift the key comes in upper case.
-        const key = event.key.toLowerCase();
-        if (key === this.platform.KEYMAP.Z) {
-            return event.shiftKey ? 'redo' : 'undo';
-        }
-
-        return key === this.platform.KEYMAP.Y && event.ctrlKey && !event.shiftKey ? 'redo' : null;
     }
 
     private getEditKind(event: InputEvent): MaskEditKind {
