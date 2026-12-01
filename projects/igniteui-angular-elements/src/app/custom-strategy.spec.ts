@@ -627,6 +627,35 @@ describe('Elements: ', () => {
             expect(gridEl.selectedRows).toEqual([1, 2]);
         });
 
+        it('should apply an array input again after the component changed that array in place', async () => {
+            testContainer.innerHTML = `
+            <igc-grid id="testGrid" primary-key="Id">
+                <igc-column field="Id" sortable="true"></igc-column>
+                <igc-column field="Name" sortable="true"></igc-column>
+            </igc-grid>`;
+
+            const gridEl = document.querySelector<IgcNgElement & InstanceType<typeof IgcGridComponent>>('#testGrid')!;
+            gridEl.data = Array.from({ length: 10 }, (_, i) => ({ Id: i + 1, Name: `Item ${i + 1}` }));
+
+            await firstValueFrom(fromEvent(gridEl, "childrenResolved"));
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+
+            const expressions = [{ fieldName: 'Name', dir: SortingDirection.Desc, ignoreCase: true }];
+            gridEl.sortingExpressions = expressions;
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.sortingExpressions.length).toBe(1);
+
+            // `clearSort` splices the grid's sorting expressions array in place before setting it again
+            gridEl.clearSort('Name');
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.sortingExpressions.length).toBe(0);
+
+            gridEl.sortingExpressions = expressions;
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.sortingExpressions.length).toBe(1);
+            expect(gridEl.sortingExpressions[0].fieldName).toBe('Name');
+        });
+
         it('should update the UI correctly after invoking a method', async () => {
             // Regression coverage for UI updates after removing the zone.js dependency.
             const gridEl = document.createElement("igc-grid");

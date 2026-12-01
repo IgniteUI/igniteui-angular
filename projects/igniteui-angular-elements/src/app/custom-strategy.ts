@@ -342,7 +342,9 @@ class IgxCustomNgElementStrategy extends ComponentNgElementStrategy {
             ((componentRef as any).previousInputValues as Map<string, any> | null)?.delete(this._inputMap.get(property)!);
         }
         super.setInputValue(property, value);
-        this.appliedInputValues.set(property, componentRef.instance[property]);
+        // snapshot arrays, as the component may change its own array in place (e.g. `clearSort`)
+        const appliedValue = componentRef.instance[property];
+        this.appliedInputValues.set(property, Array.isArray(appliedValue) ? [...appliedValue] : appliedValue);
     }
 
     /** Arrays with the same items also match, as some getters (e.g. `selectedRows`) build a new array on each read */
