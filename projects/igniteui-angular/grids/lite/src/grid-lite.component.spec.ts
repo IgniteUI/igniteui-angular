@@ -64,7 +64,7 @@ describe('IgxGridLiteComponent #grid', () => {
             ];
             fixture.componentInstance.data = newData;
             fixture.detectChanges();
-            await fixture.whenStable();
+            await settle(fixture);
 
             expect(gridComponent.dataView.length).toBe(1);
             expect(gridComponent.rows.length).toBe(1);
