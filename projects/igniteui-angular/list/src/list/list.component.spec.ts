@@ -1,11 +1,12 @@
 import { NgZone, QueryList } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IgxListItemComponent } from './list-item.component';
 import { IgxListPanState } from './list.common';
 import { IgxListActionDirective, IgxListComponent, IgxListLineDirective, IgxListLineSubTitleDirective, IgxListLineTitleDirective, IgxListThumbnailDirective, IListItemClickEventArgs } from './list.component';
 
-import { ListWithHeaderComponent, ListWithPanningComponent, EmptyListComponent, CustomEmptyListComponent, ListLoadingComponent, ListWithPanningTemplatesComponent, ListCustomLoadingComponent, ListWithIgxForAndScrollingComponent, TwoHeadersListComponent, TwoHeadersListNoPanningComponent, ListDirectivesComponent, ListWithSelectedItemComponent, ListboxComponent, GroupedListboxComponent, ListWithOwnAttributesComponent, ListWithBoundAttributesComponent, EmptyListboxComponent, ListboxWithWrappedItemsComponent, NestedListboxComponent, GridListComponent, GridWithNestedListboxComponent, GridWithWrappedNestedListboxComponent, GridWithWrappedItemsComponent, GridWithNestedGridComponent, NamedListComponent } from '../../../test-utils/list-components.spec';
+import { ListWithHeaderComponent, ListWithPanningComponent, EmptyListComponent, CustomEmptyListComponent, ListLoadingComponent, ListWithPanningTemplatesComponent, ListCustomLoadingComponent, ListWithIgxForAndScrollingComponent, TwoHeadersListComponent, TwoHeadersListNoPanningComponent, ListDirectivesComponent, ListWithSelectedItemComponent, ListboxComponent, GroupedListboxComponent, ListWithOwnAttributesComponent, ListWithBoundAttributesComponent, EmptyListboxComponent, ListboxWithWrappedItemsComponent, NestedListboxComponent, GridListComponent, GridWithNestedListboxComponent, GridWithWrappedNestedListboxComponent, GridWithCompositesComponent, GridWithTabsComponent, GridWithWrappedItemsComponent, GridWithNestedGridComponent, NamedListComponent } from '../../../test-utils/list-components.spec';
 import { nextFrame } from '../../../test-utils/ui-interactions.spec';
 import { advance, useFakeClock } from '../../../test-utils/helper-utils.spec';
 import { GridFunctions } from '../../../test-utils/grid-functions.spec';
@@ -28,6 +29,7 @@ describe('List', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
+                NoopAnimationsModule,
                 CustomEmptyListComponent,
                 EmptyListComponent,
                 ListCustomLoadingComponent,
@@ -906,6 +908,22 @@ describe('List', () => {
             expect(tabIndexes()).toEqual(['0', '-1']);
         });
 
+        it('should not keep the tab stop on an option that does not render', () => {
+            const first = list.items[0].element;
+            const tabIndexes = () => list.items.map(i => i.element.getAttribute('tabindex'));
+            fixture.componentInstance.selectedId = null;
+            fixture.detectChanges();
+
+            // Hidden by the app, not through `hidden`, so Tab would skip the whole list.
+            first.style.display = 'none';
+            fixture.detectChanges();
+            expect(tabIndexes()).toEqual(['-1', '0', '-1']);
+
+            first.style.display = '';
+            fixture.detectChanges();
+            expect(tabIndexes()).toEqual(['0', '-1', '-1']);
+        });
+
         it('should reset the list and its items when its navigation is no longer listbox', () => {
             const header = list.children.first.element;
             expect(header.id).toMatch(/^igx-list-header-\d+$/);
@@ -1549,6 +1567,106 @@ describe('List', () => {
                 expect(document.activeElement).toBe(kate);
                 pressKey(kate, 'ArrowRight');
                 expect(document.activeElement).toBe(add);
+            });
+
+            describe('Composites and native radios', () => {
+                let compositeFixture: ComponentFixture<GridWithCompositesComponent>;
+                let row: HTMLElement;
+                const control = (selector: string) => row.querySelector<HTMLElement>(selector)!;
+
+                beforeEach(() => {
+                    compositeFixture = TestBed.createComponent(GridWithCompositesComponent);
+                    compositeFixture.detectChanges();
+                    row = compositeFixture.nativeElement.querySelector('igx-list-item');
+                });
+
+                it('should enter a composite at its own tab stop, as one control', () => {
+                    row.focus();
+                    pressKey(row, 'ArrowRight');
+                    expect(document.activeElement).toBe(control('.italic'));
+
+                    // The tab list is vertical, so Right and Left move on to the next and previous control.
+                    control('.inbox').focus();
+                    pressKey(control('.inbox'), 'ArrowLeft');
+                    expect(document.activeElement).toBe(control('.italic'));
+                });
+
+                it('should leave a composite the arrows of its orientation, and move with the others', () => {
+                    const italic = control('.italic');
+                    italic.focus();
+
+                    // A toolbar is horizontal: Right and Left are its own, also when it does not handle them.
+                    expect(pressKey(italic, 'ArrowRight').defaultPrevented).toBe(false);
+                    expect(document.activeElement).toBe(italic);
+
+                    pressKey(italic, 'ArrowDown');
+                    expect(document.activeElement).toBe(compositeFixture.nativeElement.querySelectorAll('igx-list-item')[1]);
+
+                    const inbox = control('.inbox');
+                    inbox.focus();
+                    expect(pressKey(inbox, 'ArrowDown').defaultPrevented).toBe(false);
+                    expect(document.activeElement).toBe(inbox);
+                });
+
+                it('should enter a group of native radios at its checked radio', () => {
+                    control('.inbox').focus();
+                    pressKey(control('.inbox'), 'ArrowRight');
+                    expect(document.activeElement).toBe(control('.high'));
+
+                    control('.send').focus();
+                    pressKey(control('.send'), 'ArrowLeft');
+                    expect(document.activeElement).toBe(control('.high'));
+                });
+
+                it('should leave horizontal igx-tabs Right and Left, and move to the next row with Down', async () => {
+                    const tabsFixture = TestBed.createComponent(GridWithTabsComponent);
+                    tabsFixture.detectChanges();
+                    await tabsFixture.whenStable();
+                    const tabsHost: HTMLElement = tabsFixture.nativeElement;
+                    const [website, app] = Array.from(tabsHost.querySelectorAll<HTMLElement>('igx-list-item'));
+                    const [, notes, files] = Array.from(website.querySelectorAll<HTMLElement>('igx-tab-header'));
+
+                    website.focus();
+                    pressKey(website, 'ArrowRight');
+                    expect(document.activeElement).toBe(notes);
+
+                    pressKey(notes, 'ArrowRight');
+                    expect(document.activeElement).toBe(files);
+
+                    pressKey(files, 'ArrowDown');
+                    expect(document.activeElement).toBe(app);
+                });
+
+                /** Resolves after the browser blurs the focused control and the list handled the blur. */
+                const blur = () => new Promise<void>(resolve =>
+                    // On the document, so the timeout comes after the one of the list.
+                    document.addEventListener('focusout', () => setTimeout(resolve), { once: true }));
+
+                it('should move the focus to the row when its focused control becomes disabled', async () => {
+                    const send = control('.send');
+                    send.focus();
+                    const blurred = blur();
+
+                    compositeFixture.componentInstance.sendDisabled.set(true);
+                    compositeFixture.detectChanges();
+                    await blurred;
+
+                    expect(document.activeElement).toBe(row);
+                });
+
+                it('should move the focus to the row when its focused control becomes inert or hidden', async () => {
+                    for (const attribute of ['inert', 'hidden']) {
+                        const send = control('.send');
+                        send.focus();
+                        const blurred = blur();
+
+                        send.setAttribute(attribute, '');
+                        await blurred;
+
+                        expect(document.activeElement, attribute).toBe(row);
+                        send.removeAttribute(attribute);
+                    }
+                });
             });
         });
 

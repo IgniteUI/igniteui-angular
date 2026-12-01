@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { getTabbableElements, isTabbable } from 'igniteui-angular/core';
+import { canTakeFocus, getTabbableElements, isTabbable } from 'igniteui-angular/core';
 import { IgxCheckboxComponent } from 'igniteui-angular/checkbox';
 import { IgxButtonDirective, IgxIconButtonDirective } from 'igniteui-angular/directives';
 import { IgxInputDirective, IgxInputGroupComponent } from 'igniteui-angular/input-group';
@@ -69,6 +69,42 @@ describe('Tabbable elements', () => {
         it('should leave out a hidden input', () => {
             expect(isTabbable(byId('hidden-input'))).toBe(false);
         });
+
+        it('should take the checked radio of a native group, else the first enabled one', () => {
+            const [first, second] = [byId('radio-first') as HTMLInputElement, byId('radio-second') as HTMLInputElement];
+            expect(isTabbable(first)).toBe(true);
+            expect(isTabbable(second)).toBe(false);
+
+            second.checked = true;
+            expect(isTabbable(first)).toBe(false);
+            expect(isTabbable(second)).toBe(true);
+
+            second.checked = false;
+            first.disabled = true;
+            expect(isTabbable(second)).toBe(true);
+        });
+    });
+
+    describe('canTakeFocus', () => {
+        it('should be true for a focusable element whatever its tabindex', () => {
+            expect(canTakeFocus(byId('tabindex-negative'))).toBe(true);
+            expect(canTakeFocus(byId('kept'))).toBe(true);
+        });
+
+        it('should be false for disabled, inert, hidden and removed elements', () => {
+            for (const id of ['display-none', 'aria-hidden']) {
+                expect(canTakeFocus(byId(id)), id).toBe(false);
+            }
+            const kept = byId('kept');
+            kept.setAttribute('disabled', '');
+            expect(canTakeFocus(kept)).toBe(false);
+            kept.removeAttribute('disabled');
+            kept.inert = true;
+            expect(canTakeFocus(kept)).toBe(false);
+            kept.inert = false;
+            kept.remove();
+            expect(canTakeFocus(kept)).toBe(false);
+        });
     });
 });
 
@@ -101,6 +137,8 @@ describe('Tabbable elements', () => {
         <button id="tabindex-negative" tabindex="-1"></button>
         <div id="editing-host" contenteditable="true"><span id="editable-child" contenteditable="true"></span></div>
         <input id="hidden-input" type="hidden" />
+        <input id="radio-first" type="radio" name="tabbable-group" />
+        <input id="radio-second" type="radio" name="tabbable-group" />
     `,
     imports: [
         IgxButtonDirective,

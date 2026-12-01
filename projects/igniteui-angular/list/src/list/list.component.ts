@@ -51,6 +51,7 @@ import {
     IgxRovingFocusService,
     IgxSingleTabStopService,
     IgxTypeAhead,
+    canTakeFocus,
     getActiveElement
 } from 'igniteui-angular/core';
 import { IListResourceStrings, ListResourceStringsEN } from 'igniteui-angular/core';
@@ -580,7 +581,10 @@ export class IgxListComponent extends IgxListBaseDirective {
         this.listenTypeAhead();
         this.configureNavigation();
         afterEveryRender({
-            read: () => this.checkItemOrder(),
+            read: () => {
+                this.checkItemOrder();
+                this.checkTabStopRenders();
+            },
             mixedReadWrite: () => this.restoreRowFocus()
         });
         afterRenderEffect({
@@ -648,12 +652,11 @@ export class IgxListComponent extends IgxListBaseDirective {
     /** The visible items that are not headers. */
     private readonly _options = computed(() => this._ownItems().filter(item => !item.isHeader && !item.hidden));
 
-    /** The option focused last, else the first selected one, else the first one. */
-    private readonly _tabStop = computed(() => {
-        const options = this._options();
-        const active = this._lastFocused();
-        return active && options.includes(active) ? active : options.find(item => item.selected) ?? options[0] ?? null;
-    });
+    /** The options that the app hides without `hidden`, such as with CSS, which the tab stop skips. */
+    private readonly _unrendered = signal<ReadonlySet<IgxListItemComponent>>(new Set(), { equal: sameItems });
+
+    /** The tab stop: the option focused last, else the first selected one, else the first one, among those that render. */
+    private readonly _tabStop = computed(() => this.tabStopAmong(this._options(), this._unrendered()));
 
     /** The header above each item. */
     private readonly _headers = computed(() => {
@@ -756,7 +759,7 @@ export class IgxListComponent extends IgxListBaseDirective {
         }
         const item = this.optionOf(target);
         this._focused = item ?? null;
-        this._focusedControl = item && target !== item.element && !this._grid.inWidget(target, item.element) ? target : null;
+        this._focusedControl = item && target !== item.element && !this.inNestedList(target, item.element) ? target : null;
         this._focusInMessage = !item && target !== host;
         if (item) {
             this._lastFocused.set(item);
@@ -790,8 +793,12 @@ export class IgxListComponent extends IgxListBaseDirective {
             if (this._focused === item) {
                 this._focused = null;
             }
-            if (blurred?.isConnected && this._focusedControl === blurred) {
+            if (blurred instanceof HTMLElement && blurred.isConnected && this._focusedControl === blurred) {
                 this._focusedControl = null;
+                // A control that can no longer take the focus, such as a disabled one, gives it to its row.
+                if (item && !canTakeFocus(blurred) && this._options().includes(item) && this.focusIsLost()) {
+                    item.element.focus();
+                }
             }
             if (!this._host.contains(getActiveElement(this._host))) {
                 this._focusInMessage = false;
@@ -875,16 +882,23 @@ export class IgxListComponent extends IgxListBaseDirective {
         this.destroyRef.onDestroy(() => host.removeEventListener('keydown', onKeydown));
     }
 
-    /** Whether `element` is a nested list with navigation, which counts as one control of a row. */
-    private isWidget = (element: Element): boolean => element !== this._host && !!LISTS.get(element)?.isNavigable;
+    /** Whether `element` is inside a nested list with navigation, which keeps the focus in its own rows. */
+    private inNestedList(element: Element, row: HTMLElement): boolean {
+        for (let node = element.parentElement; node && node !== row; node = node.parentElement) {
+            if (LISTS.get(node)?.isNavigable) {
+                return true;
+            }
+        }
+        return false;
+    }
 
-    /** Focuses a row or a control of a row, or the tab stop of a nested list. */
-    private focusControl(control: HTMLElement) {
-        const widget = LISTS.get(control);
-        if (widget && control !== this._host) {
-            widget.focusTabStop();
+    /** Focuses a row, or a control at `entry`. A nested list focuses its own tab stop, as its controls stay tabbable. */
+    private focusControl(control: HTMLElement, entry: HTMLElement) {
+        const nested = control !== this._host ? LISTS.get(control) : undefined;
+        if (nested?.isNavigable) {
+            nested.focusTabStop();
         } else {
-            control.focus();
+            entry.focus();
         }
     }
 
@@ -930,10 +944,32 @@ export class IgxListComponent extends IgxListBaseDirective {
         this._grid.configure({
             active: () => this.isGrid,
             rowOf: (node) => this.rowOf(node),
-            isWidget: this.isWidget,
-            focus: (control) => this.focusControl(control),
+            focus: (control, entry) => this.focusControl(control, entry),
             tabStop: () => this._tabStop()?.element ?? this._host
         });
+    }
+
+    /** The tab stop among `options` without `skipped`, else the first option. */
+    private tabStopAmong(options: readonly IgxListItemComponent[], skipped: ReadonlySet<IgxListItemComponent>) {
+        const candidates = options.filter(item => !skipped.has(item));
+        const active = this._lastFocused();
+        const stop = active && candidates.includes(active) ? active : candidates.find(item => item.selected) ?? candidates[0];
+        return stop ?? options[0] ?? null;
+    }
+
+    /** Moves the tab stop off an option that does not render, as Tab would skip the list. Checks only the tab stop and the skipped options. */
+    private checkTabStopRenders() {
+        if (!this.isNavigable) {
+            return;
+        }
+        const options = this._options();
+        const skipped = new Set([...this._unrendered()].filter(item => options.includes(item) && !isRendered(item)));
+        let stop = this.tabStopAmong(options, skipped);
+        while (stop && !skipped.has(stop) && !isRendered(stop)) {
+            skipped.add(stop);
+            stop = this.tabStopAmong(options, skipped);
+        }
+        this._unrendered.set(skipped);
     }
 
     /** Detects moved items, which do not register again, and a change of `aria-multiselectable`. */
@@ -1126,6 +1162,11 @@ const NAVIGATION_CONTEXTS = new WeakMap<IgxListComponent, IgxListNavigationConte
 /** Whether an item renders, unlike one inside an element with `display: none`. */
 function isRendered(item: IgxListItemComponent): boolean {
     return item.element.checkVisibility?.() ?? true;
+}
+
+/** Whether two sets hold the same items. */
+function sameItems<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
+    return a.size === b.size && [...a].every(item => b.has(item));
 }
 
 /** Orders two items by their position in the document. */

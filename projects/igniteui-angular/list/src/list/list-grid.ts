@@ -9,6 +9,7 @@ import {
     escapeKey,
     f2Key,
     getTabbableElements,
+    isComposite,
     isFromArrowKeyControl,
     isLeftToRight
 } from 'igniteui-angular/core';
@@ -47,17 +48,16 @@ export interface IgxListGridOptions {
     active: () => boolean;
     /** The own row that is `node` or holds it. The host of an empty list is the row of its message. */
     rowOf: (node: Node) => HTMLElement | undefined;
-    /** Whether `element` is one control, such as a nested list with navigation, that the search does not enter. */
-    isWidget: (element: Element) => boolean;
-    /** Focuses a row or a control. A widget focuses its own tab stop. */
-    focus: (control: HTMLElement) => void;
+    /** Focuses a row, or a control at `entry`, the element that Tab enters it on. */
+    focus: (control: HTMLElement, entry: HTMLElement) => void;
     /** The row that Tab and Shift+Tab enter the list on. */
     tabStop: () => HTMLElement;
 }
 
 /**
  * The grid mode of a list, the counterpart of `ListGrid` in `igc-list`: Right/Left move through
- * the controls of a row, Escape/F2 go back to it, and Tab leaves the list.
+ * the controls of a row, Escape/F2 go back to it, and Tab leaves the list. A composite, such as
+ * a toolbar or a nested list, is one control, entered at its own tab stop.
  *
  * @remarks
  * Unlike `igc-list`, it keeps the `tabindex` of the controls and handles Tab with
@@ -92,7 +92,7 @@ export class IgxListGrid {
     /**
      * Binds the grid keys and the Tab handling. Call it once.
      *
-     * @param options - The rows, the widgets and the focus of the list.
+     * @param options - The rows and the focus of the list.
      * @returns The grid, for chaining.
      *
      * @example
@@ -100,8 +100,7 @@ export class IgxListGrid {
      * inject(IgxListGrid).configure({
      *     active: () => this.isGrid,
      *     rowOf: (node) => this.rowOf(node),
-     *     isWidget: (element) => this.isWidget(element),
-     *     focus: (control) => control.focus(),
+     *     focus: (control, entry) => entry.focus(),
      *     tabStop: () => this.tabStop
      * });
      * ```
@@ -129,7 +128,7 @@ export class IgxListGrid {
 
     /**
      * Whether a key on a control of `row` stays with the control: every key
-     * but Escape, F2 and the arrows, and the arrows too when the control uses them.
+     * but Escape, F2 and the arrows, and the arrows that the control keeps.
      *
      * @param event - The key event, during its dispatch.
      * @param row - The row of the control.
@@ -144,43 +143,30 @@ export class IgxListGrid {
         if (returnsToRow(event)) {
             return false;
         }
-        return !ARROW_KEYS.has(event.key) || isFromArrowKeyControl(event, row, this._options!.isWidget);
+        return !ARROW_KEYS.has(event.key) || isFromArrowKeyControl(event, row);
     }
 
-    /**
-     * Whether `element` is inside a widget of `row`, which keeps the focus in its own rows.
-     *
-     * @param element - The focused element.
-     * @param row - Its row.
-     * @returns `true` inside a nested list with navigation.
-     *
-     * @example
-     * ```typescript
-     * const control = target !== row && !this._grid.inWidget(target, row) ? target : null;
-     * ```
-     */
-    public inWidget(element: Element, row: HTMLElement): boolean {
-        return this.outermostWidget(element.parentElement, row) !== null;
-    }
-
-    /** The outermost widget between `element`, included, and `row`. */
-    private outermostWidget(element: HTMLElement | null, row: HTMLElement): HTMLElement | null {
-        let widget: HTMLElement | null = null;
-        for (let node = element; node && node !== row; node = node.parentElement) {
-            if (this._options!.isWidget(node)) {
-                widget = node;
+    /** The outermost composite between `element`, included, and `row`. */
+    private outermostComposite(element: HTMLElement, row: HTMLElement): HTMLElement | null {
+        let composite: HTMLElement | null = null;
+        for (let node: HTMLElement | null = element; node && node !== row; node = node.parentElement) {
+            if (isComposite(node)) {
+                composite = node;
             }
         }
-        return widget;
+        return composite;
     }
 
-    /** The controls of a row, in order. A widget counts as one. */
-    private controlsOf(row: HTMLElement): HTMLElement[] {
-        const controls = new Set<HTMLElement>();
+    /** The controls of a row in order, each with the element that Tab enters it on. A composite counts as one. */
+    private controlsOf(row: HTMLElement): Map<HTMLElement, HTMLElement> {
+        const controls = new Map<HTMLElement, HTMLElement>();
         for (const element of getTabbableElements(row)) {
-            controls.add(this.outermostWidget(element, row) ?? element);
+            const control = this.outermostComposite(element, row) ?? element;
+            if (!controls.has(control)) {
+                controls.set(control, element);
+            }
         }
-        return [...controls];
+        return controls;
     }
 
     private rowOfEvent(event: KeyboardEvent): { target: Node; row: HTMLElement } | undefined {
@@ -192,16 +178,17 @@ export class IgxListGrid {
     /** Moves between a row and its controls, around the ends. */
     private moveInRow(event: KeyboardEvent, delta: -1 | 1) {
         const found = this.rowOfEvent(event);
-        const controls = found ? this.controlsOf(found.row) : [];
-        if (!found || !controls.length) {
+        const controls = found ? this.controlsOf(found.row) : null;
+        if (!found || !controls?.size) {
             return;
         }
         event.preventDefault();
         // 0 is the row, also for a focused element outside the controls.
-        const stops = [found.row, ...controls];
-        const index = controls.findIndex(control => control.contains(found.target)) + 1;
+        const stops = [found.row, ...controls.keys()];
+        const index = stops.findLastIndex(stop => stop.contains(found.target));
         const step = isLeftToRight(this._host) ? delta : -delta;
-        this._options!.focus(stops[(index + step + stops.length) % stops.length]);
+        const next = stops[(index + step + stops.length) % stops.length];
+        this._options!.focus(next, controls.get(next) ?? next);
     }
 
     private returnToRow(event: KeyboardEvent) {

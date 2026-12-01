@@ -1,6 +1,7 @@
 import { Component, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { IgxForOfDirective } from '../directives/src/directives/for-of/for_of.directive';
 import { IgxIconComponent } from '../icon/src/icon/icon.component';
+import { IgxTabContentComponent, IgxTabHeaderComponent, IgxTabItemComponent, IgxTabsComponent } from 'igniteui-angular/tabs';
 import { IgxDataLoadingTemplateDirective, IgxEmptyListTemplateDirective, IgxListActionDirective, IgxListComponent, IgxListItemComponent, IgxListItemLeftPanningTemplateDirective, IgxListItemRightPanningTemplateDirective, IgxListLineDirective, IgxListLineSubTitleDirective, IgxListLineTitleDirective, IgxListThumbnailDirective } from 'igniteui-angular/list';
 
 @Component({
@@ -191,6 +192,54 @@ export class GridListComponent extends BasicListComponent {
     public restore() {
         this.items.set(GRID_ITEMS);
     }
+}
+
+/** A grid row with composite widgets, native radios and a control that can become disabled. */
+@Component({
+    template: `
+    <div #wrapper>
+        <igx-list navigation="grid" aria-label="Messages">
+            <igx-list-item>
+                <span igxListLineTitle>Draft</span>
+                <div role="toolbar" aria-label="Format">
+                    <button class="bold" tabindex="-1">Bold</button>
+                    <button class="italic">Italic</button>
+                </div>
+                <div role="tablist" aria-orientation="vertical" aria-label="Folders">
+                    <button role="tab" class="inbox">Inbox</button>
+                </div>
+                <input type="radio" name="grid-priority" class="low" />
+                <input type="radio" name="grid-priority" class="high" checked />
+                <button class="send" [disabled]="sendDisabled()">Send</button>
+            </igx-list-item>
+            <igx-list-item><span igxListLineTitle>Sent</span></igx-list-item>
+        </igx-list>
+    </div>`,
+    imports: [IgxListComponent, IgxListItemComponent, IgxListLineTitleDirective]
+})
+export class GridWithCompositesComponent extends BasicListComponent {
+    public readonly sendDisabled = signal(false);
+}
+
+/** Horizontal tabs in a grid row, which move between their headers with Right and Left without cancelling them. */
+@Component({
+    template: `
+    <div #wrapper>
+        <igx-list navigation="grid" aria-label="Projects">
+            <igx-list-item>
+                <span igxListLineTitle>Website</span>
+                <igx-tabs>
+                    <igx-tab-item><igx-tab-header>Tasks</igx-tab-header><igx-tab-content>Tasks</igx-tab-content></igx-tab-item>
+                    <igx-tab-item [selected]="true"><igx-tab-header>Notes</igx-tab-header><igx-tab-content>Notes</igx-tab-content></igx-tab-item>
+                    <igx-tab-item><igx-tab-header>Files</igx-tab-header><igx-tab-content>Files</igx-tab-content></igx-tab-item>
+                </igx-tabs>
+            </igx-list-item>
+            <igx-list-item><span igxListLineTitle>App</span></igx-list-item>
+        </igx-list>
+    </div>`,
+    imports: [IgxListComponent, IgxListItemComponent, IgxListLineTitleDirective, IgxTabsComponent, IgxTabItemComponent, IgxTabHeaderComponent, IgxTabContentComponent]
+})
+export class GridWithTabsComponent extends BasicListComponent {
 }
 
 /** A listbox in a row of a grid list, which counts as one control of the row. */

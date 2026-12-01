@@ -21,8 +21,8 @@ function isEditingHost(element: HTMLElement): boolean {
  * An explicit `tabindex` decides whether the element is in the tab order.
  * Otherwise, the natively focusable elements are, and a `contenteditable`
  * element is only when it is an editing host, editable unlike its parent. The
- * element must also be enabled, outside of `aria-hidden="true"` and `inert`
- * subtrees, and visible.
+ * element must also be able to take the focus (see {@link canTakeFocus}). Of a
+ * group of native radios, Tab reaches the checked radio, else the first one.
  *
  * @param element - The element to check.
  * @returns `true` when the element is in the tab order.
@@ -41,11 +41,44 @@ export function isTabbable(element: HTMLElement): boolean {
         ? element.tabIndex >= 0
         : element.matches(NATIVELY_FOCUSABLE) || isEditingHost(element);
 
-    return inTabOrder
-        && !element.matches(':disabled, [disabled]')
+    return inTabOrder && canTakeFocus(element) && isRadioGroupStop(element);
+}
+
+/**
+ * Whether `element` can take the focus now, whatever its `tabindex`.
+ *
+ * @remarks
+ * The element must be enabled, outside of `aria-hidden="true"` and `inert`
+ * subtrees, and visible, which a removed element is not.
+ *
+ * @param element - The element to check.
+ * @returns `true` when the element can keep or take the focus.
+ *
+ * @example
+ * ```typescript
+ * if (!canTakeFocus(control)) {
+ *     row.focus();
+ * }
+ * ```
+ *
+ * @hidden @internal
+ */
+export function canTakeFocus(element: HTMLElement): boolean {
+    return !element.matches(':disabled, [disabled]')
         && !element.closest('[aria-hidden="true"], [inert]')
         // `checkVisibility` is not implemented in some environments (e.g. jsdom)
         && (element.checkVisibility?.({ visibilityProperty: true }) ?? true);
+}
+
+/** Whether Tab reaches `element` as a native radio: the checked radio of its group, else the first one. Other elements pass. */
+function isRadioGroupStop(element: HTMLElement): boolean {
+    if (!(element instanceof HTMLInputElement) || element.type !== 'radio' || !element.name || element.checked) {
+        return true;
+    }
+    const root = element.form ?? (element.getRootNode() as Document | ShadowRoot);
+    const group = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
+        .filter(radio => radio.name === element.name && radio.form === element.form && !radio.disabled);
+    return group[0] === element && !group.some(radio => radio.checked);
 }
 
 /**

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { isFromArrowKeyControl, usesArrowKeys } from 'igniteui-angular/core';
+import { isComposite, isFromArrowKeyControl, usesArrowKeys } from 'igniteui-angular/core';
 import { IgxCheckboxComponent } from 'igniteui-angular/checkbox';
 import { IgxComboComponent } from 'igniteui-angular/combo';
 import { IgxButtonDirective } from 'igniteui-angular/directives';
@@ -60,12 +60,10 @@ describe('Arrow key controls', () => {
             }
         });
 
-        it('should be true for the roles of widgets that use the arrow keys, by their first role', () => {
+        it('should be true for the roles of controls that use the arrow keys, by their first role', () => {
             const element = document.createElement('div');
-            const roles = ['textbox', 'searchbox', 'combobox', 'slider', 'spinbutton', 'listbox', 'radiogroup',
-                'radio', 'menu', 'menubar', 'tablist', 'toolbar', 'tree', 'treegrid', 'grid'];
 
-            for (const role of roles) {
+            for (const role of ['textbox', 'searchbox', 'combobox', 'slider', 'spinbutton', 'radio']) {
                 element.setAttribute('role', role);
                 expect(usesArrowKeys(element), role).toBe(true);
             }
@@ -75,16 +73,40 @@ describe('Arrow key controls', () => {
             element.setAttribute('role', 'option');
             expect(usesArrowKeys(element)).toBe(false);
         });
+
+        it('should be false for composite widgets, which keep only some arrow keys', () => {
+            const element = document.createElement('div');
+            element.setAttribute('role', 'toolbar');
+
+            expect(usesArrowKeys(element)).toBe(false);
+        });
+    });
+
+    describe('isComposite', () => {
+        it('should be true for the composite roles, by their first role', () => {
+            const element = document.createElement('div');
+            const roles = ['grid', 'listbox', 'menu', 'menubar', 'radiogroup', 'tablist', 'toolbar', 'tree', 'treegrid'];
+
+            for (const role of roles) {
+                element.setAttribute('role', role);
+                expect(isComposite(element), role).toBe(true);
+            }
+
+            element.setAttribute('role', 'group toolbar');
+            expect(isComposite(element)).toBe(false);
+            element.setAttribute('role', 'slider');
+            expect(isComposite(element)).toBe(false);
+        });
     });
 
     describe('isFromArrowKeyControl', () => {
         /** Presses ArrowDown on `target` and checks the event in a listener on the scope, during the dispatch. */
-        const fromArrowKeyControl = (target: Element) => {
+        const fromArrowKeyControl = (target: Element, key = 'ArrowDown') => {
             const scope = byId('scope');
             let result: boolean | undefined;
             scope.addEventListener('keydown', (event) => (result = isFromArrowKeyControl(event, scope)), { once: true });
             target.dispatchEvent(new KeyboardEvent('keydown', {
-                key: 'ArrowDown', bubbles: true, cancelable: true, composed: true
+                key, bubbles: true, cancelable: true, composed: true
             }));
             return result;
         };
@@ -93,20 +115,26 @@ describe('Arrow key controls', () => {
             expect(fromArrowKeyControl(byId('scoped-input'))).toBe(true);
         });
 
-        it('should be true for a key from inside a widget that uses the arrow keys', () => {
+        it('should be true for an arrow of the orientation of a composite, from inside it', () => {
             expect(fromArrowKeyControl(byId('in-listbox'))).toBe(true);
         });
 
-        it('should skip the elements that the caller ignores', () => {
-            const scope = byId('scope');
-            const listbox = byId('in-listbox').closest('[role="listbox"]')!;
-            let result: boolean | undefined;
-            scope.addEventListener('keydown', (event) => (result = isFromArrowKeyControl(event, scope, (element) => element === listbox)), { once: true });
-            byId('in-listbox').dispatchEvent(new KeyboardEvent('keydown', {
-                key: 'ArrowDown', bubbles: true, cancelable: true, composed: true
-            }));
+        it('should leave a composite only the arrows of its orientation', () => {
+            const inToolbar = byId('in-toolbar');
+            const toolbar = inToolbar.parentElement!;
 
-            expect(result).toBe(false);
+            expect(fromArrowKeyControl(inToolbar, 'ArrowLeft')).toBe(true);
+            expect(fromArrowKeyControl(inToolbar, 'ArrowDown')).toBe(false);
+
+            toolbar.setAttribute('aria-orientation', 'vertical');
+            expect(fromArrowKeyControl(inToolbar, 'ArrowLeft')).toBe(false);
+            expect(fromArrowKeyControl(inToolbar, 'ArrowDown')).toBe(true);
+
+            // A grid has no orientation: it keeps only the keys that it handles.
+            toolbar.setAttribute('role', 'grid');
+            toolbar.removeAttribute('aria-orientation');
+            expect(fromArrowKeyControl(inToolbar, 'ArrowLeft')).toBe(false);
+            expect(fromArrowKeyControl(inToolbar, 'ArrowDown')).toBe(false);
         });
 
         it('should be false for a key from an element that does not use them', () => {
@@ -116,8 +144,8 @@ describe('Arrow key controls', () => {
         it('should not look past the scope, nor at the scope itself', () => {
             const scope = byId('scope');
 
-            // The scope is inside an element with the grid role.
-            expect(byId('outer-grid').contains(scope)).toBe(true);
+            // The scope is inside a listbox, which keeps ArrowDown.
+            expect(byId('outer-listbox').contains(scope)).toBe(true);
             expect(fromArrowKeyControl(byId('scoped-button'))).toBe(false);
 
             scope.setAttribute('role', 'listbox');
@@ -146,11 +174,12 @@ describe('Arrow key controls', () => {
         <button id="button" igxButton>Button</button>
         <div id="editable" contenteditable="true"></div>
 
-        <div id="outer-grid" role="grid">
+        <div id="outer-listbox" role="listbox">
             <div id="scope">
                 <input id="scoped-input" />
                 <button id="scoped-button">Button</button>
                 <div role="listbox"><div id="in-listbox" tabindex="-1"></div></div>
+                <div role="toolbar"><button id="in-toolbar">Bold</button></div>
                 <div id="shadow-host"></div>
             </div>
         </div>

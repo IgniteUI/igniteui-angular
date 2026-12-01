@@ -4,20 +4,41 @@ const ARROW_KEY_INPUT_TYPES = new Set([
     'date', 'datetime-local', 'month', 'time', 'week', 'range', 'radio'
 ]);
 
-/** The roles of the widgets that use the arrow keys themselves. */
-const ARROW_KEY_ROLES = new Set([
-    'textbox', 'searchbox', 'combobox', 'slider', 'spinbutton', 'listbox', 'radiogroup', 'radio',
-    'menu', 'menubar', 'tablist', 'toolbar', 'tree', 'treegrid', 'grid'
+/** The roles of the controls that use every arrow key, such as a slider. */
+const ARROW_KEY_ROLES = new Set(['textbox', 'searchbox', 'combobox', 'slider', 'spinbutton', 'radio']);
+
+type Orientation = 'horizontal' | 'vertical';
+
+/** The composite roles, by their orientation without `aria-orientation`, as in WAI-ARIA. */
+const COMPOSITE_ROLES = new Map<string, Orientation | null>([
+    ['grid', null],
+    ['listbox', 'vertical'],
+    ['menu', 'vertical'],
+    ['menubar', 'horizontal'],
+    ['radiogroup', null],
+    ['tablist', 'horizontal'],
+    ['toolbar', 'horizontal'],
+    ['tree', 'vertical'],
+    ['treegrid', null]
 ]);
 
+const ORIENTATION_KEYS: Partial<Record<string, readonly string[]>> = {
+    horizontal: ['ArrowLeft', 'ArrowRight'],
+    vertical: ['ArrowUp', 'ArrowDown']
+};
+
+/** The role of `element`. Only the first token counts, as it is the role that assistive technology uses when it supports it. */
+function roleOf(element: Element): string {
+    return element.getAttribute('role')?.trim().split(/\s+/)[0] ?? '';
+}
+
 /**
- * Whether `element` uses the arrow keys itself: a text-like input, a
- * textarea, a select, editable content, or an element whose role is that of
- * a widget with its own arrow key navigation, such as a slider or a listbox.
+ * Whether `element` uses every arrow key itself: a text-like input, a
+ * textarea, a select, editable content, or an element with the role of such
+ * a control, such as a slider.
  *
  * @remarks
- * Only the first token of the `role` attribute counts, as it is the role that
- * assistive technology uses when it supports it.
+ * A composite widget, such as a toolbar, does not count. See {@link isComposite}.
  *
  * @param element - The element to check.
  * @returns `true` when the element handles the arrow keys itself.
@@ -41,16 +62,57 @@ export function usesArrowKeys(element: Element): boolean {
     if (element instanceof HTMLElement && element.isContentEditable) {
         return true;
     }
-
-    const role = element.getAttribute('role')?.trim().split(/\s+/)[0];
-    return !!role && ARROW_KEY_ROLES.has(role);
+    return ARROW_KEY_ROLES.has(roleOf(element));
 }
 
 /**
- * Whether a key event comes from a control that uses the arrow keys itself,
- * so a container that navigates with the arrow keys must leave the key to it.
+ * Whether `element` is a composite widget, such as a toolbar, tabs or a
+ * listbox, which moves the focus among its own items.
  *
  * @remarks
+ * A container that navigates with the arrow keys treats a composite as one
+ * control: it enters the composite at its own tab stop, and leaves it the
+ * arrow keys that it handles or that follow its `aria-orientation`.
+ *
+ * @param element - The element to check.
+ * @returns `true` for the roles `grid`, `listbox`, `menu`, `menubar`, `radiogroup`, `tablist`, `toolbar`, `tree` and `treegrid`.
+ *
+ * @example
+ * ```typescript
+ * if (isComposite(element)) {
+ *     controls.add(element);
+ * }
+ * ```
+ *
+ * @hidden @internal
+ */
+export function isComposite(element: Element): boolean {
+    return COMPOSITE_ROLES.has(roleOf(element));
+}
+
+/** Whether `element` keeps the arrow `key`: a control that uses the arrow keys keeps all, a composite those of its orientation. */
+function keepsArrowKey(element: Element, key: string): boolean {
+    if (usesArrowKeys(element)) {
+        return true;
+    }
+    const role = roleOf(element);
+    if (!COMPOSITE_ROLES.has(role)) {
+        return false;
+    }
+    const orientation = element.getAttribute('aria-orientation') ?? COMPOSITE_ROLES.get(role);
+    return !!orientation && !!ORIENTATION_KEYS[orientation]?.includes(key);
+}
+
+/**
+ * Whether an arrow key comes from a control that keeps it, so a container
+ * that navigates with the arrow keys must leave the key to the control.
+ *
+ * @remarks
+ * A control that uses the arrow keys, such as a text field, keeps all of
+ * them. A composite, such as horizontal tabs, keeps those of its orientation,
+ * and the container takes the others. A key that a control handled is left
+ * to it too, which the container checks through `defaultPrevented`.
+ *
  * Checks the elements between the target and `scope`, without `scope`
  * itself, along the composed path of the event, so a control in a shadow
  * root counts too. Call it while the event is dispatched, as the path is
@@ -58,8 +120,7 @@ export function usesArrowKeys(element: Element): boolean {
  *
  * @param event - The keyboard event, during its dispatch.
  * @param scope - The container that handles the event, such as a list.
- * @param ignore - The elements that do not count, such as a nested list that the container treats as one control.
- * @returns `true` when an element on the path uses the arrow keys.
+ * @returns `true` when an element on the path keeps the key.
  *
  * @example
  * ```typescript
@@ -68,12 +129,12 @@ export function usesArrowKeys(element: Element): boolean {
  *
  * @hidden @internal
  */
-export function isFromArrowKeyControl(event: Event, scope: Element, ignore?: (element: Element) => boolean): boolean {
+export function isFromArrowKeyControl(event: KeyboardEvent, scope: Element): boolean {
     for (const node of event.composedPath()) {
         if (node === scope) {
             return false;
         }
-        if (node instanceof Element && !ignore?.(node) && usesArrowKeys(node)) {
+        if (node instanceof Element && keepsArrowKey(node, event.key)) {
             return true;
         }
     }
