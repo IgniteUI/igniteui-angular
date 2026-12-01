@@ -83,6 +83,8 @@ interface ToggleCounts {
     selection: Set<any> | undefined;
     valueKey: string;
     groupKey: string;
+    /** The groups of the items when they were grouped, to count them again for a new grouping. */
+    itemGroups: Map<any, string> | null;
     all: ToggleCount;
     groups: Map<string, ToggleCount>;
 }
@@ -262,6 +264,10 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
     /** @hidden @internal */
     public set filteredData(val: any[] | null) {
         this._filteredData = this.groupKey ? (val || []).filter((e) => e.isHeader !== true) : val!;
+        // The grouping sets the items right before it groups them, so these are the groups the list shows.
+        this._itemGroups = this.groupKey
+            ? new Map(this._filteredData.map(item => [item, this.groupValueOf(item)]))
+            : null;
         this.checkMatch();
     }
 
@@ -271,6 +277,11 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
     private _showSelectAll = false;
     private _groupSelection = false;
     private _toggleCounts: ToggleCounts | null = null;
+    /**
+     * The group of each item when the list grouped them. The list groups the items again only
+     * for new items or a new grouping, so an item that changes its group in place keeps its row.
+     */
+    private _itemGroups: Map<any, string> | null = null;
     /** Whether the keys of the counted items were compared in this check. */
     private _toggleKeysChecked = false;
     /** Keeps the records of a remote page inside the total, as the list does. */
@@ -585,15 +596,24 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
         return shown.records;
     }
 
-    /** The group of an item or a group header, as the grouping names it. */
+    /**
+     * The group of an item or a group header, as the list shows it. A group header option acts
+     * on the rows under it, so an item that changed its group in place stays in its old group.
+     */
     private groupOf(record: any): string {
+        return this._itemGroups?.get(record) ?? this.groupValueOf(record);
+    }
+
+    /** The group of a record by its current group value, as the grouping names it. */
+    private groupValueOf(record: any): string {
         return String(record?.[this.groupKey] ?? this.defaultFallbackGroup);
     }
 
     /**
      * How many of the shown items are selected, in all and in each group. The rows read it
-     * on each check, so it is counted again only for new shown items, a new selection or a
-     * key that changed in place. The keys are compared once per check, for all the rows.
+     * on each check, so it is counted again only for new shown items, a new selection, a new
+     * grouping or a key that changed in place. The keys are compared once per check, for all
+     * the rows.
      */
     private getToggleCounts(): ToggleCounts {
         const items = this.shownRecords;
@@ -608,6 +628,7 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
 
         if (cached && cached.items === items && cached.selection === selection &&
             cached.valueKey === valueKey && cached.groupKey === this.groupKey &&
+            cached.itemGroups === this._itemGroups &&
             (this._toggleKeysChecked || sameKeys(cached))) {
             this._toggleKeysChecked = true;
             return cached;
@@ -638,7 +659,9 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
         }
 
         this._toggleKeysChecked = true;
-        this._toggleCounts = { items, keys, selection, valueKey, groupKey: this.groupKey, all, groups };
+        this._toggleCounts = {
+            items, keys, selection, valueKey, groupKey: this.groupKey, itemGroups: this._itemGroups, all, groups
+        };
         return this._toggleCounts;
     }
 

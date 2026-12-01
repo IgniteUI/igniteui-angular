@@ -4031,6 +4031,8 @@ describe('igxCombo', () => {
                 .query(By.css(`.${CSS_CLASS_DROPDOWNLIST_SCROLL}`)).nativeElement.querySelectorAll('igx-combo-item'));
             const selectAllRow = () => rows().find(row => row.classList.contains(CSS_CLASS_SELECT_ALL));
             const firstGroupRow = () => rows().find(row => row.classList.contains(CSS_CLASS_GROUP_OPTION));
+            const groupRows = () => rows().filter(row => row.classList.contains(CSS_CLASS_GROUP_OPTION));
+            const groupRow = (name: string) => groupRows().find(row => row.textContent.trim() === name);
             const itemsOf = (group: string) => combo.data.filter(item => item.region === group);
             const keysOf = (items: any[]) => items.map(item => item[combo.valueKey]);
             const click = async (row: HTMLElement) => {
@@ -4149,8 +4151,6 @@ describe('igxCombo', () => {
             describe('the group of the items without a group value', () => {
                 // "Other" sorts before "West", so its option is the first row.
                 const ungroupedItems = () => [{ field: 'A', region: 'West' }, { field: 'B' }, { field: 'C', region: null }];
-                const groupRow = (name: string) => rows().find(row =>
-                    row.classList.contains(CSS_CLASS_GROUP_OPTION) && row.textContent.trim() === name);
 
                 beforeEach(() => {
                     fixture.componentInstance.items = ungroupedItems();
@@ -4421,6 +4421,66 @@ describe('igxCombo', () => {
                 await click(selectAllRow());
                 expect(changingSpy.mock.calls.at(-1)[0].added).toEqual([items[1]]);
                 expect(combo.value).toEqual(['A', 'B', 'C']);
+            });
+
+            it('should act on the items a group header option shows when an item changes its group in place', async () => {
+                const items = [{ field: 'A', region: 'R' }, { field: 'B', region: 'R' }, { field: 'C', region: 'T' }];
+                fixture.componentInstance.items = items;
+                combo.groupSelection = true;
+                fixture.detectChanges();
+                await openList();
+                combo.select(['A']);
+                await render();
+
+                // The list groups the items again only for new data, so B still shows under R.
+                items[1].region = 'S';
+                await render();
+                expect(groupRows().map(row => row.textContent.trim())).toEqual(['R', 'T']);
+                expect(groupRow('R').getAttribute('aria-checked')).toEqual('mixed');
+
+                // A new selection counts the items again, by the groups the list shows.
+                combo.select(['C']);
+                await render();
+                expect(groupRow('R').getAttribute('aria-checked')).toEqual('mixed');
+
+                await click(groupRow('R'));
+                expect(changingSpy.mock.calls.at(-1)[0].added).toEqual([items[1]]);
+                expect([...combo.value].sort()).toEqual(['A', 'B', 'C']);
+                expect(groupRow('R').getAttribute('aria-checked')).toEqual('true');
+
+                // New data shows B under S.
+                fixture.componentInstance.items = [...items];
+                await render();
+                expect(groupRows().map(row => row.textContent.trim())).toEqual(['R', 'S', 'T']);
+                expect(groupRow('S').getAttribute('aria-checked')).toEqual('true');
+
+                await click(groupRow('R'));
+                expect([...combo.value].sort()).toEqual(['B', 'C']);
+            });
+
+            it('should count the items of the group header options again when the same data is grouped again', async () => {
+                const items = [{ field: 'A', region: 'R' }, { field: 'B', region: 'R' }];
+                fixture.componentInstance.items = items;
+                // Without filtering, the shown items are the data itself, the same array after grouping.
+                combo.disableFiltering = true;
+                combo.groupSelection = true;
+                fixture.detectChanges();
+                await openList();
+                combo.select(['A']);
+                await render();
+                items[1].region = 'S';
+                await render();
+                expect(groupRow('R').getAttribute('aria-checked')).toEqual('mixed');
+
+                // A new sorting direction groups the data again, so B moves to S.
+                combo.groupSortingDirection = SortingDirection.Desc;
+                await render();
+                expect(groupRows().map(row => row.textContent.trim())).toEqual(['S', 'R']);
+                expect(groupRow('R').getAttribute('aria-checked')).toEqual('true');
+                expect(groupRow('S').getAttribute('aria-checked')).toEqual('false');
+
+                await click(groupRow('S'));
+                expect(combo.value).toEqual(['A', 'B']);
             });
 
             it('should look for changed keys once per check for all the toggle options', async () => {
