@@ -347,12 +347,15 @@ class IgxCustomNgElementStrategy extends ComponentNgElementStrategy {
         this.appliedInputValues.set(property, Array.isArray(appliedValue) ? [...appliedValue] : appliedValue);
     }
 
-    /** Arrays with the same items also match, as some getters (e.g. `selectedRows`) build a new array on each read */
+    /**
+     * Compares with `Object.is`, as `ComponentRef.setInput` does.
+     * Arrays with the same items also match, as some getters (e.g. `selectedRows`) build a new array on each read
+     */
     private isSameInputValue(current: any, applied: any): boolean {
         if (Array.isArray(current) && Array.isArray(applied)) {
-            return current.length === applied.length && current.every((item, index) => item === applied[index]);
+            return current.length === applied.length && current.every((item, index) => Object.is(item, applied[index]));
         }
-        return current === applied;
+        return Object.is(current, applied);
     }
 
     /**
