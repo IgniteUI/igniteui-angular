@@ -1747,6 +1747,18 @@ describe('List', () => {
                 expect(document.activeElement).toBe(host());
             });
 
+            it('should move the focus to the list, its tab stop, when the rows left do not render', () => {
+                const [write, review] = rows();
+                review.style.display = 'none';
+                write.focus();
+
+                remove(1, 3);
+
+                expect(document.activeElement).toBe(host());
+                expect(host().getAttribute('tabindex')).toBe('0');
+                expect(review.getAttribute('tabindex')).toBe('-1');
+            });
+
             it('should not move the focus when the removed row was only the tab stop', () => {
                 const before = fixture.nativeElement.querySelector('#before') as HTMLElement;
                 rows()[1].focus();

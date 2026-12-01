@@ -581,10 +581,9 @@ export class IgxListComponent extends IgxListBaseDirective {
         this.listenTypeAhead();
         this.configureNavigation();
         afterEveryRender({
-            read: () => {
-                this.checkItemOrder();
-                this.checkTabStopRenders();
-            },
+            // Before the writes, so the focus recovery sees the new tab stop.
+            earlyRead: () => this.checkTabStopRenders(),
+            read: () => this.checkItemOrder(),
             mixedReadWrite: () => this.restoreRowFocus()
         });
         afterRenderEffect({
@@ -652,10 +651,10 @@ export class IgxListComponent extends IgxListBaseDirective {
     /** The visible items that are not headers. */
     private readonly _options = computed(() => this._ownItems().filter(item => !item.isHeader && !item.hidden));
 
-    /** The options that the app hides without `hidden`, such as with CSS, which the tab stop skips. */
+    /** The options hidden without `hidden`, such as with CSS. */
     private readonly _unrendered = signal<ReadonlySet<IgxListItemComponent>>(new Set(), { equal: sameItems });
 
-    /** The tab stop: the option focused last, else the first selected one, else the first one, among those that render. */
+    /** The option focused last, else the selected one, else the first one. Without one, the list is the tab stop. */
     private readonly _tabStop = computed(() => this.tabStopAmong(this._options(), this._unrendered()));
 
     /** The header above each item. */
@@ -949,15 +948,16 @@ export class IgxListComponent extends IgxListBaseDirective {
         });
     }
 
-    /** The tab stop among `options` without `skipped`, else the first option. */
     private tabStopAmong(options: readonly IgxListItemComponent[], skipped: ReadonlySet<IgxListItemComponent>) {
         const candidates = options.filter(item => !skipped.has(item));
         const active = this._lastFocused();
-        const stop = active && candidates.includes(active) ? active : candidates.find(item => item.selected) ?? candidates[0];
-        return stop ?? options[0] ?? null;
+        if (active && candidates.includes(active)) {
+            return active;
+        }
+        return candidates.find(item => item.selected) ?? candidates[0] ?? null;
     }
 
-    /** Moves the tab stop off an option that does not render, as Tab would skip the list. Checks only the tab stop and the skipped options. */
+    /** Skips a tab stop that does not render, which Tab could not reach. */
     private checkTabStopRenders() {
         if (!this.isNavigable) {
             return;
@@ -965,7 +965,7 @@ export class IgxListComponent extends IgxListBaseDirective {
         const options = this._options();
         const skipped = new Set([...this._unrendered()].filter(item => options.includes(item) && !isRendered(item)));
         let stop = this.tabStopAmong(options, skipped);
-        while (stop && !skipped.has(stop) && !isRendered(stop)) {
+        while (stop && !isRendered(stop)) {
             skipped.add(stop);
             stop = this.tabStopAmong(options, skipped);
         }
