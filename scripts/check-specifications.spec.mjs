@@ -224,4 +224,11 @@ describe("findMissingSpecifications", () => {
 
         assert.deepEqual(findMissingSpecifications(required, specifications), ["projects/igniteui-angular/slider"]);
     });
+
+    test("accepts <feature>.specification.md files in the folder", () => {
+        const required = ["projects/igniteui-angular/progressbar"];
+        const specifications = ["projects/igniteui-angular/progressbar/linear-progress-bar.specification.md"];
+
+        assert.deepEqual(findMissingSpecifications(required, specifications), []);
+    });
 });

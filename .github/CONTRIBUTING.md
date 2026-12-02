@@ -174,7 +174,7 @@ It fails when a specification is missing a required section, has a test scenario
 It adds a warning to the pull request (in the changed files and the job summary) when:
 - a component, directive, service, pipe, template, public barrel (`index.ts`, `public_api.ts`) or i18n resource changed, but its specification did not;
 - a specification changed without a new revision history row;
-- an entry point or directive has no `specification.md`.
+- an entry point or directive folder has no specification file (`specification.md` or `<feature>.specification.md`).
 
 A warning does not block the merge. The author and the reviewers decide whether the change affects public API or behavior: if it does, update the specification; if it does not (a refactor, an internal fix), ignore the warning.
 

@@ -18,7 +18,7 @@ import report from "./report.mjs";
  *
  * Warnings (exit code 0), so that changes without behavior or API impact
  * pass without extra steps:
- * - An entry point or directive folder has no `specification.md`.
+ * - An entry point or directive folder has no specification file.
  * - With `--base <ref>` (pull requests): a changed source file (component,
  *   directive, service, pipe, template, public barrel or i18n resource)
  *   has no change to its specification, the specification files of the
@@ -262,7 +262,9 @@ export function checkChangedFiles(changed, specifications) {
 }
 
 /**
- * Finds the required folders that have no `specification.md`.
+ * Finds the required folders that have no specification file: neither a
+ * `specification.md` nor a `<feature>.specification.md` for each of the
+ * features the folder holds.
  *
  * @param {string[]} required The folders that need a specification.
  * @param {string[]} specifications All specification paths.
@@ -270,8 +272,8 @@ export function checkChangedFiles(changed, specifications) {
  * @example findMissingSpecifications(["projects/igniteui-angular/combo"], []); // ["projects/igniteui-angular/combo"]
  */
 export function findMissingSpecifications(required, specifications) {
-    const present = new Set(specifications);
-    return required.filter(folder => !present.has(`${folder}/specification.md`));
+    const present = new Set(specifications.map(spec => path.posix.dirname(spec)));
+    return required.filter(folder => !present.has(folder));
 }
 
 /** The entry point and directive folders that need a `specification.md`. */
@@ -328,7 +330,7 @@ async function main(argv) {
     }
 
     for (const folder of findMissingSpecifications(requiredFolders(), specifications)) {
-        warnings.push({ file: folder, message: "This entry point or directive has no specification.md." });
+        warnings.push({ file: folder, message: "This entry point or directive folder has no specification file." });
     }
 
     if (base) {
