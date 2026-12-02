@@ -11,6 +11,23 @@ export function provideIgniteIntl() {
     return providers;
 }
 
+/**
+ * Fixed-offset time zones for the US time zone abbreviations that the Angular date pipe supports.
+ * `Intl` rejects some of them and treats others, such as `CST` and `PST`, as zones with daylight saving time.
+ * `EST` and `MST` are not listed: `Intl` already formats them with fixed offsets and shows their zone names.
+ * The values are IANA names, not offsets such as `-06:00`, because older browsers and Node 20 reject offsets.
+ * The sign of an `Etc/GMT` name is inverted: `Etc/GMT+6` is UTC-6.
+ */
+const US_TIMEZONE_OFFSETS: Readonly<Record<string, string>> = {
+    UT: 'Etc/Greenwich',
+    EDT: 'Etc/GMT+4',
+    CST: 'Etc/GMT+6',
+    CDT: 'Etc/GMT+5',
+    MDT: 'Etc/GMT+6',
+    PST: 'Etc/GMT+8',
+    PDT: 'Etc/GMT+7'
+};
+
 export class IntlFormatter extends BaseFormatter {
     public override verifyLocale(locale: string): string {
         try {
@@ -27,6 +44,9 @@ export class IntlFormatter extends BaseFormatter {
         }
         if (typeof value === "string" || typeof value === "number") {
             value = getDateFormatter().createDateFromValue(value);
+        }
+        if (timezone) {
+            timezone = US_TIMEZONE_OFFSETS[timezone.toUpperCase()] ?? timezone;
         }
         const formatOptions = this.getFormatOptions(format);
         if (!formatOptions && format) {
