@@ -1801,6 +1801,22 @@ describe('IgxSimpleCombo', () => {
             expect(combo.filteredData).toEqual([]);
         });
 
+        it('should name the group header of the items without a group value "Other"', async () => {
+            // A missing, null or empty group value.
+            fixture.componentInstance.items = [
+                { field: 'A', region: 'West' }, { field: 'B' }, { field: 'C', region: null }, { field: 'D', region: '' }
+            ];
+            fixture.detectChanges();
+            combo.open();
+            fixture.detectChanges();
+            await combo.virtualScrollContainer.layoutComplete;
+            fixture.detectChanges();
+
+            const headers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.igx-drop-down__header'));
+            expect(headers.map(header => header.textContent.trim())).toEqual(['Other', 'West']);
+            expect(headers[0].getAttribute('aria-label')).toEqual('Other');
+        });
+
         it('should select the first filtered item with Enter', () => {
             combo.focusSearchInput();
             UIInteractions.simulateTyping('con', input);

@@ -4149,8 +4149,10 @@ describe('igxCombo', () => {
             });
 
             describe('the group of the items without a group value', () => {
-                // "Other" sorts before "West", so its option is the first row.
-                const ungroupedItems = () => [{ field: 'A', region: 'West' }, { field: 'B' }, { field: 'C', region: null }];
+                // A missing, null or empty group value. "Other" sorts before "West", so its option is the first row.
+                const ungroupedItems = () => [
+                    { field: 'A', region: 'West' }, { field: 'B' }, { field: 'C', region: null }, { field: 'D', region: '' }
+                ];
 
                 beforeEach(() => {
                     fixture.componentInstance.items = ungroupedItems();
@@ -4161,6 +4163,8 @@ describe('igxCombo', () => {
                 it('should name its header option "Other"', async () => {
                     await openList();
 
+                    // Each group option is named by its text, so none is empty.
+                    expect(groupRows().map(row => row.textContent.trim())).toEqual(['Other', 'West']);
                     const other = groupRow('Other');
                     expect(other).toBeDefined();
                     expect(other.getAttribute('role')).toEqual('option');
@@ -4179,7 +4183,7 @@ describe('igxCombo', () => {
                     await openList();
 
                     await click(groupRow('Other'));
-                    expect(combo.value).toEqual(['B', 'C']);
+                    expect(combo.value).toEqual(['B', 'C', 'D']);
                     expect(groupRow('Other').getAttribute('aria-checked')).toEqual('true');
                     expect(groupRow('West').getAttribute('aria-checked')).toEqual('false');
                 });
@@ -4190,7 +4194,7 @@ describe('igxCombo', () => {
                     await press('Home');
                     expect(focused()).toBe(groupRow('Other'));
                     await press('Space');
-                    expect(combo.value).toEqual(['B', 'C']);
+                    expect(combo.value).toEqual(['B', 'C', 'D']);
                 });
 
                 it('should be named by defaultFallbackGroup', async () => {
@@ -4202,7 +4206,7 @@ describe('igxCombo', () => {
 
                     expect(groupRow('Other')).toBeUndefined();
                     await click(groupRow('No region'));
-                    expect(combo.value).toEqual(['B', 'C']);
+                    expect(combo.value).toEqual(['B', 'C', 'D']);
                     expect(groupRow('No region').getAttribute('aria-checked')).toEqual('true');
                 });
             });

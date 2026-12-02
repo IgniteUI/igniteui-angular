@@ -604,9 +604,13 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
         return this._itemGroups?.get(record) ?? this.groupValueOf(record);
     }
 
-    /** The group of a record by its current group value, as the grouping names it. */
+    /**
+     * The group of a record by its current group value, as the grouping names it: an empty
+     * value has no group of its own, so it falls back as a missing one does.
+     */
     private groupValueOf(record: any): string {
-        return String(record?.[this.groupKey] ?? this.defaultFallbackGroup);
+        const group = record?.[this.groupKey];
+        return String(group == null || group === '' ? this.defaultFallbackGroup : group);
     }
 
     /**

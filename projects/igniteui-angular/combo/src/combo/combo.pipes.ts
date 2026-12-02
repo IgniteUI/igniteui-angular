@@ -98,9 +98,14 @@ export class IgxComboGroupingPipe implements PipeTransform {
         if ((!groupKey && groupKey !== 0) || !collection.length) {
             return collection;
         }
-        // The items without a group value share the fallback group, which names its header.
+        // The items without a group value, or with an empty one, share the fallback group, which
+        // names its header. The combo resolves the group of an item the same way.
         const fallbackGroup = this.combo.defaultFallbackGroup;
-        const groups = Object.entries(groupBy(collection, (item) => item[groupKey] ?? fallbackGroup));
+        const groupOf = (item: any) => {
+            const group = item[groupKey];
+            return group == null || group === '' ? fallbackGroup : group;
+        };
+        const groups = Object.entries(groupBy(collection, groupOf));
         if (sortingDirection !== SortingDirection.None) {
             const reverse = sortingDirection === SortingDirection.Desc ? -1 : 1;
             groups.sort((a,b) => {
@@ -108,7 +113,7 @@ export class IgxComboGroupingPipe implements PipeTransform {
             });
         }
         const result = groups.flatMap(([_, items]) => {
-            const group = items[0][groupKey] ?? fallbackGroup;
+            const group = groupOf(items[0]);
             items.unshift({
                 isHeader: true,
                 [valueKey]: group,
