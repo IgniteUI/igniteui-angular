@@ -27,7 +27,7 @@ import { IgxVirtualItemDirective, IgxVirtualScrollComponent } from 'igniteui-ang
 import { IgxComboItemComponent } from './combo-item.component';
 import { IgxComboDropDownComponent } from './combo-dropdown.component';
 import { IgxComboDataWindowPipe, IgxComboFilteringPipe, IgxComboGroupingPipe, IgxComboRecordWindowPipe } from './combo.pipes';
-import { IGX_COMBO_COMPONENT, IgxComboBaseDirective } from './combo.common';
+import { COMBO_SELECT_ALL_RECORD, ComboToggleState, IGX_COMBO_COMPONENT, IgxComboBaseDirective } from './combo.common';
 import { IgxComboAddItemComponent } from './combo-add-item.component';
 import { IgxComboAPIService } from './combo.api';
 import { IgxInputGroupComponent, IgxInputDirective, IgxReadOnlyInputDirective, IgxSuffixDirective } from 'igniteui-angular/input-group';
@@ -67,6 +67,26 @@ export interface IComboItemAdditionEvent extends IBaseEventArgs, CancelableEvent
     oldCollection: any[];
     addedItem: any;
     newCollection: any[];
+}
+
+/** How many of the items of a toggle option there are, and how many are selected. */
+interface ToggleCount {
+    total: number;
+    selected: number;
+}
+
+/** The counts of the toggle options, and what they were counted from. */
+interface ToggleCounts {
+    items: any[];
+    /** The key of each item when it was counted, to find a key that changed in place. */
+    keys: any[];
+    selection: Set<any> | undefined;
+    valueKey: string;
+    groupKey: string;
+    /** The groups of the items when they were grouped, to count them again for a new grouping. */
+    itemGroups: Map<any, string> | null;
+    all: ToggleCount;
+    groups: Map<string, ToggleCount>;
 }
 
 /**
@@ -163,6 +183,57 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
     public searchPlaceholder!: string;
 
     /**
+     * Shows a "Select all" option as the first row of the list. It selects the items that
+     * the list shows, or deselects them when all of them are selected, with one
+     * `selectionChanging` event. Its checkbox is indeterminate while only some of them are
+     * selected. The list shows it only while it shows items. With `totalItemCount`, it acts
+     * on the loaded items.
+     *
+     * @param value `true` to show the "Select all" option. Default is `false`.
+     * @returns Whether the list shows the "Select all" option when it shows items.
+     * @example
+     * ```html
+     * <igx-combo [showSelectAll]="true"></igx-combo>
+     * ```
+     */
+    @Input({ transform: booleanAttribute })
+    public get showSelectAll(): boolean {
+        return this._showSelectAll;
+    }
+    public set showSelectAll(value: boolean) {
+        if (this._showSelectAll !== value) {
+            this._showSelectAll = value;
+            // The rows move, so the active row would name another option.
+            this.clearActiveOption();
+        }
+    }
+
+    /**
+     * Makes each group header an option that selects the items of its group that the list
+     * shows, or deselects them when all of them are selected, with one `selectionChanging`
+     * event. Its checkbox is indeterminate while only some of them are selected. The items
+     * are indented under their header. Needs `groupKey`. A group is not part of the selection.
+     *
+     * @param value `true` to make the group headers options. Default is `false`.
+     * @returns Whether the group headers are options when `groupKey` is set.
+     * @example
+     * ```html
+     * <igx-combo groupKey="region" [groupSelection]="true"></igx-combo>
+     * ```
+     */
+    @Input({ transform: booleanAttribute })
+    public get groupSelection(): boolean {
+        return this._groupSelection;
+    }
+    public set groupSelection(value: boolean) {
+        if (this._groupSelection !== value) {
+            this._groupSelection = value;
+            // A header that stops being an option cannot stay active.
+            this.clearActiveOption();
+        }
+    }
+
+    /**
      * Emitted when item selection is changing, before the selection completes
      *
      * ```html
@@ -193,12 +264,29 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
     /** @hidden @internal */
     public set filteredData(val: any[] | null) {
         this._filteredData = this.groupKey ? (val || []).filter((e) => e.isHeader !== true) : val!;
+        // The grouping sets the items right before it groups them, so these are the groups the list shows.
+        this._itemGroups = this.groupKey
+            ? new Map(this._filteredData.map(item => [item, this.groupValueOf(item)]))
+            : null;
         this.checkMatch();
     }
 
     protected _prevInputValue = '';
 
     private _displayText!: string;
+    private _showSelectAll = false;
+    private _groupSelection = false;
+    private _toggleCounts: ToggleCounts | null = null;
+    /**
+     * The group of each item when the list grouped them. The list groups the items again only
+     * for new items or a new grouping, so an item that changes its group in place keeps its row.
+     */
+    private _itemGroups: Map<any, string> | null = null;
+    /** Whether the keys of the counted items were compared in this check. */
+    private _toggleKeysChecked = false;
+    /** Keeps the records of a remote page inside the total, as the list does. */
+    private readonly _recordWindow = new IgxComboRecordWindowPipe();
+    private _shownRecords: { source: any[]; total: number; start: number; records: any[] } | null = null;
 
     constructor() {
         super();
@@ -253,6 +341,9 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
 
     /** @hidden @internal */
     public ngDoCheck(): void {
+        // A key can change in place between checks, as a row shows, so the toggle options
+        // compare the keys of their items again in this check.
+        this._toggleKeysChecked = false;
         if (!this.data?.length) {
             return;
         }
@@ -383,6 +474,209 @@ export class IgxComboComponent extends IgxComboBaseDirective implements AfterVie
             this.select([itemID], false, event);
         } else {
             this.deselect([itemID], event);
+        }
+    }
+
+    /**
+     * @hidden @internal
+     * The record of the "Select all" option. The template compares rows with it, because a
+     * data record can have a field of the same name.
+     */
+    protected readonly selectAllRecord = COMBO_SELECT_ALL_RECORD;
+
+    /** @hidden @internal Whether the group headers are options. See `groupSelection`. */
+    protected get selectableGroups(): boolean {
+        const groupKey: unknown = this.groupKey;
+        return this.groupSelection && (!!groupKey || groupKey === 0);
+    }
+
+    /**
+     * @hidden @internal
+     * Whether the list starts with the "Select all" option. With remote records, the row stays
+     * while a page loads, so emptied data does not move the records to other rows.
+     */
+    protected get hasSelectAllRow(): boolean {
+        return this.showSelectAll && (this.totalItemCount > 0 || !!this.filteredData?.length);
+    }
+
+    /**
+     * @hidden @internal
+     * Whether the record is the "Select all" option, or a group header option while
+     * `groupSelection` applies.
+     *
+     * @param record The record of a row in the list.
+     * @returns `true` for a toggle option.
+     * @example
+     * ```typescript
+     * const isToggle = this.combo.isToggleRecord(item.value);
+     * ```
+     */
+    public override isToggleRecord(record: any): boolean {
+        return record === COMBO_SELECT_ALL_RECORD || (!!record?.isHeader && this.selectableGroups);
+    }
+
+    /**
+     * @hidden @internal
+     * Whether all, some or none of the shown items of a toggle option are selected.
+     *
+     * @param record The record of the "Select all" option or of a group header option.
+     * @returns `'all'`, `'some'` or `'none'`.
+     * @example
+     * ```typescript
+     * const checked = this.combo.toggleRecordState(item.value) === 'all';
+     * ```
+     */
+    public override toggleRecordState(record: any): ComboToggleState {
+        const counts = this.getToggleCounts();
+        const count = record === COMBO_SELECT_ALL_RECORD
+            ? counts.all
+            : counts.groups.get(this.groupOf(record));
+
+        if (!count?.selected) {
+            return 'none';
+        }
+        return count.selected === count.total ? 'all' : 'some';
+    }
+
+    /**
+     * @hidden @internal
+     * Selects the shown items of a toggle option, or deselects them when all of them are
+     * selected, with one `selectionChanging` event.
+     *
+     * @param record The record of the "Select all" option or of a group header option.
+     * @param event The user interaction that toggles the option, if any.
+     * @returns Nothing.
+     * @example
+     * ```typescript
+     * this.combo.toggleRecord(item.value, event);
+     * ```
+     */
+    public override toggleRecord(record: any, event?: Event): void {
+        // A click or a key press comes between checks, so the keys are compared again.
+        this._toggleKeysChecked = false;
+        const shown = this.shownRecords;
+        const items = record === COMBO_SELECT_ALL_RECORD
+            ? shown
+            : shown.filter(item => this.groupOf(item) === this.groupOf(record));
+
+        // An item without a key cannot be selected, as with a click on its row.
+        const keys = this.selectionService.get_all_ids(items, this.valueKey).filter((key: any) => key !== undefined);
+        if (!keys.length) {
+            return;
+        }
+
+        if (this.toggleRecordState(record) === 'all') {
+            this.deselect(keys, event);
+        } else {
+            this.select(keys, false, event);
+        }
+    }
+
+    /** @hidden @internal One row before the records for the "Select all" option. */
+    protected override get leadingRowCount(): number {
+        return this.hasSelectAllRow ? 1 : 0;
+    }
+
+    /**
+     * The records the list shows, before grouping. A remote page can hold records past
+     * `totalItemCount`, which the list leaves out, and `filteredData` can still hold them:
+     * it returns `data` while filtering is disabled.
+     */
+    private get shownRecords(): any[] {
+        const source = this.filteredData ?? [];
+        const total = this.totalItemCount;
+        const start = this.virtualStartIndex;
+        let shown = this._shownRecords;
+
+        // A trimmed page is a new array, so it is kept while its inputs are, for the counts.
+        if (!shown || shown.source !== source || shown.total !== total || shown.start !== start) {
+            shown = { source, total, start, records: this._recordWindow.transform(source, total, start) };
+            this._shownRecords = shown;
+        }
+        return shown.records;
+    }
+
+    /**
+     * The group of an item or a group header, as the list shows it. A group header option acts
+     * on the rows under it, so an item that changed its group in place stays in its old group.
+     */
+    private groupOf(record: any): string {
+        return this._itemGroups?.get(record) ?? this.groupValueOf(record);
+    }
+
+    /**
+     * The group of a record by its current group value, as the grouping names it: an empty
+     * value has no group of its own, so it falls back as a missing one does.
+     */
+    private groupValueOf(record: any): string {
+        const group = record?.[this.groupKey];
+        return String(group == null || group === '' ? this.defaultFallbackGroup : group);
+    }
+
+    /**
+     * How many of the shown items are selected, in all and in each group. The rows read it
+     * on each check, so it is counted again only for new shown items, a new selection, a new
+     * grouping or a key that changed in place. The keys are compared once per check, for all
+     * the rows.
+     */
+    private getToggleCounts(): ToggleCounts {
+        const items = this.shownRecords;
+        const selection = this.selectionService.get(this.selectionKey);
+        // A valueKey of 0 still names a field, as in the selection service.
+        const valueKey = this.valueKey;
+        const hasValueKey = valueKey !== null && valueKey !== undefined;
+        const keyOf = (item: any) => hasValueKey ? item?.[valueKey] : item;
+        const sameKeys = (counts: ToggleCounts) => counts.keys.length === items.length &&
+            counts.keys.every((key, index) => key === keyOf(items[index]));
+        const cached = this._toggleCounts;
+
+        if (cached && cached.items === items && cached.selection === selection &&
+            cached.valueKey === valueKey && cached.groupKey === this.groupKey &&
+            cached.itemGroups === this._itemGroups &&
+            (this._toggleKeysChecked || sameKeys(cached))) {
+            this._toggleKeysChecked = true;
+            return cached;
+        }
+
+        const keys = new Array(items.length);
+        const all: ToggleCount = { total: 0, selected: 0 };
+        const groups = new Map<string, ToggleCount>();
+        for (let index = 0; index < items.length; index++) {
+            const item = items[index];
+            const key = keys[index] = keyOf(item);
+            if (key === undefined) {
+                // An item without a key cannot be selected, so it does not count.
+                continue;
+            }
+
+            const selected = !!selection?.has(key);
+            const group = this.groupOf(item);
+            const count = groups.get(group) ?? { total: 0, selected: 0 };
+
+            count.total++;
+            all.total++;
+            if (selected) {
+                count.selected++;
+                all.selected++;
+            }
+            groups.set(group, count);
+        }
+
+        this._toggleKeysChecked = true;
+        this._toggleCounts = {
+            items, keys, selection, valueKey, groupKey: this.groupKey, itemGroups: this._itemGroups, all, groups
+        };
+        return this._toggleCounts;
+    }
+
+    /**
+     * Leaves the list without an active option. A closed list and a row scrolled out of view
+     * keep their active option too, so it is cleared before the list shows it again.
+     */
+    private clearActiveOption(): void {
+        if (this.dropdown) {
+            this.dropdown.focusedItem = null;
+            this.setActiveDescendant();
         }
     }
 
