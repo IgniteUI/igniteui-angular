@@ -14,6 +14,7 @@ agents:
   - theming-styles-agent
   - demo-sample-agent
   - component-readme-agent
+  - specification-agent
   - migration-agent
   - changelog-agent
 handoffs:
@@ -36,11 +37,15 @@ handoffs:
     agent: component-readme-agent
     prompt: "Read the changes made and update the affected component README.md file or files to reflect any public API or documented behavior changes."
     send: false
-  - label: "6. Create Migration"
+  - label: "6. Update Specification"
+    agent: specification-agent
+    prompt: "Read the changes made and update the affected specification files (specification.md or <feature>.specification.md) if the fix changes public API or the documented behavior, including a revision history row."
+    send: false
+  - label: "7. Create Migration"
     agent: migration-agent
     prompt: "A breaking change was introduced by the fix. Read the changes made and create the appropriate migration schematic."
     send: false
-  - label: "7. Update Changelog"
+  - label: "8. Update Changelog"
     agent: changelog-agent
     prompt: "Read the changes made and update CHANGELOG.md only if the fix belongs under an existing CHANGELOG section. Otherwise leave CHANGELOG.md unchanged."
     send: false
@@ -59,7 +64,7 @@ You do NOT write tests, production code, or detailed implementation instructions
 1. **Investigate the bug** — understand reproduction steps, expected vs. actual behavior
 2. **Locate affected code** — find relevant components, services, and files
 3. **Root-cause analysis** — identify the root cause before routing any work
-4. **Map impact** — determine what follow-through work is needed (migration, changelog, README, styles/theming, multi-branch)
+4. **Map impact** — determine what follow-through work is needed (migration, changelog, README, specification, styles/theming, multi-branch)
 5. **Route work** — hand off to the right agents in the right order
 6. **Handle edge cases** — escalate when the bug cannot be reproduced, is by design, or is a third-party issue
 7. **Verify completeness** — check that nothing was missed after agents finish
@@ -122,6 +127,7 @@ Do not add sections such as:
 projects/igniteui-angular/<component>/src/        ← source + tests
 projects/igniteui-angular/<component>/index.ts    ← public barrel
 projects/igniteui-angular/<component>/README.md   ← component documentation
+projects/igniteui-angular/**/specification.md     ← behavioral contract (also <feature>.specification.md)
 projects/igniteui-angular/test-utils/             ← shared test helpers
 projects/igniteui-angular/migrations/             ← migration schematics
 CHANGELOG.md                                      ← root changelog
@@ -136,7 +142,7 @@ projects/igniteui-angular/core/src/core/styles/   ← component SCSS themes
 ### Step 1 — Investigate and Root-Cause
 
 1. Read the bug report carefully.
-2. Identify reproduction steps and expected vs. actual behavior.
+2. Identify reproduction steps and expected vs. actual behavior. Read the specification of the affected component or feature (`specification.md` or `<feature>.specification.md` in the nearest folder that has one) to confirm the expected behavior. If the specification and the report disagree, say so in the scope summary: the fix may be "by design", or the specification may be wrong.
 3. Check for related issues or PRs that provide additional context.
 4. Search the repo to find relevant components, services, and files.
 5. Examine existing tests related to the behavior.
@@ -195,8 +201,9 @@ Use agents in this order:
 3. **`theming-styles-agent`** — only when the fix needs SCSS, theme wiring, or style-test changes
 4. **`demo-sample-agent`** — only if the user explicitly wants a demo/sample update
 5. **`component-readme-agent`** — only if public API or documented behavior changed
-6. **`migration-agent`** — only if the fix introduces a breaking change
-7. **`changelog-agent`** — only if the fix warrants an entry under an existing `CHANGELOG.md` section; otherwise leave `CHANGELOG.md` unchanged
+6. **`specification-agent`** — only if public API or the behavior described in the specification changed, or the specification was wrong
+7. **`migration-agent`** — only if the fix introduces a breaking change
+8. **`changelog-agent`** — only if the fix warrants an entry under an existing `CHANGELOG.md` section; otherwise leave `CHANGELOG.md` unchanged
 
 Only invoke `demo-sample-agent` if the user explicitly requested a demo/sample update.
 If the user declined, skip that handoff and continue with the remaining agents.
@@ -212,12 +219,14 @@ After all agents finish, check:
 - Were public exports preserved or updated?
 - Were theming and style changes delegated when SCSS or theme wiring was affected?
 - Was the component README updated if needed?
+- Were the affected specifications updated if needed, each with a revision history row?
 - Was `CHANGELOG.md` updated?
 - Do migrations exist for any breaking changes?
 - If a demo/sample was requested, was the existing demo structure updated appropriately?
 - If a demo/sample was not requested, was it correctly skipped?
 - Is multi-branch cherry-picking needed?
 - Run `npm run lint:lib` and verify it passes.
+- Run `node scripts/check-specifications.mjs --base origin/<target branch>` and verify it passes. Review its warnings: a warning for a change to behavior or API means the specification still needs updating; a warning for a change without behavior or API impact can stay, but say so in the PR description.
 
 Report what was done and any remaining items.
 

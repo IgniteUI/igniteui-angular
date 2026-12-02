@@ -15,6 +15,7 @@ Read it before making changes; if it disagrees with this file, it wins.
 ## Architecture
 
 - `projects/igniteui-angular/<component>/`: component entry points; public API is exported from `<component>/index.ts`
+- `specification.md` / `<feature>.specification.md`: the behavioral contract of each component, directive, service and grid feature, next to its code. See "Specifications" in `AGENTS.md`.
 - `projects/igniteui-angular/core/`: shared core code and theme infrastructure (`src/core/styles/`)
 - `projects/igniteui-angular/grids/`: grid, tree grid, hierarchical grid, pivot grid
 - `projects/igniteui-angular/migrations/`: `ng update` migrations, registered in `migration-collection.json`
@@ -26,9 +27,10 @@ Read it before making changes; if it disagrees with this file, it wins.
 
 ## Workflow
 
-TDD first (failing test), then implementation, then theming/styles follow-through,
-demo update (only if requested), component README, migration (breaking changes only),
-and `CHANGELOG.md`. Route work through the agents in `.agents/agents/`; see
+Read the specification of the code you change first. TDD first (failing test), then
+implementation, then theming/styles follow-through, demo update (only if requested),
+component README, specification update (when public API or behavior changes),
+migration (breaking changes only), and `CHANGELOG.md`. Route work through the agents in `.agents/agents/`; see
 [`.agents/README.md`](../README.md).
 
 Use the internal skills instead of guessing:
@@ -38,7 +40,8 @@ Use the internal skills instead of guessing:
 - Linting: [`.agents/skills/igniteui-angular-linting`](../skills/igniteui-angular-linting/SKILL.md)
 - Skill authoring: [`.agents/skills/igniteui-angular-skill-authoring`](../skills/igniteui-angular-skill-authoring/SKILL.md)
 
-Before finishing, run the smallest relevant test suite and `npm run lint:lib`.
+Before finishing, run the smallest relevant test suite, `npm run lint:lib`, and
+`node scripts/check-specifications.mjs --base origin/<target branch>`.
 
 ## Do not change without explicit instruction
 

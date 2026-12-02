@@ -14,6 +14,7 @@ agents:
   - theming-styles-agent
   - demo-sample-agent
   - component-readme-agent
+  - specification-agent
   - migration-agent
   - changelog-agent
 handoffs:
@@ -36,11 +37,15 @@ handoffs:
     agent: component-readme-agent
     prompt: "Read the changes made and update the affected component README.md file or files to reflect the actual public API and documented behavior changes."
     send: false
-  - label: "6. Create Migration"
+  - label: "6. Update Specification"
+    agent: specification-agent
+    prompt: "Read the changes made and update the affected specification files (specification.md or <feature>.specification.md) to reflect the actual public API and behavior changes, including a revision history row."
+    send: false
+  - label: "7. Create Migration"
     agent: migration-agent
     prompt: "A breaking change was introduced. Read the changes made and create the appropriate migration schematic by the actual breaking change."
     send: false
-  - label: "7. Update Changelog"
+  - label: "8. Update Changelog"
     agent: changelog-agent
     prompt: "Read the changes made and update CHANGELOG.md to reflect the actual feature, breaking change, deprecation, or behavioral change."
     send: false
@@ -57,7 +62,7 @@ You do NOT write tests, production code, or detailed acceptance criteria. Each s
 ## What You Do
 
 1. **Discover scope** — what components, files, and areas are affected
-2. **Map impact** — what follow-through work is needed (migration, changelog, README, styles/theming, exports, demos)
+2. **Map impact** — what follow-through work is needed (migration, changelog, README, specification, styles/theming, exports, demos)
 3. **Route work** — hand off to the right agents in the right order
 4. **Verify completeness** — check that nothing was missed after agents finish
 
@@ -116,6 +121,7 @@ Do not add sections such as:
 projects/igniteui-angular/<component>/src/        ← source + tests
 projects/igniteui-angular/<component>/index.ts    ← public barrel
 projects/igniteui-angular/<component>/README.md   ← component documentation
+projects/igniteui-angular/**/specification.md     ← behavioral contract (also <feature>.specification.md)
 projects/igniteui-angular/test-utils/             ← shared test helpers
 projects/igniteui-angular/migrations/             ← migration schematics
 CHANGELOG.md                                      ← root changelog
@@ -131,10 +137,12 @@ projects/igniteui-angular/core/src/core/styles/   ← component SCSS themes
 
 1. Read the feature request.
 2. Search the repo to identify affected components, directives, services, and files.
-3. If the feature touches theming or styles, read
+3. Read the specification of each affected component or feature (`specification.md` or `<feature>.specification.md` in the nearest folder that has one). It is the behavioral contract the feature must fit into.
+4. If the feature touches theming or styles, read
    `.github/themes-contributing.md` before planning the styling handoff.
-4. Determine:
+5. Determine:
    - Which components are affected and where they live
+   - Which specifications must be updated, or whether a new specification is needed
    - Whether this replaces, renames, or deprecates any existing API
    - Whether a migration schematic is needed
    - Whether i18n strings are affected
@@ -194,8 +202,9 @@ Use agents in this order:
 3. **`theming-styles-agent`** — only when the feature needs SCSS, theme wiring, or style-test changes
 4. **`demo-sample-agent`** — only if the user explicitly wants a demo/sample update
 5. **`component-readme-agent`** — updates affected component `README.md` files
-6. **`migration-agent`** — only if breaking changes exist
-7. **`changelog-agent`** — only if the change warrants an entry under the existing `CHANGELOG.md` structure
+6. **`specification-agent`** — updates the affected specifications, or creates one for a new component, directive, or grid feature. A feature changes public API or behavior, so this step is almost always needed.
+7. **`migration-agent`** — only if breaking changes exist
+8. **`changelog-agent`** — only if the change warrants an entry under the existing `CHANGELOG.md` structure
 
 Only invoke `demo-sample-agent` if the user explicitly requested a demo/sample update.
 If the user declined, skip that handoff and continue with the remaining agents.
@@ -216,6 +225,7 @@ Use these rules:
 | The implementation shows the scope summary was wrong or incomplete | Go back to Step 1, update the scope summary, then re-run the affected agents in order. |
 | Theming work reveals a component structure change is needed | Re-run `feature-implementer-agent` with the structural gap, then re-run `theming-styles-agent`. |
 | The README update exposes missing or inconsistent behavior | Re-run `feature-implementer-agent` with the gap, then re-run `component-readme-agent`. |
+| The specification update exposes missing behavior or a conflict with the existing contract | Re-run `feature-implementer-agent` with the gap, then re-run `specification-agent`. |
 | Migration work reveals an unexpected breaking change | Re-run `feature-implementer-agent` to decide whether to avoid or keep the break, then continue with `migration-agent`. |
 | The changelog entry does not match the implementation | Re-run `feature-implementer-agent` if the code must change. Otherwise clarify the scope and re-run `changelog-agent`. |
 
@@ -232,10 +242,12 @@ After all agents finish **without any outstanding backtrack signals**, check:
 - Were public exports updated?
 - Were theming and style changes delegated when SCSS or theme wiring was affected?
 - Was the component README updated if needed?
+- Were the affected specifications updated, each with a revision history row?
 - Was `CHANGELOG.md` updated if needed?
 - Do migrations exist for any breaking changes?
 - If a demo/sample was requested, was the existing demo structure updated appropriately?
 - If a demo/sample was not requested, was it correctly skipped?
 - Run `npm run lint:lib` and verify it passes.
+- Run `node scripts/check-specifications.mjs --base origin/master` (use the target branch) and verify it passes. A warning for a change to behavior or API means the specification still needs updating.
 
 Report what was done and any remaining items.
