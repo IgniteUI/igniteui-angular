@@ -54,6 +54,47 @@ describe('Localization', () => {
             expect(i18nFormatter.formatDate('2025-01-25T14:15:00+02:00', 'fullTime', 'en-US', "Europe/Sofia")).toEqual('2:15:00 PM Eastern European Standard Time');
         });
 
+        it('should map US time zone abbreviations to fixed offsets', () => {
+            const value = '2021-07-01T18:00:00Z';
+            const expected = {
+                UT: '6:00 PM',
+                EST: '1:00 PM',
+                EDT: '2:00 PM',
+                CST: '12:00 PM',
+                CDT: '1:00 PM',
+                MST: '11:00 AM',
+                MDT: '12:00 PM',
+                PST: '10:00 AM',
+                PDT: '11:00 AM'
+            };
+            for (const [timezone, time] of Object.entries(expected)) {
+                expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', timezone), timezone).toEqual(time);
+                expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', timezone.toLowerCase()), timezone.toLowerCase()).toEqual(time);
+            }
+        });
+
+        it('should map US time zone abbreviations to fixed offsets in custom formats', () => {
+            const value = '2021-07-01T18:00:00Z';
+            expect(i18nFormatter.formatDate(value, 'z', 'en-US', 'EDT')).toEqual('GMT-4');
+            expect(i18nFormatter.formatDate(value, 'z', 'en-US', 'CST')).toEqual('GMT-6');
+            expect(i18nFormatter.formatDate(value, 'z', 'en-US', 'pdt')).toEqual('GMT-7');
+        });
+
+        it('should keep the zone names of EST and MST', () => {
+            const value = '2021-07-01T18:00:00Z';
+            expect(i18nFormatter.formatDate(value, 'z', 'en-US', 'EST')).toEqual('EST');
+            expect(i18nFormatter.formatDate(value, 'z', 'en-US', 'mst')).toEqual('MST');
+            expect(i18nFormatter.formatDate(value, 'fullTime', 'en-US', 'EST')).toEqual('1:00:00 PM Eastern Standard Time');
+            expect(i18nFormatter.formatDate(value, 'fullTime', 'en-US', 'MST')).toEqual('11:00:00 AM Mountain Standard Time');
+        });
+
+        it('should pass other time zones to Intl unchanged', () => {
+            const value = '2021-07-01T18:00:00Z';
+            expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', 'America/Chicago')).toEqual('1:00 PM');
+            expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', 'UTC')).toEqual('6:00 PM');
+            expect(i18nFormatter.formatDate(value, 'shortTime', 'en-US', '+0530')).toEqual('11:30 PM');
+        });
+
         it('should return correct date format per locale', () => {
             expect(i18nFormatter.getLocaleDateTimeFormat('it', false)).toEqual('dd/MM/yyyy');
             expect(i18nFormatter.getLocaleDateTimeFormat('it', false, { dateStyle: 'short' })).toEqual('dd/MM/yy');
