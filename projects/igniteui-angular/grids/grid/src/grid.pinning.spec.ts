@@ -26,7 +26,8 @@ describe('IgxGrid - Column Pinning #grid', () => {
                 MultiColumnHeadersWithGroupingComponent,
                 GridPinningMRLComponent,
                 PinOnBothSidesInitComponent,
-                PinningMinWidthComponent
+                PinningMinWidthComponent,
+                PinningHiddenColumnComponent
             ],
             providers: [
                 IgxGridMRLNavigationService
@@ -1078,13 +1079,14 @@ describe('IgxGrid - Column Pinning #grid', () => {
         });
 
         it('should pin the column through the pinned input while it is hidden', () => {
-            // The columns with a width leave space, and the hidden column is the only one without a width
+            // The columns with a width leave space, and the hidden column is the only one without a width,
+            // so no visible column is left to size and it gets the grid minimum width
             grid.width = '1400px';
             const column = grid.getColumnByName('publisher');
             column.hidden = true;
             fix.detectChanges();
-            expect(column.width).toEqual('135px');
-            expect(column.calcPixelWidth).toEqual(135);
+            expect(column.width).toEqual('136px');
+            expect(column.calcPixelWidth).toEqual(136);
 
             fix.componentInstance.publisherPinned = true;
             fix.detectChanges();
@@ -1093,6 +1095,28 @@ describe('IgxGrid - Column Pinning #grid', () => {
             expect(grid.pinnedColumns.map(c => c.field)).toEqual(['publisher']);
 
             fix.componentInstance.publisherPinned = false;
+            fix.detectChanges();
+            expect(grid.pinnedColumns.length).toBe(0);
+        });
+    });
+
+    describe('Hidden column with no width when every visible column has a width (#18039)', () => {
+        it('should pin and unpin the column through the pinned input after it is shown', () => {
+            const fix = TestBed.createComponent(PinningHiddenColumnComponent);
+            fix.detectChanges();
+            const grid = fix.componentInstance.grid;
+            const column = grid.getColumnByName('gender');
+            // No visible column is left to share the remaining space, so the grid uses its minimum column width
+            expect(grid.columnWidth).toEqual('136px');
+            expect(column.width).toEqual('136px');
+
+            fix.componentInstance.genderPinned = true;
+            fix.detectChanges();
+            fix.componentInstance.genderHidden = false;
+            fix.detectChanges();
+            expect(grid.pinnedColumns.map(c => c.field)).toEqual(['gender']);
+
+            fix.componentInstance.genderPinned = false;
             fix.detectChanges();
             expect(grid.pinnedColumns.length).toBe(0);
         });
@@ -1120,5 +1144,25 @@ class PinningMinWidthComponent {
     public data = [
         { name: 'Batman', publisher: 'DC Comics', gender: 'Male', race: 'Human', skinColor: '-', eyeColor: 'blue', hairColor: 'black' },
         { name: 'Storm', publisher: 'Marvel Comics', gender: 'Female', race: 'Mutant', skinColor: '-', eyeColor: 'brown', hairColor: 'white' }
+    ];
+}
+
+@Component({
+    template: `
+        <igx-grid #grid [data]="data" width="1000px" height="500px">
+            <igx-column field="name" width="200px"></igx-column>
+            <igx-column field="publisher" width="200px"></igx-column>
+            <igx-column field="gender" [hidden]="genderHidden" [pinned]="genderPinned"></igx-column>
+        </igx-grid>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+class PinningHiddenColumnComponent {
+    @ViewChild('grid', { static: true }) public grid: IgxGridComponent;
+    public genderHidden = true;
+    public genderPinned = false;
+    public data = [
+        { name: 'Batman', publisher: 'DC Comics', gender: 'Male' },
+        { name: 'Storm', publisher: 'Marvel Comics', gender: 'Female' }
     ];
 }

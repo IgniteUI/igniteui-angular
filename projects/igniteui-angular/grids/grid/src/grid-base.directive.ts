@@ -5859,6 +5859,14 @@ export abstract class IgxGridBaseDirective implements GridType,
             return '0px';
         }
 
+        // Every visible column already has a width, so no column is left to share the remaining space.
+        // Return the minimum column width instead of dividing by zero, so a hidden column without a width
+        // still gets a pixel width. Column layouts are left out: a column with a width can fill the slots of
+        // the columns without a width, and they are rendered at the slot width, not at the minimum.
+        if (columnsToSize <= 0 && !this.hasColumnLayouts) {
+            return this.minColumnWidth + 'px';
+        }
+
         computedWidth -= this.featureColumnsWidth();
 
         const columnWidth = !Number.isFinite(sumExistingWidths) ?
