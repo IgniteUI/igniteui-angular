@@ -1009,6 +1009,35 @@ describe('IgxDateTimeEditor', () => {
                 fixture.detectChanges();
                 expect(inputElement.nativeElement.value).toEqual('../../.... ..:..:..:...');
             });
+            it('should read the typed date with a prompt char that is special in a regular expression.', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yy hh:mm tt';
+                fixture.detectChanges();
+
+                // Of '[x]' only '[' is used, which alone is not a valid regular expression. '.' matches any character.
+                for (const promptChar of ['[x]', '.']) {
+                    fixture.componentInstance.promptChar = promptChar;
+                    fixture.detectChanges();
+                    inputElement.triggerEventHandler('focus', {});
+                    fixture.detectChanges();
+
+                    UIInteractions.simulateTyping('191208', inputElement);
+                    fixture.detectChanges();
+
+                    // the unfinished input is read on blur
+                    inputElement.triggerEventHandler('blur', { target: inputElement.nativeElement });
+                    fixture.detectChanges();
+                    expect(dateTimeEditorDirective.value).withContext(promptChar).toEqual(new Date(2008, 11, 19));
+
+                    // the 12-hour part of the mask is built again from the value
+                    inputElement.triggerEventHandler('focus', {});
+                    fixture.detectChanges();
+                    expect(inputElement.nativeElement.value).withContext(promptChar).toEqual('19/12/08 12:00 AM');
+
+                    dateTimeEditorDirective.clear();
+                    inputElement.triggerEventHandler('blur', { target: inputElement.nativeElement });
+                    fixture.detectChanges();
+                }
+            });
             it('should be en/disabled when the input is en/disabled.', fakeAsync(() => {
                 spyOn(dateTimeEditorDirective, 'setDisabledState');
                 fixture.componentInstance.disabled = true;
