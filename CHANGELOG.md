@@ -2,6 +2,13 @@
 
 All notable changes for each version of this project will be documented in this file.
 
+## 21.2.29
+
+### Bug Fixes
+
+- `IgxHierarchicalGridComponent`
+    - `navigation.navigateToChildGrid` now reaches a child grid whose row is expanded during the navigation but is not rendered yet. Previously the navigation could stop at the parent row and call its callback before the child grid was rendered.
+
 ## 21.2.28
 
 ### Bug Fixes
