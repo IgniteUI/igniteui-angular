@@ -3,13 +3,14 @@
 @use 'sass:meta';
 @use 'sass:string';
 @use '../schemas' as *;
+@use '../core';
+@use 'igniteui-theming/sass/themes/global-theme' as global;
 @use '../scoping' as std;
 @use '../../base' as *;
 @use '../../components' as *;
 @use 'igniteui-theming/sass/color' as *;
 @use 'igniteui-theming/sass/color/presets' as *;
 @use 'igniteui-theming/sass/elevations' as *;
-@use 'igniteui-theming/sass/elevations/presets' as elevations;
 @use 'igniteui-theming/sass/utils' as *;
 @use 'igniteui-theming/sass/themes' as *;
 @use 'igniteui-theming/sass/themes/charts' as *;
@@ -34,13 +35,21 @@
     @return $arg;
 }
 
+/// The parts of `$exclude` that the shared `theme()` handles.
+/// @access private
+$_shared-parts: (core, palette, elevations, markers);
+
 /// Generates an Ignite UI for Angular global theme.
+/// The first call in a compilation also emits the core styles, at the root of the stylesheet.
 /// @param {Map} $palette - An palette to be used by the global theme.
 /// @param {Map} $schema [$light-material-schema] - The schema used as basis for styling the components.
-/// @param {List} $exclude [( )] - A list of igx components to be excluded from the global theme styles.
+/// @param {List} $exclude [( )] - A list of igx components to be excluded from the global theme styles. It also takes the parts of the theme: `core`, `palette`, `elevations` and `markers`. Exclude `core` in a component stylesheet.
 /// @param {Number} $roundness [null] - Sets the global roundness factor (the value can be any decimal fraction between 0 and 1) for all components.
 /// @param {Boolean} $elevation [true] - Turns on/off elevations for all components in the theme.
-/// @param {Map} $elevations [$elevations] - The elevation map to be used by all component themes.
+/// @param {Map} $elevations [null] - The elevation map to be used by all component themes. By default, the elevations of the schema's design system.
+/// @param {Boolean} $enhanced-accessibility [null] - Switches component colors and other properties to more accessible values.
+/// @param {Boolean} $print-layout [true] - Activates the printing styles of the components.
+/// @content Custom properties to declare in the theme's scope, after the theme's own declarations.
 /// @requires $light-material-schema
 /// @requires {function} is-component
 /// @requires {function} is-used
@@ -50,7 +59,9 @@
     $exclude: (),
     $roundness: null,
     $elevation: true,
-    $elevations: elevations.$material-elevations
+    $elevations: null,
+    $enhanced-accessibility: null,
+    $print-layout: true
 ) {
     @include theme-internal(
         $palette: $palette,
@@ -58,18 +69,25 @@
         $exclude: $exclude,
         $roundness: $roundness,
         $elevation: $elevation,
-        $elevations: $elevations
-    );
+        $elevations: $elevations,
+        $enhanced-accessibility: $enhanced-accessibility,
+        $print-layout: $print-layout
+    ) {
+        @content;
+    }
 }
 
 /// Generates an Ignite UI for Angular global theme.
 /// @access private
 /// @param {Map} $palette - An palette to be used by the global theme.
 /// @param {Map} $schema [$light-schema] - The schema used as basis for styling the components.
-/// @param {List} $exclude [( )] - A list of igx components to be excluded from the global theme styles.
+/// @param {List} $exclude [( )] - A list of igx components and theme parts to be excluded from the global theme styles.
 /// @param {Number} $roundness [null] - Sets the global roundness factor (the value can be any decimal fraction between 0 and 1) for all components.
 /// @param {Boolean} $elevation [true] - Turns on/off elevations for all components in the theme.
-/// @param {Map} $elevations [$elevations] - The elevation map to be used by all component themes.
+/// @param {Map} $elevations [null] - The elevation map to be used by all component themes.
+/// @param {Function} $theme-handler - Transforms each component theme map.
+/// @param {Boolean} $enhanced-accessibility [null] - Switches component colors and other properties to more accessible values.
+/// @param {Boolean} $print-layout [true] - Activates the printing styles of the components.
 /// @requires $light-material-schema
 /// @requires {function} is-component
 /// @requires {function} is-used
@@ -79,43 +97,43 @@
     $exclude: (),
     $roundness: null,
     $elevation: true,
-    $elevations: elevations.$material-elevations,
-    $theme-handler: meta.get-function('theme-noop')
+    $elevations: null,
+    $theme-handler: meta.get-function('theme-noop'),
+    $enhanced-accessibility: null,
+    $print-layout: true
 ) {
-    // Stores all excluded component styles
-    $excluded: ();
-    $scope: if(is-root(), ':root', '&');
     $theme: map.get($schema, '_meta', 'theme');
-    $variant: map.get($schema, '_meta', 'variant');
+    $parts: ();
+    $excluded-components: ();
 
-    @if not(list.index($exclude, 'palette')) {
-        @include palette($palette);
-    }
-
-    @if not(list.index($exclude, 'elevations')) {
-        @include elevations($elevations);
-    }
-
-    @if $elevation == false {
-        #{$scope} {
-            --ig-elevation-factor: 0;
+    @each $item in $exclude {
+        @if list.index($_shared-parts, $item) {
+            $parts: list.append($parts, $item, comma);
+        } @else {
+            $excluded-components: list.append($excluded-components, $item, comma);
         }
     }
 
-    @if $roundness {
-        #{$scope} {
-            --ig-radius-factor: #{$roundness};
-        }
+    @include core.register-components();
+
+    @if not list.index($parts, core) {
+        @include core.core-styles($print-layout);
     }
 
-    @if $theme {
-        #{$scope} {
-            @include theme-markers($theme, $variant);
-        }
+    @include global.theme(
+        $palette: $palette,
+        $schema: $schema,
+        $exclude: $parts,
+        $roundness: $roundness,
+        $elevation: if(sass($elevation == false): false; else: null),
+        $elevations: $elevations,
+        $enhanced-accessibility: $enhanced-accessibility
+    ) {
+        @content;
     }
 
-    @if list.length($exclude) > 0 {
-        $excluded: is-component($exclude);
+    @if list.length($excluded-components) > 0 {
+        $excluded-components: is-component($excluded-components);
     }
 
     @at-root (without: all) {
