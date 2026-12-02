@@ -111,11 +111,11 @@
                         </div>
                     }
                     @if (isAddButtonVisible()) {
-                        <igx-combo-add-item #addItem [itemHeight]="itemHeight"
+                        <igx-combo-add-item [itemHeight]="itemHeight"
                             [tabindex]="dropdown.collapsed ? -1 : customValueFlag ? 1 : -1" class="igx-combo__add-item" role="button"
-                            [attr.aria-label]="resourceStrings.igx_combo_addCustomValues_placeholder" [index]="itemWindow.totalCount">
-                            <ng-container *ngTemplateOutlet="addItemTemplate ? addItemTemplate : addItemDefault">
-                            </ng-container>
+                            [attr.aria-label]="resourceStrings.igx_combo_addCustomValues_placeholder" [index]="itemWindow.totalCount"
+                            [template]="addItemTemplate"
+                            [label]="resourceStrings.igx_combo_addCustomValues_placeholder">
                         </igx-combo-add-item>
                     }
                 </div>
@@ -132,9 +132,6 @@
 </ng-template>
 <ng-template #empty>
     <span>{{resourceStrings.igx_combo_empty_message}}</span>
-</ng-template>
-<ng-template #addItemDefault let-control>
-    <button type="button" igxButton="flat" igxRipple>{{ resourceStrings.igx_combo_addCustomValues_placeholder }}</button>
 </ng-template>
 <ng-template #headerItemBase let-item let-key="valueKey" let-groupKey="groupKey">
     {{ item[key] }}
