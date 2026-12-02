@@ -4,6 +4,13 @@ import { HorizontalAlignment, Point, VerticalAlignment } from 'igniteui-angular/
 
 export const wait = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
+/** Resolves on the next animation frame, before that frame's layout and ResizeObserver callbacks run. */
+export const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+/** Waits for the CSS transitions and animations running in the element's subtree to end. */
+export const transitionsEnd = (element: HTMLElement) =>
+    Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished));
+
 // export const waitForGridScroll = grid => new Promise<void>(resolve => grid.gridScroll.pipe(first()).subscribe(() => {
 //     grid.cdr.detectChanges();
 //     resolve();

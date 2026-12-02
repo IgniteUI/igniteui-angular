@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { Component, ElementRef, Renderer2, ViewChild } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { wait } from '../../../test-utils/ui-interactions.spec';
+import { transitionsEnd, wait } from '../../../test-utils/ui-interactions.spec';
 import { IgxNavigationDrawerComponent } from './navigation-drawer.component';
 import { HammerGesturesManager, IgxNavigationService } from 'igniteui-angular/core';
 import { HammerInput } from 'igniteui-angular/core';
@@ -504,7 +504,7 @@ describe('Navigation Drawer', () => {
         fixture.componentInstance.navDrawer.open();
         fixture.detectChanges();
 
-        await wait(350);
+        await transitionsEnd(fixture.nativeElement);
         asideWidth = computedStyle.getPropertyValue('width');
 
         // Standard default:
@@ -519,7 +519,7 @@ describe('Navigation Drawer', () => {
 
         fixture.detectChanges();
 
-        await wait(350);
+        await transitionsEnd(fixture.nativeElement);
         asideWidth = computedStyle.getPropertyValue('width');
 
         expect(asideWidth).toBe('250px');
@@ -527,7 +527,7 @@ describe('Navigation Drawer', () => {
         fixture.componentInstance.navDrawer.close();
         fixture.detectChanges();
 
-        await wait(350);
+        await transitionsEnd(fixture.nativeElement);
         asideWidth = computedStyle.getPropertyValue('width');
 
         expect(asideWidth).toBe('80px');
@@ -536,7 +536,7 @@ describe('Navigation Drawer', () => {
         fixture.componentInstance.navDrawer.open();
         fixture.detectChanges();
 
-        await wait(350);
+        await transitionsEnd(fixture.nativeElement);
         asideWidth = computedStyle.getPropertyValue('width');
 
         expect(asideWidth).toBe('350px');
