@@ -645,6 +645,77 @@ describe('igxMask', () => {
         expect(fixture.componentInstance.value).toEqual('abcde');
     });
 
+    it('should convert typed digits of other numbering systems to ASCII', async () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '(000) 000';
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(input.value).toEqual('(___) ___');
+
+        // Arabic-Indic, Devanagari and Thai digits
+        UIInteractions.simulateTyping('٣٤५६๗๘', inputElement, 1, 1);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('(345) 678');
+        expect(input.selectionStart).toEqual(9);
+        expect(input.selectionEnd).toEqual(9);
+        expect(fixture.componentInstance.value).toEqual('345678');
+    });
+
+    it('should convert pasted digits of other numbering systems to ASCII', () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '00/00/0000';
+        fixture.detectChanges();
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(input.value).toEqual('__/__/____');
+
+        UIInteractions.simulatePaste('٠٩٠٦٢٠٢١', inputElement, 0, 0);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('09/06/2021');
+        expect(fixture.componentInstance.value).toEqual('09062021');
+    });
+
+    it('should emit the converted digits in valueChanged', () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = 'AA-00';
+        fixture.detectChanges();
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const valueChanged = vi.fn();
+        fixture.componentInstance.maskDirective.valueChanged.subscribe(valueChanged);
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+
+        UIInteractions.simulatePaste('я٧٨٩', inputElement, 0, 0);
+        fixture.detectChanges();
+
+        expect(valueChanged).toHaveBeenCalledWith({ rawValue: 'я789', formattedValue: 'я7-89' });
+    });
+
+    it('should show a value with digits of another numbering system as ASCII', async () => {
+        const fixture = TestBed.createComponent(MaskComponent);
+        fixture.componentInstance.value = '٥٥٥١٢٣٤٥٦٧';
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+
+        const input = fixture.componentInstance.input.nativeElement as HTMLInputElement;
+        expect(input.value).toEqual('(555) 1234-567');
+
+        input.dispatchEvent(new Event('focus'));
+        fixture.detectChanges();
+        expect(input.value).toEqual('(555) 1234-567');
+    });
+
     it('should handle deleteContentBackward input event after compositionend (line 209 branch)', async () => {
         // This test covers the branch at line 209 of mask.directive.ts:
         // After compositionend, Chromium fires an input event with inputType='deleteContentBackward'.

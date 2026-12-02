@@ -16,6 +16,12 @@ The following built-in mask rules should be supported:
 
 Static symbols (literals) in the mask pattern are also supported.
 
+The rules that take a digit (`0`, `9`, `#`, `A` and `a`) also take the digits of other numbering systems, for example `٣` (Arabic-Indic), `३` (Devanagari) or `３` (full-width). The mask converts them to the digits 0-9 in typed text, in pasted text and in a value set from code. With the mask `000`, the text `٣٤٥` becomes `345`.
+
+The converted numbering systems are Arabic-Indic, Extended Arabic-Indic, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Telugu, Kannada, Malayalam, Thai, Lao, Tibetan, Myanmar, Khmer, Mongolian and full-width. The same rules take other Unicode numbers too, such as `²` or `½`, and keep them as they are.
+
+A literal of the mask and the prompt character are not converted. With the mask `٣00`, the first position stays `٣`.
+
 Each mask position holds one UTF-16 code unit. No position accepts a character that takes two code units, such as most emoji.
 
 # Usage
