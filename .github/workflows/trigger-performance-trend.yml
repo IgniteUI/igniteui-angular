@@ -1,12 +1,18 @@
 name: Trigger Performance Trend
-run-name: Performance trend of ${{ inputs.version }}
+run-name: Performance trend of ${{ inputs.version || github.event.release.tag_name }}
 
 # Starts the grid's performance trend run for one release. The Trend workflow of
 # IgniteUI/grid-performance-benchmarks measures the release against the one before it, stores the
 # results and opens an issue there if the release changed performance.
 #
-# Started by hand for now, with the version of a release that is already published.
+# Runs when a stable release is published. It can also be started by hand, with the version of a
+# release that is already published, to measure one that was missed.
+#
+# A release runs the copy of this file that is on its own branch, so the file has to be on every
+# release branch the trend covers (21.2.x and later), not only on master.
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -19,12 +25,14 @@ permissions: {}
 jobs:
   dispatch-performance-trend:
     name: Start the trend run
+    # The trend covers stable releases only: a pre-release starts nothing.
+    if: github.event_name != 'release' || (!github.event.release.prerelease && !contains(github.event.release.tag_name, '-'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ inputs.version || github.event.release.tag_name }}
 
     steps:
       - name: Check the version
