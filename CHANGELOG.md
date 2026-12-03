@@ -8,6 +8,11 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxButtonDirective`, `IgxIconButtonDirective`
     - Added a `focusVisible` input. It shows the focused state of the button while the focus is on another element, for example a list that marks the button as its active entry with `aria-activedescendant`. The button still shows the focused state when it has keyboard focus.
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - The mask takes the digits of other numbering systems, such as Arabic-Indic (`٣`), Devanagari (`३`) and Thai (`๓`), and converts them to the digits 0-9. With the mask `000`, the text `٣٤٥` becomes `345`. Previously the mask rejected them and converted only full-width digits (#17815).
+    - The digits are converted in typed text, in pasted text and in a value set from code. Previously a value set from code was not converted, so a full-width digit in it left an empty position.
+    - The `0`, `9`, `#`, `A` and `a` mask rules take any Unicode number. A number that has no digit 0-9, such as `²` or `½`, stays as it is. `IgxDateTimeEditorDirective` rejects such a number, because it reads the date parts as numbers.
+    - A literal of the mask and the prompt character are not converted.
 
 ## 22.3.3
 
