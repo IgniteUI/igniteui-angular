@@ -2,8 +2,12 @@
 
 import { TestBed } from '@angular/core/testing';
 import { INPUT_DEBOUNCE_TIME } from 'igniteui-angular/grids/core';
-import { afterEach, beforeEach, expect, inject, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, inject, vi } from 'vitest';
 import { SCROLL_THROTTLE_TIME_MULTIPLIER } from './grids/grid/src/grid-base.directive';
+import { registerProbe } from './test-utils/perf-probe.spec';
+
+// No top-level await in this file: the unit-test builder loads zone.js, and esbuild cannot
+// downlevel a top-level await for Zone.js apps, so async setup goes into hooks instead.
 
 declare module 'vitest' {
     interface ProvidedContext {
@@ -20,8 +24,8 @@ if (!inject('longStacks')) {
 
 // Opt-in perf probe (IGX_PERF_PROBE=1, see test-utils/perf-probe.node.ts). Registered first, so its
 // beforeEach sees what the previous test left in <body> before the sweep below removes it.
+// Importing the probe has no side effects; it patches timers only when registered.
 if (inject('perfProbe')) {
-    const { registerProbe } = await import('./test-utils/perf-probe.spec');
     registerProbe();
 }
 
@@ -87,9 +91,9 @@ const fontsReady = async () => {
     ]);
 };
 
-await Promise.race([
+beforeAll(() => Promise.race([
     fontsReady().catch(() => undefined),
     new Promise(resolve => setTimeout(resolve, FONT_LOAD_TIMEOUT))
-]);
+]), FONT_LOAD_TIMEOUT + 1000);
 
 export {};

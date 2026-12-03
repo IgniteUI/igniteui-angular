@@ -69,8 +69,8 @@ describe('Chat wrapper', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        const textarea = getChatInput(chatElement);
-        expect(textarea.value).toEqual(chatComponent.draftMessage().text);
+        // The web component passes the draft to its input asynchronously
+        await vi.waitFor(() => expect(getChatInput(chatElement).value).toEqual(chatComponent.draftMessage().text));
     });
 
     it('passes options to the web component', async () => {
@@ -312,9 +312,13 @@ describe('Chat dynamic templates binding', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // The web component renders its messages asynchronously
-        await vi.waitFor(() => expect(getChatMessageDOM(getChatMessages(chatElement)[0]).textContent.trim())
-            .toEqual(`Your message: ${fixture.componentInstance.messages()[0].text}`));
+        // The web component renders its messages asynchronously, and the template views it creates
+        // then need a change detection pass to render their bindings
+        await vi.waitFor(() => {
+            fixture.detectChanges();
+            expect(getChatMessageDOM(getChatMessages(chatElement)[0]).textContent.trim())
+                .toEqual(`Your message: ${fixture.componentInstance.messages()[0].text}`);
+        });
     });
 
 });
