@@ -49,8 +49,12 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
                 MaxWidthColumnComponent,
                 LargeMinWidthColumnComponent,
                 MinWidthNoWidthResizeComponent,
-                SmallMinWidthNoWidthResizeComponent,
                 UserWidthBelowMinWidthResizeComponent,
+                MaxWidthNoWidthResizeComponent,
+                PercentMinWidthResizeComponent,
+                PercentMaxWidthResizeComponent,
+                PercentMinWidthPercentResizeComponent,
+                PercentUnconstrainedResizeComponent,
                 ColGridComponent,
                 ColPercentageGridComponent,
                 AutosizeFilteringGridComponent
@@ -1313,6 +1317,36 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
             expect(resizingSpy).toHaveBeenCalledWith({ column, prevWidth: '240px', newWidth: '280px' });
         });
 
+        it('should not change a column drawn at its minWidth when the resize handle is released without moving - #18038.', async () => {
+            const fixture = TestBed.createComponent(MinWidthNoWidthResizeComponent);
+            fixture.detectChanges();
+
+            const grid = fixture.componentInstance.grid;
+            const column = grid.getColumnByName('publisher');
+            const resizingSpy = vi.spyOn(grid.columnResized, 'emit');
+
+            expect(column.width).toEqual('136px');
+            expect(column.calcPixelWidth).toEqual(200);
+            expect(column.widthSetByUser).toBeFalsy();
+
+            const headers: DebugElement[] = GridFunctions.getColumnHeaders(fixture);
+            const headerResArea = GridFunctions.getHeaderResizeArea(headers[1]).nativeElement;
+            const edge = Math.round(headers[1].nativeElement.getBoundingClientRect().right);
+
+            // Press and hold the handle past the debounce, then release it without moving.
+            await pressResizeArea(fixture, headerResArea, edge, 5);
+            fixture.detectChanges();
+
+            const resizer = GridFunctions.getResizer(fixture).nativeElement;
+            expect(resizer).toBeDefined();
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('136px');
+            expect(column.widthSetByUser).toBeFalsy();
+            expect(resizingSpy).not.toHaveBeenCalled();
+        });
+
         it('should resize a column with minWidth but no width by the full drag distance on the first drag - #18038.', async () => {
             const fixture = TestBed.createComponent(MinWidthNoWidthResizeComponent);
             fixture.detectChanges();
@@ -1366,18 +1400,154 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
             expect(column.width).toEqual('240px');
         });
 
-        it('should resize a column with minWidth below the default minimum from its rendered width on the first drag - #18038.', async () => {
-            const fixture = TestBed.createComponent(SmallMinWidthNoWidthResizeComponent);
+        it('should resize a column with maxWidth but no width from its rendered width on the first drag - #18038.', async () => {
+            const fixture = TestBed.createComponent(MaxWidthNoWidthResizeComponent);
             fixture.detectChanges();
 
             const grid = fixture.componentInstance.grid;
             const column = grid.getColumnByName('CompanyName');
 
-            // The column is drawn at its minWidth; the exact drawn width depends on the
-            // available space, so the test derives the expectation from it.
-            const drawnWidth = column.calcPixelWidth;
-            expect(Number.isFinite(drawnWidth)).toBe(true);
-            expect(drawnWidth).toEqual(column.minWidthPx);
+            // The column is drawn at its maxWidth (100px), but column.width still reports the equal share.
+            expect(column.width).toEqual('400px');
+            expect(column.calcPixelWidth).toEqual(100);
+
+            const headers: DebugElement[] = GridFunctions.getColumnHeaders(fixture);
+            const headerResArea = GridFunctions.getHeaderResizeArea(headers[1]).nativeElement;
+            const edge = Math.round(headers[1].nativeElement.getBoundingClientRect().right);
+
+            await pressResizeArea(fixture, headerResArea, edge, 5);
+            fixture.detectChanges();
+
+            const resizer = GridFunctions.getResizer(fixture).nativeElement;
+            expect(resizer).toBeDefined();
+            UIInteractions.simulateMouseEvent('mousemove', resizer, edge - 15, 5);
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge - 15, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('85px');
+        });
+
+        it('should resize a percentage column with a pixel minWidth from its rendered width on the first drag - #18038.', async () => {
+            const fixture = TestBed.createComponent(PercentMinWidthResizeComponent);
+            fixture.detectChanges();
+
+            const grid = fixture.componentInstance.grid;
+            const column = grid.getColumnByName('publisher');
+            const resizingSpy = vi.spyOn(grid.columnResized, 'emit');
+
+            // 10% of the 500px grid is 50px, so the column is drawn at its 60px minWidth.
+            expect(column.width).toEqual('10%');
+            expect(column.calcPixelWidth).toEqual(60);
+
+            const headers: DebugElement[] = GridFunctions.getColumnHeaders(fixture);
+            const headerResArea = GridFunctions.getHeaderResizeArea(headers[1]).nativeElement;
+            const edge = Math.round(headers[1].nativeElement.getBoundingClientRect().right);
+
+            // First drag: +8px from the right edge of the publisher column.
+            await pressResizeArea(fixture, headerResArea, edge, 5);
+            fixture.detectChanges();
+
+            let resizer = GridFunctions.getResizer(fixture).nativeElement;
+            expect(resizer).toBeDefined();
+            UIInteractions.simulateMouseEvent('mousemove', resizer, edge + 8, 5);
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge + 8, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('13.6%');
+            expect(column.calcPixelWidth).toEqual(68);
+            expect(resizingSpy).toHaveBeenCalledTimes(1);
+            expect(resizingSpy).toHaveBeenCalledWith({ column, prevWidth: '12%', newWidth: '13.6%' });
+
+            // Second drag: +12px more, from the new right edge.
+            await pressResizeArea(fixture, headerResArea, edge + 8, 5);
+            fixture.detectChanges();
+
+            resizer = GridFunctions.getResizer(fixture).nativeElement;
+            UIInteractions.simulateMouseEvent('mousemove', resizer, edge + 20, 5);
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge + 20, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('16%');
+            expect(column.calcPixelWidth).toEqual(80);
+
+            // Third drag: +20px more, from the new right edge.
+            await pressResizeArea(fixture, headerResArea, edge + 20, 5);
+            fixture.detectChanges();
+
+            resizer = GridFunctions.getResizer(fixture).nativeElement;
+            UIInteractions.simulateMouseEvent('mousemove', resizer, edge + 40, 5);
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge + 40, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('20%');
+            expect(column.calcPixelWidth).toEqual(100);
+        });
+
+        it('should resize a percentage column with a pixel maxWidth from its rendered width on the first drag - #18038.', async () => {
+            const fixture = TestBed.createComponent(PercentMaxWidthResizeComponent);
+            fixture.detectChanges();
+
+            const grid = fixture.componentInstance.grid;
+            const column = grid.getColumnByName('publisher');
+
+            // 50% of the 1000px grid is 500px, so the column is drawn at its 300px maxWidth.
+            expect(column.width).toEqual('50%');
+            expect(column.calcPixelWidth).toEqual(300);
+
+            const headers: DebugElement[] = GridFunctions.getColumnHeaders(fixture);
+            const headerResArea = GridFunctions.getHeaderResizeArea(headers[1]).nativeElement;
+            const edge = Math.round(headers[1].nativeElement.getBoundingClientRect().right);
+
+            await pressResizeArea(fixture, headerResArea, edge, 5);
+            fixture.detectChanges();
+
+            const resizer = GridFunctions.getResizer(fixture).nativeElement;
+            expect(resizer).toBeDefined();
+            UIInteractions.simulateMouseEvent('mousemove', resizer, edge - 40, 5);
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge - 40, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('26%');
+            expect(column.calcPixelWidth).toEqual(260);
+        });
+
+        it('should resize a percentage column with a percentage minWidth from its rendered width on the first drag - #18038.', async () => {
+            const fixture = TestBed.createComponent(PercentMinWidthPercentResizeComponent);
+            fixture.detectChanges();
+
+            const grid = fixture.componentInstance.grid;
+            const column = grid.getColumnByName('publisher');
+
+            // 10% of the 500px grid is 50px, so the column is drawn at its 12% minWidth (60px).
+            expect(column.width).toEqual('10%');
+            expect(column.calcPixelWidth).toEqual(60);
+
+            const headers: DebugElement[] = GridFunctions.getColumnHeaders(fixture);
+            const headerResArea = GridFunctions.getHeaderResizeArea(headers[1]).nativeElement;
+            const edge = Math.round(headers[1].nativeElement.getBoundingClientRect().right);
+
+            await pressResizeArea(fixture, headerResArea, edge, 5);
+            fixture.detectChanges();
+
+            const resizer = GridFunctions.getResizer(fixture).nativeElement;
+            expect(resizer).toBeDefined();
+            UIInteractions.simulateMouseEvent('mousemove', resizer, edge + 8, 5);
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge + 8, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('13.6%');
+            expect(column.calcPixelWidth).toEqual(68);
+        });
+
+        it('should keep the exact percentage of an unconstrained percentage column on the first drag - #18038.', async () => {
+            const fixture = TestBed.createComponent(PercentUnconstrainedResizeComponent);
+            fixture.detectChanges();
+
+            const grid = fixture.componentInstance.grid;
+            const column = grid.getColumnByName('publisher');
+
+            expect(column.width).toEqual('20%');
+            expect(Number.isFinite(column.calcPixelWidth)).toBe(true);
 
             const headers: DebugElement[] = GridFunctions.getColumnHeaders(fixture);
             const headerResArea = GridFunctions.getHeaderResizeArea(headers[1]).nativeElement;
@@ -1392,7 +1562,8 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
             UIInteractions.simulateMouseEvent('mouseup', resizer, edge + 40, 5);
             fixture.detectChanges();
 
-            expect(column.width).toEqual((drawnWidth + 40) + 'px');
+            // The drawn width converts back to exactly 20%, so no float noise leaks into the stored width.
+            expect(column.width).toEqual('26.2402496099844%');
         });
     });
 
@@ -1631,24 +1802,6 @@ export class MinWidthNoWidthResizeComponent implements OnInit {
 }
 
 @Component({
-    template: GridTemplateStrings.declareGrid(`width="400px" height="200px"`, ``, `<igx-column [field]="'ID'" [width]="'300px'" [resizable]="true"></igx-column>
-        <igx-column [field]="'CompanyName'" [minWidth]="'50px'" [resizable]="true"></igx-column>
-        <igx-column [field]="'ContactName'" [width]="'150px'"></igx-column>`),
-    changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [IgxGridComponent, IgxColumnComponent]
-})
-export class SmallMinWidthNoWidthResizeComponent implements OnInit {
-    @ViewChild(IgxGridComponent, { static: true })
-    public grid: IgxGridComponent;
-
-    public data = [];
-
-    public ngOnInit(): void {
-        this.data = SampleTestData.contactInfoData();
-    }
-}
-
-@Component({
     template: GridTemplateStrings.declareGrid(`width="700px" height="500px"`, ``, `<igx-column [field]="'name'" [width]="'300px'"></igx-column>
         <igx-column [field]="'publisher'" [width]="'100px'" [minWidth]="'200px'" [resizable]="true"></igx-column>
         <igx-column [field]="'gender'" [width]="'150px'"></igx-column>
@@ -1660,6 +1813,128 @@ export class SmallMinWidthNoWidthResizeComponent implements OnInit {
     imports: [IgxGridComponent, IgxColumnComponent]
 })
 export class UserWidthBelowMinWidthResizeComponent implements OnInit {
+    @ViewChild(IgxGridComponent, { static: true })
+    public grid: IgxGridComponent;
+
+    public data = [];
+
+    public ngOnInit(): void {
+        this.data = [
+            { name: 'Name 1', publisher: 'Publisher 1', gender: 'Male', race: 'Human', skinColor: 'Fair', eyeColor: 'Brown', hairColor: 'Black' },
+            { name: 'Name 2', publisher: 'Publisher 2', gender: 'Female', race: 'Elf', skinColor: 'Pale', eyeColor: 'Blue', hairColor: 'Blond' },
+            { name: 'Name 3', publisher: 'Publisher 3', gender: 'Male', race: 'Dwarf', skinColor: 'Tan', eyeColor: 'Green', hairColor: 'Red' }
+        ];
+    }
+}
+
+@Component({
+    template: GridTemplateStrings.declareGrid(`width="900px" height="200px"`, ``, `<igx-column [field]="'ID'"></igx-column>
+        <igx-column [field]="'CompanyName'" [maxWidth]="'100px'" [resizable]="true"></igx-column>
+        <igx-column [field]="'ContactName'"></igx-column>`),
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+export class MaxWidthNoWidthResizeComponent implements OnInit {
+    @ViewChild(IgxGridComponent, { static: true })
+    public grid: IgxGridComponent;
+
+    public data = [];
+
+    public ngOnInit(): void {
+        this.data = SampleTestData.contactInfoData();
+    }
+}
+
+@Component({
+    template: GridTemplateStrings.declareGrid(`width="500px" height="500px"`, ``, `<igx-column [field]="'name'" [width]="'300px'"></igx-column>
+        <igx-column [field]="'publisher'" [width]="'10%'" [minWidth]="'60px'" [resizable]="true"></igx-column>
+        <igx-column [field]="'gender'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'race'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'skinColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'eyeColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'hairColor'" [width]="'150px'"></igx-column>`),
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+export class PercentMinWidthResizeComponent implements OnInit {
+    @ViewChild(IgxGridComponent, { static: true })
+    public grid: IgxGridComponent;
+
+    public data = [];
+
+    public ngOnInit(): void {
+        this.data = [
+            { name: 'Name 1', publisher: 'Publisher 1', gender: 'Male', race: 'Human', skinColor: 'Fair', eyeColor: 'Brown', hairColor: 'Black' },
+            { name: 'Name 2', publisher: 'Publisher 2', gender: 'Female', race: 'Elf', skinColor: 'Pale', eyeColor: 'Blue', hairColor: 'Blond' },
+            { name: 'Name 3', publisher: 'Publisher 3', gender: 'Male', race: 'Dwarf', skinColor: 'Tan', eyeColor: 'Green', hairColor: 'Red' }
+        ];
+    }
+}
+
+@Component({
+    template: GridTemplateStrings.declareGrid(`width="1000px" height="500px"`, ``, `<igx-column [field]="'name'" [width]="'300px'"></igx-column>
+        <igx-column [field]="'publisher'" [width]="'50%'" [maxWidth]="'300px'" [resizable]="true"></igx-column>
+        <igx-column [field]="'gender'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'race'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'skinColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'eyeColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'hairColor'" [width]="'150px'"></igx-column>`),
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+export class PercentMaxWidthResizeComponent implements OnInit {
+    @ViewChild(IgxGridComponent, { static: true })
+    public grid: IgxGridComponent;
+
+    public data = [];
+
+    public ngOnInit(): void {
+        this.data = [
+            { name: 'Name 1', publisher: 'Publisher 1', gender: 'Male', race: 'Human', skinColor: 'Fair', eyeColor: 'Brown', hairColor: 'Black' },
+            { name: 'Name 2', publisher: 'Publisher 2', gender: 'Female', race: 'Elf', skinColor: 'Pale', eyeColor: 'Blue', hairColor: 'Blond' },
+            { name: 'Name 3', publisher: 'Publisher 3', gender: 'Male', race: 'Dwarf', skinColor: 'Tan', eyeColor: 'Green', hairColor: 'Red' }
+        ];
+    }
+}
+
+@Component({
+    template: GridTemplateStrings.declareGrid(`width="500px" height="500px"`, ``, `<igx-column [field]="'name'" [width]="'300px'"></igx-column>
+        <igx-column [field]="'publisher'" [width]="'10%'" [minWidth]="'12%'" [resizable]="true"></igx-column>
+        <igx-column [field]="'gender'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'race'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'skinColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'eyeColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'hairColor'" [width]="'150px'"></igx-column>`),
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+export class PercentMinWidthPercentResizeComponent implements OnInit {
+    @ViewChild(IgxGridComponent, { static: true })
+    public grid: IgxGridComponent;
+
+    public data = [];
+
+    public ngOnInit(): void {
+        this.data = [
+            { name: 'Name 1', publisher: 'Publisher 1', gender: 'Male', race: 'Human', skinColor: 'Fair', eyeColor: 'Brown', hairColor: 'Black' },
+            { name: 'Name 2', publisher: 'Publisher 2', gender: 'Female', race: 'Elf', skinColor: 'Pale', eyeColor: 'Blue', hairColor: 'Blond' },
+            { name: 'Name 3', publisher: 'Publisher 3', gender: 'Male', race: 'Dwarf', skinColor: 'Tan', eyeColor: 'Green', hairColor: 'Red' }
+        ];
+    }
+}
+
+@Component({
+    template: GridTemplateStrings.declareGrid(`width="641px" height="500px"`, ``, `<igx-column [field]="'name'" [width]="'300px'"></igx-column>
+        <igx-column [field]="'publisher'" [width]="'20%'" [resizable]="true"></igx-column>
+        <igx-column [field]="'gender'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'race'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'skinColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'eyeColor'" [width]="'150px'"></igx-column>
+        <igx-column [field]="'hairColor'" [width]="'150px'"></igx-column>`),
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+export class PercentUnconstrainedResizeComponent implements OnInit {
     @ViewChild(IgxGridComponent, { static: true })
     public grid: IgxGridComponent;
 
