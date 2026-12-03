@@ -5821,9 +5821,13 @@ export abstract class IgxGridBaseDirective implements GridType,
         const combinedBlocksSize = colsPerBlock.reduce((acc, item) => acc + item.length, 0);
         colsPerBlock.forEach(blockCols => visibleCols = visibleCols.concat(blockCols) as MRLColumnSizeInfo[]);
 
-        const columnsWithSetWidths = this.hasColumnLayouts ?
+        let columnsWithSetWidths = this.hasColumnLayouts ?
             visibleCols.filter(c => c.widthSetByUser) :
             visibleChildColumns.filter(c => (c.widthSetByUser || c.widthConstrained) && c.width !== 'fit-content');
+
+        if (!this.hasColumnLayouts && !this.isColumnWidthSum && columnsWithSetWidths.length === visibleChildColumns.length) {
+            columnsWithSetWidths = visibleChildColumns.filter(c => c.widthSetByUser);
+        }
 
         const columnsToSize = this.hasColumnLayouts ?
             combinedBlocksSize - columnsWithSetWidths.length :
@@ -5859,10 +5863,7 @@ export abstract class IgxGridBaseDirective implements GridType,
             return '0px';
         }
 
-        // Every visible column already has a width, so no column is left to share the remaining space.
-        // Return the minimum column width instead of dividing by zero, so a hidden column without a width
-        // still gets a pixel width. Column layouts are left out: a column with a width can fill the slots of
-        // the columns without a width, and they are rendered at the slot width, not at the minimum.
+        // Avoids an `Infinitypx` width for a hidden column without a width
         if (columnsToSize <= 0 && !this.hasColumnLayouts) {
             return this.minColumnWidth + 'px';
         }

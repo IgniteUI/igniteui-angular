@@ -27,7 +27,8 @@ describe('IgxGrid - Column Pinning #grid', () => {
                 GridPinningMRLComponent,
                 PinOnBothSidesInitComponent,
                 PinningMinWidthComponent,
-                PinningHiddenColumnComponent
+                PinningHiddenColumnComponent,
+                PinningHiddenConstrainedColumnComponent
             ],
             providers: [
                 IgxGridMRLNavigationService
@@ -1079,8 +1080,6 @@ describe('IgxGrid - Column Pinning #grid', () => {
         });
 
         it('should pin the column through the pinned input while it is hidden', () => {
-            // The columns with a width leave space, and the hidden column is the only one without a width,
-            // so no visible column is left to size and it gets the grid minimum width
             grid.width = '1400px';
             const column = grid.getColumnByName('publisher');
             column.hidden = true;
@@ -1106,9 +1105,30 @@ describe('IgxGrid - Column Pinning #grid', () => {
             fix.detectChanges();
             const grid = fix.componentInstance.grid;
             const column = grid.getColumnByName('gender');
-            // No visible column is left to share the remaining space, so the grid uses its minimum column width
             expect(grid.columnWidth).toEqual('136px');
             expect(column.width).toEqual('136px');
+
+            fix.componentInstance.genderPinned = true;
+            fix.detectChanges();
+            fix.componentInstance.genderHidden = false;
+            fix.detectChanges();
+            expect(grid.pinnedColumns.map(c => c.field)).toEqual(['gender']);
+
+            fix.componentInstance.genderPinned = false;
+            fix.detectChanges();
+            expect(grid.pinnedColumns.length).toBe(0);
+        });
+    });
+
+    describe('Hidden column with no width when the other column without a width is held at its maxWidth (#18039)', () => {
+        it('should pin and unpin the column through the pinned input after it is shown', () => {
+            const fix = TestBed.createComponent(PinningHiddenConstrainedColumnComponent);
+            fix.detectChanges();
+            const grid = fix.componentInstance.grid;
+            const column = grid.getColumnByName('gender');
+            expect(grid.getColumnByName('publisher').calcPixelWidth).toEqual(100);
+            expect(Number.isFinite(parseFloat(grid.columnWidth))).toBe(true);
+            expect(Number.isFinite(parseFloat(column.width))).toBe(true);
 
             fix.componentInstance.genderPinned = true;
             fix.detectChanges();
@@ -1166,3 +1186,15 @@ class PinningHiddenColumnComponent {
         { name: 'Storm', publisher: 'Marvel Comics', gender: 'Female' }
     ];
 }
+
+@Component({
+    template: `
+        <igx-grid #grid [data]="data" width="1000px" height="500px">
+            <igx-column field="name" width="130px"></igx-column>
+            <igx-column field="publisher" minWidth="50px" maxWidth="100px"></igx-column>
+            <igx-column field="gender" [hidden]="genderHidden" [pinned]="genderPinned"></igx-column>
+        </igx-grid>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+class PinningHiddenConstrainedColumnComponent extends PinningHiddenColumnComponent {}

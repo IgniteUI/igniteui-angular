@@ -2753,10 +2753,8 @@ export class IgxColumnComponent implements AfterContentInit, OnDestroy, ColumnTy
             const currentCalcWidth = this.defaultWidth || this.grid.getPossibleColumnWidth();
             this._calcWidth = this.getConstrainedSizePx(parseFloat(currentCalcWidth));
         } else {
-            // A column without a width and with a `minWidth` below the grid minimum can shrink down to its `minWidth`
             if (!this.widthSetByUser && this.userSetMinWidthPx && this.userSetMinWidthPx < this.grid.minColumnWidth) {
-                // Size this column with the columns without a width. Once constrained, it would count as sized
-                // and get the grid minimum width instead of its share of the remaining space.
+                // A constrained column counts as sized and would not get its share of the remaining space
                 this.widthConstrained = false;
                 this._calcWidth = this.getConstrainedSizePx(parseFloat(this.grid.getPossibleColumnWidth()));
                 this.defaultWidth = this._calcWidth + 'px';
