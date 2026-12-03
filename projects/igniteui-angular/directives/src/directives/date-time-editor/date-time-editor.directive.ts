@@ -4,6 +4,7 @@ import {
     Validator, AbstractControl, ValidationErrors, NG_VALIDATORS, NG_VALUE_ACCESSOR,
 } from '@angular/forms';
 import { IgxMaskDirective } from '../mask/mask.directive';
+import { MaskOptions } from '../mask/mask-parsing.service';
 import { isDate, DatePartInfo, DatePart, DatePartDeltas, DateTimeUtil, I18N_FORMATTER } from 'igniteui-angular/core';
 import { IgxDateTimeEditorEventArgs } from './date-time-editor.common';
 import { noop } from 'rxjs';
@@ -262,6 +263,16 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
 
     private get emptyMask(): string {
         return this.maskParser.applyMask(null!, this.maskOptions);
+    }
+
+    /**
+     * The date parts are parsed as numbers, so the mask takes only the digits 0-9 and the digits
+     * that it converts to them. Another Unicode number, such as `²`, would be read as an empty part.
+     *
+     * @hidden @internal
+     */
+    protected override get maskOptions(): MaskOptions {
+        return { ...super.maskOptions, asciiDigitsOnly: true };
     }
 
     private get targetDatePart(): DatePart | undefined {
