@@ -77,7 +77,7 @@ Set `navigation="listbox"` on the list to make it an accessible [listbox](https:
 - Headers act as group names: they are hidden from screen readers, and a header without an `id` gets one.
 - The focused option shows an inset focus ring, also when it is selected. Its color is the `item-focus-outline-color` of the list theme.
 - While `isLoading` is set, the list has `aria-busy="true"`.
-- When the focused option is removed, the focus moves to the option that takes its place, else to the next option that renders, else to the last one, else to the list. In a grid, when a focused control is removed and its row stays, the focus moves to the row. When the focus had already left to no element, such as after a click on the page, a removal does not take it back.
+- When the focused option is removed or hidden, the focus moves to the option that takes its place, else to the next option that renders, else to the last one, else to the list. In a grid, this also applies when a control of the option has the focus. When a focused control is removed and its row stays, the focus moves to the row. When the focus had already left to no element, such as after a click on the page, a removal or hiding does not take it back.
 - While the list has no options, the list itself is the tab stop and shows the focus ring, and its empty or loading message, the default or a custom template, is read as an option. When options are added while the list has the focus, the focus moves to them. While the list has options, the loading message is hidden from screen readers.
 
 | Key | Action |
@@ -155,7 +155,7 @@ The keyboard navigation only moves between the rendered items. A list virtualize
 
 ### Empty list template
 
-By default if there are no items in the list, the default empty list template will be displayed.
+By default if there are no items in the list, the default empty list template will be displayed. Headers and hidden items do not count, so a list that filters its items with `hidden`, such as with `igxFilter`, shows the empty template when no item matches.
 In order to use your own custom template, you can use the `igxEmptyList` directive. It basically replaces the deprecated `emptyListImage`, `emptyListMessage`, `emptyListButtonText` inputs and the `emptyListButtonClick` event, which were previously used to template the list when it is empty.
 
 ```html

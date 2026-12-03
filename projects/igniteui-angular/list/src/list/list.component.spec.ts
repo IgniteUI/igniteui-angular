@@ -899,9 +899,11 @@ describe('List', () => {
             expect(document.activeElement).toBe(items[2].element);
             expect(tabIndexes()).toEqual(['-1', '-1', '0']);
 
+            // The focus, and with it the tab stop, moves off the hidden option.
             items[2].hidden = true;
             fixture.detectChanges();
-            expect(tabIndexes()).toEqual(['0', '-1', '-1']);
+            expect(document.activeElement).toBe(items[1].element);
+            expect(tabIndexes()).toEqual(['-1', '0', '-1']);
 
             fixture.componentInstance.items = fixture.componentInstance.items.slice(1);
             fixture.detectChanges();
@@ -1779,6 +1781,77 @@ describe('List', () => {
                 remove(2);
 
                 expect(document.activeElement).toBe(document.body);
+            });
+        });
+
+        describe('Hiding', () => {
+            const hide = (...ids: number[]) => {
+                fixture.componentInstance.hiddenIds.set(ids);
+                fixture.detectChanges();
+            };
+
+            it('should move the focus to the next row when the focused one gets hidden', () => {
+                const [, review, release] = rows();
+                review.focus();
+
+                hide(2);
+
+                expect(document.activeElement).toBe(release);
+                expect(release.getAttribute('tabindex')).toBe('0');
+            });
+
+            it('should move the focus to the next row when the row of a focused control gets hidden', () => {
+                const [, review, release] = rows();
+                review.querySelector<HTMLElement>('.edit')!.focus();
+
+                hide(2);
+
+                expect(document.activeElement).toBe(release);
+            });
+
+            it('should move the focus to the previous row when the last one gets hidden', () => {
+                const [, review, release] = rows();
+                release.focus();
+
+                hide(3);
+
+                expect(document.activeElement).toBe(review);
+            });
+
+            it('should move the focus to the list, with its empty message, when every row gets hidden', () => {
+                rows()[0].focus();
+
+                hide(1, 2, 3);
+
+                expect(document.activeElement).toBe(host());
+                expect(host().getAttribute('tabindex')).toBe('0');
+                expect(host().classList).toContain('igx-list--empty');
+                expect(host().querySelector('.restore')).toBeTruthy();
+            });
+
+            it('should not move the focus when a row gets hidden while the focus is outside the list', () => {
+                const before = fixture.nativeElement.querySelector('#before') as HTMLElement;
+                rows()[1].focus();
+                before.focus();
+
+                hide(2);
+
+                expect(document.activeElement).toBe(before);
+            });
+
+            it('should show the empty message of a list without navigation when only headers and hidden items are left', () => {
+                fixture.componentInstance.navigation.set('none');
+
+                hide(1, 2, 3);
+
+                expect(list.isListEmpty).toBe(true);
+                expect(host().classList).toContain('igx-list--empty');
+                expect(host().querySelector(':scope > p')?.textContent).toBe('No tasks');
+
+                hide();
+
+                expect(list.isListEmpty).toBe(false);
+                expect(host().querySelector(':scope > p')).toBeNull();
             });
         });
 

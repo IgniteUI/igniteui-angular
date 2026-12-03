@@ -164,7 +164,7 @@ const GRID_ITEMS = [
         <igx-list [navigation]="navigation()" aria-label="Tasks" [attr.aria-multiselectable]="multiselectable()">
             <igx-list-item [isHeader]="true">Today</igx-list-item>
             @for (item of items(); track item.id) {
-                <igx-list-item [selected]="item.id === selectedId()">
+                <igx-list-item [selected]="item.id === selectedId()" [hidden]="hiddenIds().includes(item.id)">
                     <span igxListLineTitle>{{ item.name }}</span>
                     <button class="edit">Edit</button>
                     @if (item.id === 3 && showNote()) {
@@ -188,6 +188,7 @@ export class GridListComponent extends BasicListComponent {
     public readonly selectedId = signal<number | null>(2);
     public readonly items = signal(GRID_ITEMS);
     public readonly showNote = signal(true);
+    public readonly hiddenIds = signal<number[]>([]);
 
     public restore() {
         this.items.set(GRID_ITEMS);

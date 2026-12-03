@@ -811,18 +811,25 @@ export class IgxListComponent extends IgxListBaseDirective {
         return !active || active === this._host.ownerDocument.body;
     }
 
-    /** Focuses the option that took the place of a removed one, else the next one that renders, else the list. */
+    /**
+     * Focuses the option that took the place of a removed or hidden one, else the next one that renders, else the
+     * previous one, else the list.
+     */
     private restoreFocus() {
-        const index = this._removedFocusIndex();
+        const options = this._options();
+        const removed = this._removedFocusIndex();
+        const hidden = this.isNavigable && this._focused && !options.includes(this._focused) ? this._focused : null;
+        const index = hidden ? options.filter(option => byDocumentPosition(option, hidden) < 0).length : removed;
         if (index === null) {
             return;
         }
         this._removedFocusIndex.set(null);
-        // The app may have moved the focus already.
-        if (!this.focusIsLost()) {
+        this._focused = null;
+        this._focusedControl = null;
+        // The app may have moved the focus already. A hidden option keeps it until the browser blurs it.
+        if (!this.focusIsLost() && !hidden?.element.contains(getActiveElement(this._host))) {
             return;
         }
-        const options = this._options();
         const next = options.slice(index).find(isRendered) ?? options.slice(0, index).findLast(isRendered);
         (next?.element ?? this._host).focus();
     }
@@ -1062,6 +1069,9 @@ export class IgxListComponent extends IgxListBaseDirective {
     /**
      * Gets a boolean indicating if the list is empty.
      *
+     * @remarks
+     * Headers and hidden items do not count, so a list that filters with `hidden` shows its empty message.
+     *
      * @example
      * ```typescript
      * let isEmpty =  this.list.isListEmpty;
@@ -1069,7 +1079,7 @@ export class IgxListComponent extends IgxListBaseDirective {
      */
     @HostBinding('class.igx-list--empty')
     public get isListEmpty(): boolean {
-        return !this.children || this.children.length === 0;
+        return !this.hasOptions;
     }
 
     /**

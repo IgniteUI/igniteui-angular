@@ -22,7 +22,7 @@
             </ng-container>
         </div>
     </div>
-} @else if (!children || children.length === 0 || isLoading) {
+} @else if (!hasOptions || isLoading) {
     <ng-container *ngTemplateOutlet="template; context: context">
     </ng-container>
 }
