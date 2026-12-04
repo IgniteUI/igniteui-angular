@@ -15,13 +15,10 @@ Ignite UI for Angular is a comprehensive UI component library built on the Angul
 ## Repository Structure
 
 ```text
-.agents/                           ← agent infrastructure (ACS layout)
-  main.yaml                        ← ACS manifest: project metadata and active layers
+.agents/                           ← tool-neutral agent infrastructure
   README.md                        ← agent system guide
-  context/project.md               ← concise project context for ACS-aware tools
   agents/                          ← custom agent definitions and handoff workflows
-  skills/                          ← internal operational skills (build, testing, linting)
-  permissions/policy.yaml          ← agent read/write boundaries
+  skills/                          ← internal operational skills in the Agent Skills format (build, testing, linting)
 .github/                           ← contributing docs, templates, workflows, Copilot agents and path-specific instructions
   agents/                          ← Copilot pointer files that load the matching `.agents/agents/` definition
   instructions/                    ← path-specific Copilot instructions (`*.instructions.md`)

@@ -437,16 +437,16 @@ Orchestrators should use these skills for command selection instead of repeating
 
 ### File locations
 
-The agent infrastructure follows the [Agentic Collaboration Standard (ACS)](https://github.com/jackby03/agentic-collaboration-standard) `.agents/` layout:
+The agent infrastructure is built on two open, cross-tool formats: [`AGENTS.md`](https://agents.md) for repository instructions and [Agent Skills](https://agentskills.io) (`SKILL.md`) for skills. Custom agents have no cross-tool format, so each tool gets its own small file that points back to the shared definition in `.agents/agents/`.
 
 ```text
+AGENTS.md                  ← repository instructions for every tool (single source of truth)
+CLAUDE.md                  ← imports AGENTS.md for Claude Code
 .agents/
-  main.yaml                ← ACS manifest: project metadata and active layers
   README.md                ← this guide
-  context/project.md       ← concise project context loaded at session start
   agents/                  ← custom agent definitions (this system)
   skills/                  ← internal operational skills (build, testing, linting)
-  permissions/policy.yaml  ← read/write boundaries for agents
+.github/agents/            ← Copilot pointer files for the agents
 ```
 
 - Put new agents in `.agents/agents/` and new internal (contributor-facing) skills in `.agents/skills/<skill-name>/SKILL.md`.
