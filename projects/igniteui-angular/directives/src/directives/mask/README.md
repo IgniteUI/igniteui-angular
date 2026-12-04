@@ -81,7 +81,7 @@ displayFormat = new DisplayFormatPipe();
 | Name       |      Type      |  Description |
 |:----------:|:-------------|:------|
 | `mask`| `String` | Represents the current mask. |
-| `promptChar`| `String` | Character representing a fillable spot in the mask. |
+| `promptChar`| `String` | Character representing a fillable spot in the mask. Only the first character is used. A mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`) and a character that takes two UTF-16 code units, such as most emoji, are rejected, and the previous prompt character, `_` by default, stays in effect. |
 | `includeLiterals`| `Boolean` | Include or exclude literals in the raw value. |
 | `placeholder`| `string` | Specifies a short hint that describes the expected value. |
 | `displayValuePipe`| `PipeTransform` | A pipe to transform the input value on blur. |
