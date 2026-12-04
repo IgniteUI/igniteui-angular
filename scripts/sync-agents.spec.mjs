@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import { buildOutputs, diffOutputs, parseAgent, renderPointer } from "./sync-agents.mjs";
+
+const SOURCE = [
+  "---",
+  "name: demo-agent",
+  "description: Does demo work.",
+  "copilot:",
+  "  tools:",
+  "    - read/readFile",
+  "  handoffs:",
+  "    - label: \"Next\"",
+  "      agent: other-agent",
+  "claude:",
+  "  tools: Read, Grep",
+  "---",
+  "",
+  "# Demo Agent",
+  "",
+].join("\n");
+
+describe("parseAgent", () => {
+  test("keeps neutral fields verbatim and dedents each tool block", () => {
+    const agent = parseAgent(SOURCE, "demo-agent.md");
+
+    assert.equal(agent.name, "demo-agent");
+    assert.deepEqual(agent.fields, ["name: demo-agent", "description: Does demo work."]);
+    assert.deepEqual(agent.blocks.copilot, [
+      "tools:",
+      "  - read/readFile",
+      "handoffs:",
+      "  - label: \"Next\"",
+      "    agent: other-agent",
+    ]);
+    assert.deepEqual(agent.blocks.claude, ["tools: Read, Grep"]);
+  });
+
+  test("reads files with CRLF line endings", () => {
+    const agent = parseAgent(SOURCE.replace(/\n/g, "\r\n"), "demo-agent.md");
+
+    assert.deepEqual(agent.blocks.claude, ["tools: Read, Grep"]);
+  });
+
+  test("rejects a top-level key that is neither neutral nor a tool block", () => {
+    const text = SOURCE.replace("claude:", "tools:");
+
+    assert.throws(() => parseAgent(text, "demo-agent.md"), /unknown frontmatter key "tools"/);
+  });
+
+  test("rejects a name that does not match the file name", () => {
+    assert.throws(() => parseAgent(SOURCE, "other-agent.md"), /must match the file name/);
+  });
+
+  test("rejects a definition without any tool block", () => {
+    const text = "---\nname: demo-agent\ndescription: Does demo work.\n---\n";
+
+    assert.throws(() => parseAgent(text, "demo-agent.md"), /at least one tool block/);
+  });
+});
+
+describe("renderPointer", () => {
+  test("gives each tool only its own configuration and links the source", () => {
+    const agent = parseAgent(SOURCE, "demo-agent.md");
+    const copilot = renderPointer(agent, "copilot");
+    const claude = renderPointer(agent, "claude");
+
+    assert.match(copilot, /^---\nname: demo-agent\ndescription: Does demo work\.\ntools:\n {2}- read\/readFile\nhandoffs:/);
+    assert.doesNotMatch(copilot, /Read, Grep/);
+    assert.match(claude, /^---\nname: demo-agent\ndescription: Does demo work\.\ntools: Read, Grep\n---\n/);
+    assert.match(claude, /\[`\.agents\/agents\/demo-agent\.md`\]\(\.\.\/\.\.\/\.agents\/agents\/demo-agent\.md\)/);
+  });
+});
+
+describe("buildOutputs", () => {
+  test("writes a file only for the tools the agent configures", () => {
+    const copilotOnly = SOURCE.replace(/claude:\n {2}tools: Read, Grep\n/, "");
+    const outputs = buildOutputs({ "demo-agent.md": copilotOnly });
+
+    assert.deepEqual([...outputs.keys()], [".github/agents/demo-agent.md"]);
+  });
+});
+
+describe("diffOutputs", () => {
+  const outputs = buildOutputs({ "demo-agent.md": SOURCE });
+  const current = (file) => outputs.get(file);
+
+  test("reports nothing when the files match, ignoring CRLF line endings", () => {
+    const existing = new Map([...outputs].map(([file, text]) => [file, text.replace(/\n/g, "\r\n")]));
+
+    assert.deepEqual(diffOutputs(outputs, existing), { write: [], remove: [] });
+  });
+
+  test("reports missing and changed files", () => {
+    const existing = new Map([[".github/agents/demo-agent.md", "stale"]]);
+
+    assert.deepEqual(diffOutputs(outputs, existing).write, [
+      ".github/agents/demo-agent.md",
+      ".claude/agents/demo-agent.md",
+    ]);
+  });
+
+  test("removes generated files whose source is gone but keeps hand-written ones", () => {
+    const existing = new Map([
+      [".github/agents/demo-agent.md", current(".github/agents/demo-agent.md")],
+      [".claude/agents/demo-agent.md", current(".claude/agents/demo-agent.md")],
+      [".claude/agents/old-agent.md", current(".claude/agents/demo-agent.md")],
+      [".claude/agents/hand-written.md", "---\nname: hand-written\n---\n"],
+    ]);
+
+    assert.deepEqual(diffOutputs(outputs, existing).remove, [".claude/agents/old-agent.md"]);
+  });
+});

@@ -1,12 +1,13 @@
 ---
 name: changelog-agent
 description: Updates CHANGELOG.md for igniteui-angular following the established format and conventions. Handles only changes that belong under the existing CHANGELOG sections.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - read/problems
-  - web
+copilot:
+  tools:
+    - search/codebase
+    - read/readFile
+    - edit/editFiles
+    - read/problems
+    - web
 ---
 
 # Changelog Agent

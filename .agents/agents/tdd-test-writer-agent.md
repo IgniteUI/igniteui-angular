@@ -1,15 +1,16 @@
 ---
 name: tdd-test-writer-agent
 description: Writes failing unit tests (RED phase of TDD) for igniteui-angular features and bug fixes. Creates tests before any production code exists.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - execute/runTests
-  - read/problems
-  - read/terminalLastCommand
-  - web
+copilot:
+  tools:
+    - search/codebase
+    - read/readFile
+    - edit/editFiles
+    - edit/createFile
+    - execute/runTests
+    - read/problems
+    - read/terminalLastCommand
+    - web
 ---
 
 # TDD Test Writer — RED Phase

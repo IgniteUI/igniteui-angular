@@ -20,7 +20,7 @@ Ignite UI for Angular is a comprehensive UI component library built on the Angul
   agents/                          ← custom agent definitions and handoff workflows
   skills/                          ← internal operational skills in the Agent Skills format (build, testing, linting)
 .github/                           ← contributing docs, templates, workflows, Copilot agents and path-specific instructions
-  agents/                          ← Copilot pointer files that load the matching `.agents/agents/` definition
+  agents/                          ← Copilot pointer files generated from `.agents/agents/` (do not edit)
   instructions/                    ← path-specific Copilot instructions (`*.instructions.md`)
 cypress/                           ← repository-level Cypress setup/tests
 projects/
@@ -42,7 +42,7 @@ projects/
   igniteui-angular-elements/       ← Angular Elements package/project
   igniteui-angular-i18n/           ← i18n package/resources
   igniteui-angular-performance/    ← performance-focused project
-scripts/                           ← build, docs, packaging, and style scripts
+scripts/                           ← build, docs, packaging, style, and agent pointer (`sync-agents.mjs`) scripts
 skills/                            ← AI skill guides for components, grids, theming, and image-to-app generation
 src/app/                           ← demo application
   <component>/                     ← existing demo/sample areas reused for user-visible changes
@@ -220,6 +220,8 @@ Domain-specific knowledge for AI assistants:
 ## Custom Agents
 
 The repository provides a set of agents in `.agents/agents/` (see [`.agents/README.md`](.agents/README.md) for the full guide). Orchestrators analyze requests, define scope, and route work to the right specialists; they do not implement code directly. Specialists handle focused implementation and follow-through tasks.
+
+To change an agent, edit `.agents/agents/<name>.md` and run `node scripts/sync-agents.mjs`. Never edit the generated pointer files in `.github/agents/`; CI fails when they are out of date.
 
 | Agent | Role | File | Use it for |
 |---|---|---|---|
