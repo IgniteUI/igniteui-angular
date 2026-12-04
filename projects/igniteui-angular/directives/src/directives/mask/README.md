@@ -16,6 +16,12 @@ The following built-in mask rules should be supported:
 
 Static symbols (literals) in the mask pattern are also supported.
 
+The rules that take a digit (`0`, `9`, `#`, `A` and `a`) also take the digits of other numbering systems, for example `٣` (Arabic-Indic), `३` (Devanagari) or `３` (full-width). The mask converts them to the digits 0-9 in typed text, in pasted text and in a value set from code. With the mask `000`, the text `٣٤٥` becomes `345`.
+
+The converted numbering systems are Arabic-Indic, Extended Arabic-Indic, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Telugu, Kannada, Malayalam, Thai, Lao, Tibetan, Myanmar, Khmer, Mongolian and full-width. The same rules take other Unicode numbers too, such as `²` or `½`, and keep them as they are.
+
+A literal of the mask and the prompt character are not converted. With the mask `٣00`, the first position stays `٣`.
+
 Each mask position holds one UTF-16 code unit. No position accepts a character that takes two code units, such as most emoji.
 
 # Usage
@@ -74,6 +80,23 @@ displayFormat = new DisplayFormatPipe();
 ```html
 <input type="text" igxInput [igxMask]="'CCCCCC'" [displayValuePipe]="displayFormat"/>
 ```
+
+### Undo and redo
+The directive writes the value of the input on each edit, which clears the undo history of the browser. It keeps its own history instead.
+
+| Key combination | Effect |
+|--|--|
+| `CTRL/COMMAND` + `Z` | Undoes the last edit step. |
+| `CTRL` + `Y` or `CTRL/COMMAND` + `SHIFT` + `Z` | Redoes the last undone step. |
+
+The Undo and Redo commands of the context menu, the Edit menu and software keyboards are handled the same way.
+
+- A run of typed characters is a single step, and so is a run of deletes in the same direction. Moving the caret starts a new step.
+- Paste, drop, cut and a committed IME composition are one step each.
+- An edit that the mask rejects is not recorded.
+- A restored step updates the bound value, emits `valueChanged` and puts the caret where the undone edit began.
+- The history is dropped when the value is set from outside (`writeValue`) and when `mask` or `promptChar` changes. It is kept while the input loses and regains the focus.
+- Nothing is undone while the input is readonly or during an IME composition.
 
 ### API
 
