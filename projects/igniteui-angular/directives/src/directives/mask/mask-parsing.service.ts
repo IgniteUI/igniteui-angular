@@ -48,6 +48,23 @@ export function normalizePrompt(value: string | null | undefined, current: strin
     return FLAGS.has(char) || isSurrogate(char) ? current : char;
 }
 
+/**
+ * Returns whether `value` is a text with the mask: it has the length of the mask and each literal
+ * is in its place. Any other value is a raw value, with no literals in it.
+ */
+function isMaskedText(value: string, { literals, mask }: ParsedMask): boolean {
+    if (value.length !== mask.length) {
+        return false;
+    }
+
+    for (const [position, literal] of literals) {
+        if (value[position] !== literal) {
+            return false;
+        }
+    }
+
+    return true;
+}
 
 export function parseMask(format: string): ParsedMask {
     const literals = new Map<number, string>();
@@ -79,10 +96,10 @@ export class MaskParsingService {
     public applyMask(inputVal: string, maskOptions: MaskOptions, pos = 0): string {
         let outputVal = '';
         let value = '';
-        const { literals, mask } = parseMask(maskOptions.format);
+        const parsedMask = parseMask(maskOptions.format);
+        const { literals, mask } = parsedMask;
         const literalKeys: number[] = Array.from(literals.keys());
         const nonLiteralIndices: number[] = this.getNonLiteralIndices(mask, literalKeys);
-        const literalValues: string[] = Array.from(literals.values());
 
         if (inputVal != null) {
             value = inputVal.toString();
@@ -100,7 +117,10 @@ export class MaskParsingService {
             return outputVal;
         }
 
-        const nonLiteralValues: string[] = this.getNonLiteralValues(value, literalValues);
+        // A literal is told by its position and not by its value, so that the same character can be typed.
+        const nonLiteralValues: string[] = isMaskedText(value, parsedMask)
+            ? value.split('').filter((_, position) => !literals.has(position))
+            : Array.from(value);
 
         for (let i = 0; i < nonLiteralValues.length; i++) {
             const char = nonLiteralValues[i];
@@ -125,13 +145,16 @@ export class MaskParsingService {
 
     public parseValueFromMask(maskedValue: string, maskOptions: MaskOptions): string {
         let outputVal = '';
-        const literalValues: string[] = Array.from(parseMask(maskOptions.format).literals.values());
+        const parsedMask = parseMask(maskOptions.format);
+        // A text without the mask, such as the result of a display pipe, has no literals to skip.
+        const masked = isMaskedText(maskedValue, parsedMask);
 
-        for (const val of maskedValue) {
-            if (literalValues.indexOf(val) === -1) {
-                if (val !== maskOptions.promptChar) {
-                    outputVal += val;
-                }
+        for (let i = 0; i < maskedValue.length; i++) {
+            const val = maskedValue[i];
+            const isLiteral = masked && parsedMask.literals.has(i);
+
+            if (!isLiteral && val !== maskOptions.promptChar) {
+                outputVal += val;
             }
         }
 
@@ -198,17 +221,6 @@ export class MaskParsingService {
         }
 
         return nonLiteralsIndices;
-    }
-    private getNonLiteralValues(value: string, literalValues: string[]): string[] {
-        const nonLiteralValues: string[] = [];
-
-        for (const val of value) {
-            if (literalValues.indexOf(val) === -1) {
-                nonLiteralValues.push(val);
-            }
-        }
-
-        return nonLiteralValues;
     }
 
     private replaceIMENumbers(value: string): string {
