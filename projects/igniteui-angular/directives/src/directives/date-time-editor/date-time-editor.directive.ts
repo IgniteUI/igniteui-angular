@@ -803,7 +803,7 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
     }
 
     private toTwelveHourFormat(value: string): number {
-        let hour = parseInt(value.replace(new RegExp(this.promptChar, 'g'), '0'), 10);
+        let hour = parseInt(value.replaceAll(this.promptChar, '0'), 10);
         if (hour > 12) {
             hour -= 12;
         } else if (hour === 0) {
