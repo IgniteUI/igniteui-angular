@@ -1,0 +1,42 @@
+# Fails a pull request that changes a dependency manifest or lock file until a
+# maintainer approves it with the `dependencies` label. Dependabot adds that
+# label to its own pull requests. AGENTS.md requires approval for these changes;
+# this check enforces it for agents and people alike.
+
+name: Dependency changes
+permissions:
+  contents: read
+  pull-requests: read
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+    branches: [ master, '[0-9]+.[0-9]+.x' ]
+
+jobs:
+  approval:
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require the dependencies label for manifest and lock file changes
+        env:
+            GH_TOKEN: ${{ github.token }}
+            REPO: ${{ github.repository }}
+            PR_NUMBER: ${{ github.event.pull_request.number }}
+            APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'dependencies') }}
+        run: |
+            changed=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename' \
+                | grep -E '(^|/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$' || true)
+            if [ -z "$changed" ]; then
+                echo "No dependency manifest or lock file changes."
+                exit 0
+            fi
+            echo "Changed dependency files:"
+            echo "$changed"
+            if [ "$APPROVED" = "true" ]; then
+                echo "Approved with the 'dependencies' label."
+                exit 0
+            fi
+            echo "::error::This pull request changes dependency manifests or lock files. A maintainer must review the change and add the 'dependencies' label."
+            exit 1
