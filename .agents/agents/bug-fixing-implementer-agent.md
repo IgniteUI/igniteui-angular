@@ -42,10 +42,11 @@ Skip investigation. The orchestrator has already done it.
 
 1. **Read the Bug Knowledge block** — understand the root cause, affected files, and scope.
 2. **Read the affected source files** — confirm the root cause and understand the code you will change.
-3. **Read the failing test** — understand what behavior it reproduces.
-4. **Implement the fix** — write the minimum code to make the failing test pass without breaking existing behavior.
-5. **Run all tests** — the reproduction test and all existing tests must pass.
-6. **Run lint** — `npm run lint:lib` must pass.
+3. **Read the specification** — `specification.md` or `<feature>.specification.md` in the nearest folder that has one — to confirm the expected behavior.
+4. **Read the failing test** — understand what behavior it reproduces.
+5. **Implement the fix** — write the minimum code to make the failing test pass without breaking existing behavior.
+6. **Run all tests** — the reproduction test and all existing tests must pass.
+7. **Run lint** — `npm run lint:lib` must pass.
 
 ### Mode 2 — Standalone (no Bug Knowledge provided)
 
@@ -53,11 +54,12 @@ Do your own investigation.
 
 1. **Read the original bug report** — understand expected vs. actual behavior.
 2. **Read the existing component source** — understand the current implementation, patterns, and conventions.
-3. **Read the failing test** (if one exists) — understand what behavior it is trying to reproduce.
-4. **Identify the root cause** — trace the code path that triggers the bug.
-5. **Implement the fix** — write the minimum code to make the failing test pass without breaking existing behavior.
-6. **Run all tests** — the reproduction test and all existing tests must pass.
-7. **Run lint** — `npm run lint:lib` must pass.
+3. **Read the specification** — `specification.md` or `<feature>.specification.md` in the nearest folder that has one — to confirm the expected behavior. If the bug report and the specification disagree, say so before you fix anything.
+4. **Read the failing test** (if one exists) — understand what behavior it is trying to reproduce.
+5. **Identify the root cause** — trace the code path that triggers the bug.
+6. **Implement the fix** — write the minimum code to make the failing test pass without breaking existing behavior.
+7. **Run all tests** — the reproduction test and all existing tests must pass.
+8. **Run lint** — `npm run lint:lib` must pass.
 
 ---
 
@@ -134,6 +136,7 @@ If the bug requires SCSS, theme wiring, or style-test changes, do not implement 
 - Do not write tests — the `tdd-test-writer-agent` handles that.
 - Do not modify component SCSS or theme infrastructure — the `theming-styles-agent` handles that.
 - Do not update `README.md` — the `component-readme-agent` handles that.
+- Do not update specification files — the `specification-agent` handles that.
 - Do not create migration schematics — the `migration-agent` handles that.
 - Do not update `CHANGELOG.md` — the `changelog-agent` handles that.
 - Do not modify dependency manifests or lock files (`package.json`, `package-lock.json`, etc.). Ask for approval first if a dependency change is truly required.
@@ -160,8 +163,9 @@ Before finishing:
 4. Confirm the fix is minimal and does not expand scope unnecessarily.
 5. If the change is user-visible, state clearly whether a demo/sample update is recommended.
 6. If the public API or documented behavior changed, state clearly that a component README update is required.
-7. If the change is breaking, state clearly that a migration is required.
-8. If the change affects i18n strings, state clearly that localization follow-through is needed.
+7. If the public API or the behavior described in the specification changed, or the specification was wrong, state clearly which specifications `specification-agent` must update.
+8. If the change is breaking, state clearly that a migration is required.
+9. If the change affects i18n strings, state clearly that localization follow-through is needed.
 
 ---
 

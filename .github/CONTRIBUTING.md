@@ -143,10 +143,45 @@ In order to contribute code to a new feature, you need to follow these guideline
 1. Work on implementation in your fork/branch.
 2. Follow a test-driven development process (TDD) to ensure full code coverage.
 3. Document all newly added public methods, inputs, outputs and properties.
-4. Make sure all static code analysis and tests pass before opening a pull request.
-5. Test the component with screen reader and browser tools for accessibility compliance.
-6. Reference the issue you've been working on in your commit message and pull request title/description.
-7. Don't forget to make the necessary status updates, as described in the workflow section.
+4. Update the specification of the component or feature, or create one for a new component, directive or grid feature. See [Specifications](#specifications).
+5. Make sure all static code analysis and tests pass before opening a pull request.
+6. Test the component with screen reader and browser tools for accessibility compliance.
+7. Reference the issue you've been working on in your commit message and pull request title/description.
+8. Don't forget to make the necessary status updates, as described in the workflow section.
+
+# Specifications
+Each component, directive, service and grid feature has a specification next to its code. The specification is the behavioral contract: it contains the overview and user stories, the functionality, the public API, the keyboard navigation and accessibility, and the assumptions and limitations. Reviewers, consumers and future contributors read it to learn the intended behavior.
+
+**File name and location**
+- `specification.md` when the folder holds one component or feature, for example `projects/igniteui-angular/slider/specification.md` or `projects/igniteui-angular/grids/core/src/moving/specification.md`.
+- `<feature>.specification.md` when the folder holds several features, or the feature has no folder of its own, for example `projects/igniteui-angular/grids/core/src/column-actions/column-pinning.specification.md`.
+- The file name is always `specification`, never `spec`, so that it is not confused with the `*.spec.ts` test files.
+- The specification of a file is in the nearest folder, up to `projects/igniteui-angular/`, that has one.
+
+**Rules**
+- **A new component, directive or grid feature ships with a specification.** Copy [`SPECIFICATION_TEMPLATE.md`](SPECIFICATION_TEMPLATE.md) and write it before the implementation, to decide the public API, the keyboard navigation and the accessibility first.
+- **A change to public API or behavior updates the specification in the same pull request.** A property, input, output, method, template or theming member that is added, renamed, deprecated or removed belongs in the API section. A new keyboard interaction, ARIA role or state, default value, constraint or limitation belongs in the matching section.
+- **Record the change.** Add a row to the `## Revision history` table with the next version, the date and a short note. There is no author column: git records who changed what.
+- **Web component wrappers link to the web component specification.** For a component that wraps a web component (such as `igx-chat` or `igx-grid-lite`), the behavior is specified in the web component repository. The Angular specification links to it and describes only the wrapper: its inputs, outputs, templates and forms integration.
+- **Keep the table of contents current.** You maintain it by hand. Every `##` and `###` heading needs an entry with an anchor that resolves.
+- Specifications have no test scenario, ownership, approval or sign-off sections. Keep design hand-off links, such as Figma files, under `### End-user experience`.
+
+**CI check**
+
+The `Specifications` workflow runs `scripts/check-specifications.mjs` on every pull request.
+
+It fails when a specification is missing a required section, has a test scenario or ownership section, has no revision history row, or has a broken table of contents.
+
+It adds a warning to the pull request (in the changed files and the job summary) when:
+- a component, directive, service, pipe, template, public barrel (`index.ts`, `public_api.ts`) or i18n resource changed, but its specification did not;
+- a specification changed without a new revision history row;
+- an entry point or directive folder has no specification file (`specification.md` or `<feature>.specification.md`).
+
+A warning does not block the merge. The author and the reviewers decide whether the change affects public API or behavior: if it does, update the specification; if it does not (a refactor, an internal fix), ignore the warning.
+
+Run it locally before you push, with the branch you target as the base:
+
+    node scripts/check-specifications.mjs --base origin/master
 
 # Breaking changes and migrations
 If the bug fix or new feature development requires changes to released public API or behavior in a way that'll no longer be compatible with an existing user code base:
