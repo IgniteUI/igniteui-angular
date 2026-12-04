@@ -27,6 +27,10 @@ jobs:
             cache: 'npm'
       - name: Install packages
         run: npm ci
+      - name: Check generated agent files
+        run: |
+            node --test scripts/sync-agents.spec.mjs
+            node scripts/sync-agents.mjs --check
       - name: Lint Lib
         run: npm run lint:lib
         env:
