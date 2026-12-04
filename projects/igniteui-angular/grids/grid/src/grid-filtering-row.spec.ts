@@ -30,7 +30,8 @@ import {
     IgxGridFilteringMCHComponent,
     IgxGridFilteringTemplateComponent,
     IgxGridDatesFilteringComponent,
-    IgxGridFilteringNumericComponent
+    IgxGridFilteringNumericComponent,
+    IgxGridInShadowRootComponent
 } from '../../../test-utils/grid-samples.spec';
 import { ControlsFunction } from '../../../test-utils/controls-functions.spec';
 import {
@@ -1844,6 +1845,30 @@ describe('IgxGrid - Filtering Row UI actions #grid', () => {
 
             // Verify first chip is in view.
             verifyChipVisibility(fix, 0, true);
+        });
+    });
+
+    describe('in a shadow root', () => {
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [IgxGridInShadowRootComponent],
+                providers: [{ provide: INPUT_DEBOUNCE_TIME, useValue: 0 }]
+            }).compileComponents();
+        });
+
+        it('should filter by the value typed in the filter row', async () => {
+            const fix = TestBed.createComponent(IgxGridInShadowRootComponent);
+            fix.detectChanges();
+            const grid = fix.componentInstance.grid;
+            expect(grid.nativeElement.getRootNode()).toBe(fix.nativeElement.shadowRoot);
+
+            GridFunctions.clickFilterCellChip(fix, 'Col0');
+            // The filter row handles the input after a debounce. The browser clears the target of
+            // an event in a shadow tree when the dispatch ends.
+            await typeFilterRowValue(fix, 'r1c0');
+
+            expect(grid.dataView.length).toBe(1);
+            expect(grid.dataView[0].ID).toBe(1);
         });
     });
 });
