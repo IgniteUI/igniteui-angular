@@ -26,7 +26,7 @@ const resizeObserved = async (fixture: ComponentFixture<unknown>) => {
 };
 
 
-type FixtureType = ColumnLayoutGroupingTestComponent | ColumnLayoutHidingTestComponent | ColumnLayoutResizingTestComponent | ColumnLayoutPinningTestComponent;
+type FixtureType = ColumnLayoutGroupingTestComponent | ColumnLayoutHidingTestComponent | ColumnLayoutResizingTestComponent | ColumnLayoutMinWidthResizingTestComponent | ColumnLayoutPinningTestComponent;
 interface ColGroupsType {
     group: string;
     hidden?: boolean;
@@ -47,7 +47,8 @@ describe('IgxGrid - multi-row-layout Integration #grid - ', () => {
                 ColumnLayoutFilteringTestComponent,
                 ColumnLayoutHidingTestComponent,
                 ColumnLayoutGroupingTestComponent,
-                ColumnLayoutResizingTestComponent
+                ColumnLayoutResizingTestComponent,
+                ColumnLayoutMinWidthResizingTestComponent
             ],
             providers: [
                 IgxGridMRLNavigationService
@@ -1203,6 +1204,43 @@ describe('IgxGrid - multi-row-layout Integration #grid - ', () => {
             expect(groupRowBlocks[0].nativeElement.style.gridTemplateColumns).toEqual('200px 200px 650px 50px 100px 200px');
         });
 
+        it('should resize a column layout child with minWidth but no width from its rendered width on the first drag - #18038.', async () => {
+            fixture = TestBed.createComponent(ColumnLayoutMinWidthResizingTestComponent);
+            fixture.detectChanges();
+            grid = fixture.componentInstance.grid;
+            await frames(2);
+            fixture.detectChanges();
+
+            // CompanyName is drawn at its minWidth (200px), but column.width still reports the equal share.
+            const column = grid.getColumnByName('CompanyName');
+
+            // The equal share depends on the grid's usable width, so derive it instead of hard-coding it.
+            const shareWidth = parseFloat(column.width);
+            expect(Number.isFinite(shareWidth)).toBe(true);
+            expect(shareWidth).toBeLessThan(200);
+            expect(column.calcPixelWidth).toEqual(200);
+
+            const groupRowBlocks = fixture.debugElement.query(By.css('.igx-grid__tbody')).queryAll(By.css(`.${GRID_MRL_BLOCK}`));
+            expect(groupRowBlocks[0].nativeElement.style.gridTemplateColumns).toEqual('149.667px 200px 149.667px');
+
+            const headerCells = fixture.debugElement.queryAll(By.css(GRID_COL_GROUP_THEAD));
+            const headerResArea = headerCells[2].children[1].nativeElement;
+            const edge = Math.round(headerCells[2].nativeElement.getBoundingClientRect().right);
+            UIInteractions.simulateMouseEvent('mousedown', headerResArea, edge, 0);
+            await advance(fixture, DEBOUNCE_TIME);
+            fixture.detectChanges();
+
+            const resizer = fixture.debugElement.queryAll(By.css(RESIZE_LINE_CLASS))[0].nativeElement;
+            expect(resizer).toBeDefined();
+            UIInteractions.simulateMouseEvent('mousemove', resizer, edge + 40, 5);
+            UIInteractions.simulateMouseEvent('mouseup', resizer, edge + 40, 5);
+            fixture.detectChanges();
+
+            expect(column.width).toEqual('240px');
+            // The siblings re-derive to the minimum column width once CompanyName has an explicit width.
+            expect(groupRowBlocks[0].nativeElement.style.gridTemplateColumns).toEqual('136px 240px 136px');
+        });
+
         it('should autosize column layout children to their content', async () => {
             const fields = ['ID', 'Country', 'Phone'];
             fixture.componentInstance.colGroups = [{
@@ -1493,6 +1531,42 @@ export class ColumnLayoutResizingTestComponent {
         {
             group: 'group1',
             columns: this.cols
+        }
+    ];
+    public data = SampleTestData.contactInfoDataFull();
+}
+
+@Component({
+    template: `
+    <igx-grid #grid [data]="data" height="500px" width="450px">
+        @for (group of colGroups; track group.group) {
+            <igx-column-layout>
+                @for (col of group.columns; track col.field) {
+                    <igx-column [field]='col.field' [width]='col.width' [minWidth]='col.minWidth' [resizable]='col.resizable'
+                        [rowStart]="col.rowStart" [colStart]="col.colStart" [colEnd]="col.colEnd" [rowEnd]="col.rowEnd">
+                    </igx-column>
+                }
+            </igx-column-layout>
+        }
+    </igx-grid>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnLayoutComponent, IgxColumnComponent]
+})
+export class ColumnLayoutMinWidthResizingTestComponent {
+
+    @ViewChild(IgxGridComponent, { read: IgxGridComponent, static: true })
+    public grid: IgxGridComponent;
+    public showToolbar = false;
+
+    public colGroups: ColGroupsType[] = [
+        {
+            group: 'group1',
+            columns: [
+                { field: 'ID', rowStart: 1, colStart: 1, colEnd: 2, resizable: true },
+                { field: 'CompanyName', rowStart: 1, colStart: 2, colEnd: 3, minWidth: '200px', resizable: true },
+                { field: 'ContactName', rowStart: 1, colStart: 3, colEnd: 4, resizable: true },
+            ]
         }
     ];
     public data = SampleTestData.contactInfoDataFull();
