@@ -35,6 +35,7 @@ import { IForOfState } from 'igniteui-angular/directives';
 import { GridTemplateStrings } from '../../../test-utils/template-strings.spec';
 import { SampleTestData } from '../../../test-utils/sample-test-data.spec';
 import { BasicGridComponent } from '../../../test-utils/grid-base-components.spec';
+import { IgxGridInShadowRootComponent } from '../../../test-utils/grid-samples.spec';
 import { UIInteractions, frames, nextFrame, wait } from '../../../test-utils/ui-interactions.spec';
 import { IgxTabContentComponent, IgxTabHeaderComponent, IgxTabItemComponent, IgxTabsComponent } from 'igniteui-angular/tabs';
 import { IgxGridRowComponent } from './grid-row.component';
@@ -1114,10 +1115,24 @@ describe('IgxGrid Component Tests #grid', () => {
                     IgxGridColumnPercentageWidthComponent,
                     IgxGridWrappedInContComponent,
                     IgxGridFormattingComponent,
-                    IgxGridFixedContainerHeightComponent
+                    IgxGridFixedContainerHeightComponent,
+                    IgxGridInShadowRootComponent
                 ]
             })
                 .compileComponents();
+        });
+
+        it('should apply the structural styles to a grid in the shadow root of a component', () => {
+            const fix = TestBed.createComponent(IgxGridInShadowRootComponent);
+            fix.detectChanges();
+            const root: ShadowRoot = fix.nativeElement.shadowRoot;
+            const grid = fix.componentInstance.grid;
+            expect(grid.nativeElement.getRootNode()).toBe(root);
+
+            // The structural styles of the grid are an adopted stylesheet, which the document shares with the shadow root.
+            expect(root.adoptedStyleSheets.some(sheet => document.adoptedStyleSheets.includes(sheet))).toBe(true);
+            const cell = grid.nativeElement.querySelector('igx-grid-cell');
+            expect(getComputedStyle(cell).display).toBe('flex');
         });
 
         it('should init columns with width >= 136px when 5 rows and 5 columns are rendered', () => {

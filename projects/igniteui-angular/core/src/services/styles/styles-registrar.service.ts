@@ -5,16 +5,21 @@ import { PlatformUtil } from '../../core/utils';
 /**
  * A shared service that registers component stylesheets exactly once per Angular injector,
  * using `document.adoptedStyleSheets` in the browser and a `<style>` tag injection in SSR.
+ * A component in a shadow root passes its element, so that the stylesheet is also adopted
+ * by that shadow root.
  *
  * @example
  * ```typescript
  * // 1. Declare a unique symbol and import the generated CSS string at module level.
  * const STYLES_ID = Symbol('igx-my-component');
  *
- * // 2. Call register() in the component/directive constructor.
- * export class IgxMyComponent {
- *     constructor() {
- *         inject(IgxStylesRegistrar).register(STYLES_ID, MY_COMPONENT_CSS);
+ * // 2. Call register() once the element is attached, for example in ngOnInit.
+ * export class IgxMyComponent implements OnInit {
+ *     private readonly styles = inject(IgxStylesRegistrar);
+ *     private readonly element = inject(ElementRef);
+ *
+ *     public ngOnInit(): void {
+ *         this.styles.register(STYLES_ID, MY_COMPONENT_CSS, this.element.nativeElement);
  *     }
  * }
  * ```
@@ -41,10 +46,23 @@ export class IgxStylesRegistrar {
      * `id` (against the same document) are no-ops, so it is safe to call from every
      * component instance.
      *
+     * The stylesheet is adopted by the document. When `host` is in a shadow root, the
+     * same stylesheet is also adopted by that shadow root, since styles of the document
+     * do not apply inside a shadow tree.
+     *
      * @param id    - A module-level `Symbol` that uniquely identifies the stylesheet.
      * @param css   - The CSS string to register (typically a generated `*.styles.ts` export).
+     * @param host  - The element that uses the styles. Pass it once the element is attached,
+     *                for example in `ngOnInit`, so that its shadow root can be found.
+     *
+     * @example
+     * ```typescript
+     * public ngOnInit(): void {
+     *     inject(IgxStylesRegistrar).register(STYLES_ID, MY_COMPONENT_CSS, this.elementRef.nativeElement);
+     * }
+     * ```
      */
-    public register(id: symbol, css: string): void {
+    public register(id: symbol, css: string, host?: Node): void {
         let registry = _registries.get(this._document);
 
         if (!registry) {
@@ -52,18 +70,25 @@ export class IgxStylesRegistrar {
             _registries.set(this._document, registry);
         }
 
-        if (registry.has(id)) return;
+        if (!registry.has(id)) {
+            if (this._platform.isBrowser) {
+                const sheet = new CSSStyleSheet();
+                sheet.replaceSync(css);
+                registry.set(id, sheet);
+                this._document.adoptedStyleSheets = [...this._document.adoptedStyleSheets, sheet];
+            } else {
+                registry.set(id, null);
+                const style = this._document.createElement('style');
+                style.textContent = css;
+                this._document.head?.appendChild(style);
+            }
+        }
 
-        if (this._platform.isBrowser) {
-            const sheet = new CSSStyleSheet();
-            sheet.replaceSync(css);
-            registry.set(id, sheet);
-            this._document.adoptedStyleSheets = [...this._document.adoptedStyleSheets, sheet];
-        } else {
-            registry.set(id, null);
-            const style = this._document.createElement('style');
-            style.textContent = css;
-            this._document.head?.appendChild(style);
+        const sheet = registry.get(id);
+        const root = host?.getRootNode();
+
+        if (sheet && root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(sheet)) {
+            root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
         }
     }
 
