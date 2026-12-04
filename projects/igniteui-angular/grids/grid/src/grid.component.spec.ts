@@ -1047,6 +1047,20 @@ describe('IgxGrid Component Tests #grid', () => {
             });
 
             // Drive scrollNotify directly (not programmatic scrollTop, whose async native events would mask a dropped-trailing regression) to exercise the throttle window deterministically.
+            // The grid reads the position from its scroll element when the throttled call runs, so stub scrollTop on the element instead of scrolling it.
+            const stubScrollTop = (scrollEl: HTMLElement) => {
+                let scrollTop = scrollEl.scrollTop;
+                Object.defineProperty(scrollEl, 'scrollTop', {
+                    configurable: true,
+                    get: () => scrollTop,
+                    set: (value: number) => scrollTop = value
+                });
+                return (grid: IgxGridComponent, value: number) => {
+                    scrollTop = value;
+                    grid.scrollNotify.next(new Event('scroll'));
+                };
+            };
+
             it('should settle at the top row after a fast momentum scroll back to scrollTop 0', async () => {
                 const fix = TestBed.createComponent(IgxGridScrollThrottleComponent);
                 fix.detectChanges();
@@ -1057,19 +1071,20 @@ describe('IgxGrid Component Tests #grid', () => {
                 const scrollEl = virtDir.getScroll();
                 const hScroll = grid.headerContainer.getScroll();
                 const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+                const scrollTo = stubScrollTop(scrollEl);
 
                 // Guard the reproduction condition: the fixture must overflow horizontally.
                 expect(hScroll.scrollWidth).toBeGreaterThan(hScroll.clientWidth);
 
                 // Move away from the top so the first rows are virtualized out of view.
-                grid.scrollNotify.next({ target: { scrollTop: maxScroll } });
+                scrollTo(grid, maxScroll);
                 await nextFrame();
                 fix.detectChanges();
                 expect(virtDir.state.startIndex).toBeGreaterThan(0);
 
                 // Momentum scroll back to top: intermediate on the leading edge, scrollTop = 0 settle only on the trailing edge.
-                grid.scrollNotify.next({ target: { scrollTop: Math.round(maxScroll / 2) } });
-                grid.scrollNotify.next({ target: { scrollTop: 0 } });
+                scrollTo(grid, Math.round(maxScroll / 2));
+                scrollTo(grid, 0);
                 await nextFrame();
                 fix.detectChanges();
 
@@ -1089,19 +1104,51 @@ describe('IgxGrid Component Tests #grid', () => {
                 const hScroll = grid.headerContainer.getScroll();
                 const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
                 const lastIndex = fix.componentInstance.data.length - 1;
+                const scrollTo = stubScrollTop(scrollEl);
 
                 expect(hScroll.scrollWidth).toBeGreaterThan(hScroll.clientWidth);
                 expect(virtDir.state.startIndex).toBe(0);
 
                 // Momentum scroll top to bottom: intermediate on the leading edge, max-scroll settle only on the trailing edge.
-                grid.scrollNotify.next({ target: { scrollTop: Math.round(maxScroll / 2) } });
-                grid.scrollNotify.next({ target: { scrollTop: maxScroll } });
+                scrollTo(grid, Math.round(maxScroll / 2));
+                scrollTo(grid, maxScroll);
                 await nextFrame();
                 fix.detectChanges();
 
                 // Without the trailing edge the settle is dropped and the last row is never brought into view.
                 expect((virtDir.state.startIndex ?? 0) + (virtDir.state.chunkSize ?? 0)).toBeGreaterThanOrEqual(lastIndex + 1);
                 expect(grid.gridAPI.get_row_by_index(lastIndex)).toBeDefined();
+            });
+        });
+
+        describe('in a shadow root', () => {
+            beforeEach(async () => {
+                await TestBed.configureTestingModule({
+                    imports: [NoopAnimationsModule, IgxGridInShadowRootComponent]
+                }).compileComponents();
+            });
+
+            it('should scroll to the last position of a throttled scroll', async () => {
+                const fix = TestBed.createComponent(IgxGridInShadowRootComponent);
+                fix.detectChanges();
+                await nextFrame();
+                fix.detectChanges();
+                const grid = fix.componentInstance.grid;
+                const scroll = grid.verticalScrollContainer.getScroll();
+                expect(scroll.getRootNode()).toBe(fix.nativeElement.shadowRoot);
+                // The grid throttles the vertical scroll by up to 60ms, depending on the number of rendered cells.
+                (grid as any).throttleTime$.next(60);
+
+                // The first scroll event is handled while it is dispatched, the second one when the throttle ends.
+                // The browser clears the target of an event in a shadow tree when the dispatch ends.
+                scroll.scrollTop = grid.renderedRowHeight * 10;
+                await nextFrame();
+                scroll.scrollTop = grid.renderedRowHeight * 50;
+                await nextFrame();
+                await wait(100);
+                fix.detectChanges();
+
+                expect(grid.verticalScrollContainer.state.startIndex).toBe(50);
             });
         });
     });
