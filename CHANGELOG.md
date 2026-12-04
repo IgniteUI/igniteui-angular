@@ -6,6 +6,12 @@ All notable changes for each version of this project will be documented in this 
 
 ### New Functionality
 
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - Added undo and redo of the edits in the input. The mask writes the input value on each edit, which clears the undo history of the browser, so the directive now keeps its own. `Ctrl/Cmd + Z` undoes, `Ctrl + Y` and `Ctrl/Cmd + Shift + Z` redo, and the Undo and Redo commands of the context menu, the Edit menu and software keyboards are handled as well. Previously `Ctrl + Z` and `Ctrl + Y` were canceled and did nothing.
+    - A run of typed characters is a single step, and so is a run of deletes in the same direction. Moving the caret starts a new step. Paste, drop, cut and a committed IME composition are one step each. In `IgxDateTimeEditorDirective` each spin of a date or time part and `Ctrl + ;` are separate steps.
+    - A restored step updates the bound value and emits `valueChanged`, and in `IgxDateTimeEditorDirective` also `valueChange` and `validationFailed`, the same as typing does.
+    - The history is dropped when the value is set from outside, for example through the form control or a date selected in the calendar of a picker, and when the mask, the input format or the prompt character changes. It is kept while the input loses and regains the focus. Nothing is undone while the input is readonly.
+    - The same applies to the inputs of `IgxDatePickerComponent`, `IgxTimePickerComponent`, `IgxDateRangePickerComponent` with two inputs, and the date and time cell editors of the grids.
 - `IgxButtonDirective`, `IgxIconButtonDirective`
     - Added a `focusVisible` input. It shows the focused state of the button while the focus is on another element, for example a list that marks the button as its active entry with `aria-activedescendant`. The button still shows the focused state when it has keyboard focus.
 - `IgxMaskDirective`, `IgxDateTimeEditorDirective`
@@ -13,6 +19,32 @@ All notable changes for each version of this project will be documented in this 
     - The digits are converted in typed text, in pasted text and in a value set from code. Previously a value set from code was not converted, so a full-width digit in it left an empty position.
     - The `0`, `9`, `#`, `A` and `a` mask rules take any Unicode number. A number that has no digit 0-9, such as `²` or `½`, stays as it is. `IgxDateTimeEditorDirective` rejects such a number, because it reads the date parts as numbers.
     - A literal of the mask and the prompt character are not converted.
+
+### Behavioral Changes
+
+- `IgxAccordionComponent`
+    - The arrow keys, `Home` and `End` combined with `Ctrl`, `Shift` or `Meta`, and `Home` and `End` combined with `Alt`, no longer move the focus between the panel headers. The browser default runs. Previously the accordion ignored these modifiers and handled the keys as the plain keys. `Alt` + `Shift` + `ArrowUp` / `ArrowDown` still collapse or expand all panels.
+- `IgxCalendarComponent`, `IgxMonthPickerComponent`
+    - The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta`, and `PageUp` and `PageDown` combined with `Ctrl`, `Alt` or `Meta`, no longer navigate or select in the dates, months or years. The browser default runs. Previously these modifiers were ignored and the keys were handled as the plain keys. `Shift` + `PageUp` / `PageDown` still move one year.
+- `IgxCarouselComponent`
+    - The arrow keys, `Home` and `End` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer change the slide from the indicators. The browser default runs. Previously the indicators ignored the modifiers and handled these keys as the plain keys.
+- `IgxDialogComponent`
+    - `Tab` combined with `Ctrl` or `Meta` no longer moves the focus inside the focus trap. The browser default runs. Previously the focus trap ignored these modifiers and handled the keys as `Tab` or `Shift` + `Tab`. Browsers and operating systems usually use these combinations themselves, so they rarely reach the page. `Option` + `Tab`, which Safari uses to move the focus to links, is still trapped.
+- `IgxQueryBuilderComponent`
+    - While a condition is dragged with the keyboard, `ArrowUp`, `ArrowDown`, `Enter`, `Space` and `Escape` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move, drop or cancel it. The browser default runs. Previously the modifiers were ignored and the keys were handled as the plain keys. `Tab` and `Shift` + `Tab` still keep the focus on the drop location.
+- `IgxRadioComponent`
+    - The native `change` event of the radio button's input no longer bubbles, as with the checkbox and the switch. The radio button emits its own `change` event.
+- `IgxRadioGroupDirective`
+    - The arrow keys combined with `Shift`, `Ctrl`, `Alt` or `Meta` are no longer handled by the radio group. The browser's native radio button navigation runs instead, so whether they move the selection depends on the browser: `Shift` + arrow keys still do in Chrome, Firefox and Safari, while `Ctrl`, `Alt` or `Meta` + arrow keys do only in Safari. Previously the radio group ignored the modifiers and handled these keys as the plain arrow keys.
+- `IgxSliderComponent`
+    - The left and right arrow keys now prevent their default action when they move a thumb, so they no longer also scroll the page or a scrollable container. Previously the default action ran as well.
+    - The arrow keys combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move a thumb. The browser default runs. Previously the thumb ignored the modifiers and handled these keys as the plain arrow keys.
+- `IgxStepperComponent`
+    - The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move the focus between the steps or activate a step. The step ignores them, and the browser default runs. Previously the step ignored the modifiers and handled these keys as the plain keys.
+- `IgxTabsComponent`
+    - The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move the focus between the tab headers or select a tab. The tab header ignores them, and the browser default runs. Previously the tab header ignored the modifiers and handled these keys as the plain keys.
+- `IgxTreeComponent`
+    - The navigation keys combined with a modifier no longer move the focus, expand, collapse, select or activate nodes. The browser default runs. Previously the tree ignored most modifiers and handled these keys as the plain keys. `Ctrl` + `ArrowUp` / `ArrowDown` (move the focus without activating the node), `Shift` + `Space` (select a range) and `*` with or without `Shift` keep working.
 
 ## 22.3.3
 
@@ -27,6 +59,15 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxButtonDirective`
     - **Deprecation** - The `igxLabel` input has been deprecated and will be removed in a future version. Use the native `aria-label` attribute instead.
+
+### New Features
+
+- `IgxListComponent`, `IgxListItemComponent`
+    - The new `navigation` input sets the keyboard navigation and the ARIA pattern of the list (#17952). Its values, `none`, `listbox` and `grid`, are exported as `IgxListNavigation`. It defaults to `none`, and with `listbox` the list becomes an accessible listbox: the list gets `role="listbox"`, items get `role="option"` with `aria-selected` from their `selected` state, and the list has a single tab stop on the option that was focused last, else the first selected one, else the first one. Arrow Up/Down and Home/End move between options, typing moves to the next option that starts with the typed letters, and Enter/Space click the focused option, so `itemClicked` fires. While `isLoading` is set, the list has `aria-busy="true"`. While the list has no options, the list itself is the tab stop and its empty or loading message is read as an option. When the focused option is removed or hidden, the focus moves to the option that takes its place, else to the next one that renders, else to the last one, else to the list. The focused option shows an inset focus ring, also when it is selected, colored by the new `item-focus-outline-color` token of the list theme. Lists whose `navigation` is `none` are unchanged.
+    - With `navigation` set to `grid`, items can hold their own controls: the list is a grid with one cell per row, Arrow Right/Left move into the controls of the focused row, Escape/F2 go back to the row, and Tab leaves the list also from a control. When a focused control is removed, or becomes disabled, inert or hidden, and its row stays, the focus moves to the row. Controls that use the arrow keys keep them. A composite widget, such as `igx-tabs`, an element with the `toolbar` role or a nested listbox, is one control, entered at its own tab stop, and keeps only the arrow keys that it handles or that follow its orientation. A group of native radio buttons is entered at its checked radio. Every row exposes `aria-selected` when the list sets `aria-multiselectable`, else only the selected rows.
+    - In a listbox or grid, an item with an `igxListLineTitle` is named by its title and described by its `igxListLineSubTitle`, then by the header above it, so screen readers announce "Kate, selected, 1 of 8, Designer Employees" instead of all the item content. Headers act as group names and are hidden from screen readers. An item's own `aria-label`, `aria-labelledby` or `aria-describedby`, set or bound in the template, wins.
+    - `isListEmpty`, the `igx-list--empty` class and the empty template now count only the items that are not headers or hidden, also in a list whose `navigation` is `none`. A list whose items are all hidden, for example by `igxFilter`, or that has only headers, shows its empty template. Before, any item counted.
+    - Recommended: give a listbox an `aria-label`, so it is announced when the focus moves into the list. Set `aria-multiselectable="true"` when more than one item can be selected, and keep focusable controls out of the items of a listbox; use `grid` for items with controls. If an item needs a selection control, such as a checkbox, make it `inert` so it does not interfere with the keyboard navigation and selection, and bind it to the item's selected state.
 
 ### Bug Fixes
 
