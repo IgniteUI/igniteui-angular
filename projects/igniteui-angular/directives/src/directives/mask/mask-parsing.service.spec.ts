@@ -43,6 +43,8 @@ describe('MaskParsingService', () => {
             expect(parser.applyMask('😀ab', options('CCC'))).toEqual('_ab');
             expect(parser.applyMask('a😀b', options('(CC) C'))).toEqual('(a_) b');
             expect(parser.applyMask('😀😀😀', options('CC-C'))).toEqual('__-_');
+            // a raw value with the length of the mask still takes one position for the astral character
+            expect(parser.applyMask('😀a', options('CCC'))).toEqual('_a_');
         });
 
         it('should still accept characters of one code unit', () => {
