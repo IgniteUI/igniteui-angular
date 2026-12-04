@@ -1,6 +1,6 @@
 @use '../../../../../igniteui-angular/core/src/core/styles/themes' as *;
 $scrollbar-theme: scrollbar-theme(
-    $sb-size: 8px
+    $sb-width: thin
 );
 
 .ig-chart-legend-items-list {
