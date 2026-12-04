@@ -50,6 +50,10 @@ All notable changes for each version of this project will be documented in this 
 
 ### Bug Fixes
 
+- `IgxMaskDirective`
+    - A character that equals a literal of the mask is kept in the value. Previously, with the mask `+1 (000) 000-0000`, typing `5551234567` gave the value `555234567`, and the input lost the same digits when it got the focus again (#17816).
+    - A value set from code keeps a character that equals a literal of the mask. Previously the value `5551234567` was shown as `+1 (555) 234-567_`.
+    - **Behavioral Change** - A value set from code is read as a text with the mask only when it has the length of the mask and each literal in its place, such as `12/34` for the mask `00/00`. Any other value is read as the raw value, so a literal in it takes an editable position: `12/3` is shown as `12/_3`. Previously it was shown as `12/3_`.
 - `IgxMaskDirective`, `IgxDateTimeEditorDirective`
     - **Behavioral Change** - `promptChar` rejects a mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), an emoji or another character that takes two UTF-16 code units, and an empty value. The previous prompt character, `_` by default, stays in effect. Previously, with the mask `00/00` and the prompt `0`, a typed `0` was taken for an empty position and was dropped from the value (#17817).
     - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.

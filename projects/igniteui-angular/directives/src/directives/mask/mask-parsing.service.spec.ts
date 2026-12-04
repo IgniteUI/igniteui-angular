@@ -232,4 +232,30 @@ describe('MaskParsingService', () => {
             expect(parser.replaceInMask('____', '', options('0000'), 0, 0)).toEqual({ value: '____', end: 0 });
         });
     });
+
+    describe('literals by position', () => {
+        const phone = options('+1 (000) 000-0000');
+        const text = options('CCC-CCC');
+
+        it('should keep a character that equals a literal in the parsed value', () => {
+            expect(parser.parseValueFromMask('+1 (555) 123-4567', phone)).toEqual('5551234567');
+            expect(parser.parseValueFromMask('a-b-___', text)).toEqual('a-b');
+        });
+
+        it('should keep a character that equals a literal when the mask is applied to a raw value', () => {
+            expect(parser.applyMask('5551234567', phone)).toEqual('+1 (555) 123-4567');
+            expect(parser.applyMask('a-b', text)).toEqual('a-b-___');
+        });
+
+        it('should keep the positions of a text that already has the mask', () => {
+            expect(parser.applyMask('+1 (555) 123-4567', phone)).toEqual('+1 (555) 123-4567');
+            expect(parser.applyMask('+1 (_1_) 1__-___1', phone)).toEqual('+1 (_1_) 1__-___1');
+        });
+
+        it('should read a value that does not have the whole mask as a raw value', () => {
+            // too short for the mask `00/00`, so the `/` is a character of the value and not a literal
+            expect(parser.applyMask('12/3', options('00/00'))).toEqual('12/_3');
+            expect(parser.parseValueFromMask('12/3', options('00/00'))).toEqual('12/3');
+        });
+    });
 });

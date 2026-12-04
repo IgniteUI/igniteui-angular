@@ -754,6 +754,31 @@ describe('igxMask', () => {
         expect(input.value).toEqual('(555) 1234-567');
     });
 
+    it('should keep a typed character that equals a literal of the mask', async () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '+1 (000) 000-0000';
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+
+        UIInteractions.simulateTyping('5551234567', inputElement, 4, 4);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('+1 (555) 123-4567');
+        expect(fixture.componentInstance.value).toEqual('5551234567');
+
+        // the focus applies the mask to the text of the input again
+        inputElement.triggerEventHandler('blur', { target: input });
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('+1 (555) 123-4567');
+    });
+
     it('should handle deleteContentBackward input event after compositionend (line 209 branch)', async () => {
         // This test covers the branch at line 209 of mask.directive.ts:
         // After compositionend, Chromium fires an input event with inputType='deleteContentBackward'.
