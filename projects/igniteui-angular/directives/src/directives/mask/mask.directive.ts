@@ -467,7 +467,6 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public writeValue(value: string): void {
         this.history.clear();
 
-
         this.inputValue = value ? this.maskParser.applyMask(value, this.maskOptions) : '';
         if (this.displayValuePipe) {
             this.inputValue = this.displayValuePipe.transform(this.inputValue);
