@@ -1,4 +1,4 @@
-import { MaskOptions, MaskParsingService } from './mask-parsing.service';
+import { MaskOptions, MaskParsingService, normalizePrompt } from './mask-parsing.service';
 
 describe('MaskParsingService', () => {
     const parser = new MaskParsingService();
@@ -47,6 +47,32 @@ describe('MaskParsingService', () => {
         it('should still accept characters of one code unit', () => {
             expect(parser.replaceInMask('___', '中я❤', options('CCC'), 0, 0)).toEqual({ value: '中я❤', end: 3 });
             expect(parser.applyMask('中я❤', options('CCC'))).toEqual('中я❤');
+        });
+    });
+
+    describe('normalizePrompt', () => {
+        it('should use the first character of the prompt', () => {
+            expect(normalizePrompt('*', '_')).toEqual('*');
+            expect(normalizePrompt('* @#', '_')).toEqual('*');
+        });
+
+        it('should keep the current prompt for a mask flag', () => {
+            for (const flag of 'aACL09#&?') {
+                expect(normalizePrompt(flag, '_')).withContext(flag).toEqual('_');
+                expect(normalizePrompt(`${flag}*`, '-')).withContext(`${flag}*`).toEqual('-');
+            }
+        });
+
+        it('should keep the current prompt for an astral character or a lone surrogate', () => {
+            for (const char of ['😀', '𝟙', '\uD83D', '\uDE00']) {
+                expect(normalizePrompt(char, '_')).withContext(char).toEqual('_');
+            }
+        });
+
+        it('should keep the current prompt for an empty prompt', () => {
+            expect(normalizePrompt('', '*')).toEqual('*');
+            expect(normalizePrompt(null, '*')).toEqual('*');
+            expect(normalizePrompt(undefined, '*')).toEqual('*');
         });
     });
 });
