@@ -55,11 +55,23 @@ describe("slugify", () => {
         assert.equal(slugify("`igxGrid` API (inputs)"), "igxgrid-api-inputs");
         assert.equal(slugify("Home/End keys"), "homeend-keys");
     });
+
+    test("removes HTML tags and the angle brackets left after them", () => {
+        assert.equal(slugify("Foo <b>bar</b>"), "foo-bar");
+        assert.equal(slugify("A <scr<script>ipt>B"), "a-iptb");
+    });
 });
 
 describe("validateSpecification", () => {
     test("accepts a specification with the required structure", () => {
         assert.deepEqual(validateSpecification(VALID), []);
+    });
+
+    test("reports heading text without HTML tags or angle brackets", () => {
+        const errors = validateSpecification(`${VALID}\n### A <scr<script>ipt>B\n`);
+
+        assert.ok(errors.some(error => error.includes('"A iptB"')));
+        assert.ok(errors.every(error => !/[<>]/.test(error)));
     });
 
     test("reports a missing required section", () => {

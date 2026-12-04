@@ -56,6 +56,17 @@ const NOT_BEHAVIOR = /(^|\/)(migrations|schematics|test-utils|cypress|node_modul
 const BEHAVIOR = /\.(component|directive|service|pipe)\.ts$|\.component\.html$|\/(index|public_api)\.ts$|\/i18n\/.+\.ts$/;
 
 /**
+ * Removes HTML tags, and any `<` or `>` left after them, from heading text.
+ *
+ * @param {string} text The heading text.
+ * @returns {string} The text without tags.
+ * @example stripTags("Foo <b>bar</b>"); // "Foo bar"
+ */
+function stripTags(text) {
+    return text.replace(/<[^>]*>/g, "").replace(/[<>]/g, "");
+}
+
+/**
  * Creates the anchor GitHub generates for a heading.
  *
  * @param {string} text The heading text.
@@ -63,8 +74,7 @@ const BEHAVIOR = /\.(component|directive|service|pipe)\.ts$|\.component\.html$|\
  * @example slugify("Assumptions and limitations"); // "assumptions-and-limitations"
  */
 export function slugify(text) {
-    return text
-        .replace(/<[^>]+>/g, "")
+    return stripTags(text)
         .trim()
         .toLowerCase()
         .replace(/[^\p{L}\p{N}\s_-]/gu, "")
@@ -105,7 +115,7 @@ function parseHeadings(markdown) {
             continue;
         }
 
-        const text = match[2].replace(/<[^>]+>/g, "").trim();
+        const text = stripTags(match[2]).trim();
         const base = slugify(text);
         const count = seen.get(base) ?? 0;
         seen.set(base, count + 1);
