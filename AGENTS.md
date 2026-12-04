@@ -18,7 +18,8 @@ Ignite UI for Angular is a comprehensive UI component library built on the Angul
 .agents/                           ← tool-neutral agent infrastructure
   README.md                        ← agent system guide
   agents/                          ← custom agent definitions and handoff workflows
-  skills/                          ← internal operational skills in the Agent Skills format (build, testing, linting)
+  skills/                          ← internal skills in the Agent Skills format (feature and bug-fix workflows, build, testing, linting)
+.claude/settings.json              ← Claude Code permission rules: no edits to dependency manifests or lock files, no reads of secrets
 .github/                           ← contributing docs, templates, workflows, Copilot agents and path-specific instructions
   agents/                          ← Copilot pointer files generated from `.agents/agents/` (do not edit)
   instructions/                    ← path-specific Copilot instructions (`*.instructions.md`)
@@ -165,7 +166,7 @@ Apply these conventions to new components, directives, and pipes:
 - Skip steps in the implementation.
 - Commit secrets, tokens, or credentials.
 - Introduce `eval()` or dynamic code execution.
-- Modify `package.json`, `package-lock.json`, or any other dependency manifest or lock file. If a dependency change appears truly necessary, ask for approval first. Never commit `package-lock.json` unless you have been explicitly approved to make dependency changes — committing unintended lock file changes can break builds.
+- Modify `package.json`, `package-lock.json`, or any other dependency manifest or lock file. If a dependency change appears truly necessary, ask for approval first. Never commit `package-lock.json` unless you have been explicitly approved to make dependency changes — committing unintended lock file changes can break builds. CI fails a pull request that changes these files until a maintainer approves it with the `dependencies` label.
 
 ### Ask First
 
@@ -216,6 +217,8 @@ Domain-specific knowledge for AI assistants:
 | Testing | [`.agents/skills/igniteui-angular-testing/SKILL.md`](.agents/skills/igniteui-angular-testing/SKILL.md) | Running test suites, choosing the smallest relevant test run |
 | Linting | [`.agents/skills/igniteui-angular-linting/SKILL.md`](.agents/skills/igniteui-angular-linting/SKILL.md) | Running ESLint and Stylelint, fixing lint errors |
 | Skill Authoring | [`.agents/skills/igniteui-angular-skill-authoring/SKILL.md`](.agents/skills/igniteui-angular-skill-authoring/SKILL.md) | Writing or updating a SKILL.md: frontmatter rules, description format, size budget |
+| Implement Feature | [`.agents/skills/igniteui-angular-implement-feature/SKILL.md`](.agents/skills/igniteui-angular-implement-feature/SKILL.md) | Running the feature workflow: scope, impact, specialist steps in TDD order, completeness check |
+| Fix Bug | [`.agents/skills/igniteui-angular-fix-bug/SKILL.md`](.agents/skills/igniteui-angular-fix-bug/SKILL.md) | Running the bug-fix workflow: root cause, Bug Knowledge handoff, specialist steps, escalation, multi-branch fixes |
 
 ## Custom Agents
 
@@ -225,8 +228,8 @@ To change an agent, edit `.agents/agents/<name>.md` and run `node scripts/sync-a
 
 | Agent | Role | File | Use it for |
 |---|---|---|---|
-| `feature-orchestrator-agent` | Orchestrator | `feature-orchestrator-agent.md` | Analyzing feature requests, defining scope, deciding which specialists are needed, and routing the work. Does not implement code directly. |
-| `bug-fixing-orchestrator-agent` | Orchestrator | `bug-fixing-orchestrator-agent.md` | Analyzing bug reports, confirming likely scope and root-cause direction, deciding which specialists are needed, and routing the work. Does not implement code directly. |
+| `feature-orchestrator-agent` | Orchestrator | `feature-orchestrator-agent.md` | Running the `igniteui-angular-implement-feature` skill in Copilot with handoff buttons: defining scope, deciding which specialists are needed, and routing the work. Does not implement code directly. |
+| `bug-fixing-orchestrator-agent` | Orchestrator | `bug-fixing-orchestrator-agent.md` | Running the `igniteui-angular-fix-bug` skill in Copilot with handoff buttons: confirming scope and root cause, deciding which specialists are needed, and routing the work. Does not implement code directly. |
 | `tdd-test-writer-agent` | Specialist | `tdd-test-writer-agent.md` | Writing small failing tests before production code for features and bug fixes |
 | `feature-implementer-agent` | Specialist | `feature-implementer-agent.md` | Implementing a feature or feature-side refactor after scope and tests are clear |
 | `bug-fixing-implementer-agent` | Specialist | `bug-fixing-implementer-agent.md` | Implementing the minimum safe bug fix once reproduction and root cause are known |
@@ -243,6 +246,8 @@ These agents are available as specialized helpers for repository work. Select an
 ### Standard default flow
 
 TDD (write or update failing tests first) → feature implementation or bug-fix implementation → theming/styles follow-through (only when the change affects SCSS, theme wiring, or style-test validation) → demo/sample update (only if explicitly requested) → component README update (when needed) → migration (for breaking changes) → changelog update (when needed).
+
+For a feature, follow the [`igniteui-angular-implement-feature`](.agents/skills/igniteui-angular-implement-feature/SKILL.md) skill. For a bug, follow the [`igniteui-angular-fix-bug`](.agents/skills/igniteui-angular-fix-bug/SKILL.md) skill. Both work in any tool: they run each step in a specialist subagent where the tool has subagents, and otherwise step by step in the same session.
 
 ## Commit Message Conventions
 
