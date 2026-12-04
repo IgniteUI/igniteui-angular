@@ -162,6 +162,7 @@ Each component, directive, service and grid feature has a specification next to 
 - **A new component, directive or grid feature ships with a specification.** Copy [`SPECIFICATION_TEMPLATE.md`](SPECIFICATION_TEMPLATE.md) and write it before the implementation, to decide the public API, the keyboard navigation and the accessibility first.
 - **A change to public API or behavior updates the specification in the same pull request.** A property, input, output, method, template or theming member that is added, renamed, deprecated or removed belongs in the API section. A new keyboard interaction, ARIA role or state, default value, constraint or limitation belongs in the matching section.
 - **Record the change.** Add a row to the `## Revision history` table with the next version, the date and a short note. There is no author column: git records who changed what.
+- **Web component wrappers link to the web component specification.** For a component that wraps a web component (such as `igx-chat` or `igx-grid-lite`), the behavior is specified in the web component repository. The Angular specification links to it and describes only the wrapper: its inputs, outputs, templates and forms integration.
 - **Keep the table of contents current.** You maintain it by hand. Every `##` and `###` heading needs an entry with an anchor that resolves.
 - Specifications have no test scenario, ownership, approval or sign-off sections. Keep design hand-off links, such as Figma files, under `### End-user experience`.
 

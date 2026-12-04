@@ -59,6 +59,8 @@ The file name is always `specification`, never `spec`: `*.spec.ts` files are tes
 
 A new component, directive or grid feature needs a new specification. Copy [`.github/SPECIFICATION_TEMPLATE.md`](../../.github/SPECIFICATION_TEMPLATE.md) to the right location and fill it in from the code.
 
+Some components wrap a web component: `chat` (`igc-chat`), `grids/lite` (`igniteui-grid-lite`), and the form-control directive (`igc-rating`, `igc-color-picker`). Their behavior, keyboard navigation and accessibility are specified in the web component repository, and the Angular specification links to it. In these specifications, document only what the wrapper adds (inputs, outputs, templates, forms integration). Do not copy web component behavior into them; if a change affects the web component behavior, say so in your output.
+
 ---
 
 ## How You Work
