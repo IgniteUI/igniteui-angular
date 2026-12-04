@@ -446,14 +446,17 @@ CLAUDE.md                  ← imports AGENTS.md for Claude Code
   README.md                ← this guide
   agents/                  ← custom agent definitions (this system)
   skills/                  ← internal operational skills (build, testing, linting)
-.github/agents/            ← Copilot pointer files for the agents
+.github/agents/            ← Copilot pointer files, generated from .agents/agents/
+scripts/sync-agents.mjs    ← generates the pointer files; CI runs it with --check
 ```
 
 - Put new agents in `.agents/agents/` and new internal (contributor-facing) skills in `.agents/skills/<skill-name>/SKILL.md`.
 - Public, user-facing skills that ship with the package stay in the root [`skills/`](../skills/) folder.
 - Repository coding standards live in [`AGENTS.md`](../AGENTS.md), the single source of shared instructions. `CLAUDE.md` only imports it (`@AGENTS.md`) so Claude Code loads the same instructions.
-- VS Code discovers `.agents/skills/` by default, but GitHub Copilot (VS Code and github.com) only discovers custom agents in `.github/agents/`. Each agent therefore has a small pointer file at `.github/agents/<name>.md` that tells Copilot to read and follow `.agents/agents/<name>.md`.
-- A pointer carries a copy of its agent's frontmatter, because Copilot takes `tools`, `agents`, and `handoffs` from the frontmatter. When you change an agent's frontmatter, copy it to the pointer unchanged; edit behavior only in `.agents/agents/`.
+- VS Code discovers `.agents/skills/` by default, but GitHub Copilot discovers custom agents only in `.github/agents/` (VS Code also reads `.claude/agents/`). Each agent therefore has a small pointer file at `.github/agents/<name>.md` that tells Copilot to read and follow `.agents/agents/<name>.md`.
+- Never edit a pointer file. Edit `.agents/agents/<name>.md`, then run `node scripts/sync-agents.mjs` and commit the regenerated pointers. CI fails when a pointer is out of date.
+- An agent's frontmatter holds tool-neutral fields (`name`, `description`) and one block per tool. The `copilot:` block holds the Copilot `tools`, `agents`, and `handoffs`, indented two spaces; the generator copies it into the pointer's frontmatter.
+- The generator can also write Claude Code subagents to `.claude/agents/` from a `claude:` block (for example `tools: Read, Grep, Glob, Edit`). No agent uses it yet, because VS Code Copilot also loads `.claude/agents/` and would list each agent twice. Claude Code reaches the agent definitions through `AGENTS.md`.
 - Every agent lists the `read/readFile` tool so its pointer can load the full definition.
 
 When adding a new agent, update these places:

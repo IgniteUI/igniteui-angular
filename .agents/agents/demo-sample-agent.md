@@ -1,14 +1,15 @@
 ---
 name: demo-sample-agent
 description: Updates existing demo/sample areas in src/app/ for explicit user-visible Ignite UI for Angular feature or bug-fix changes.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - read/problems
-  - execute/runTests
-  - read/terminalLastCommand
-  - web
+copilot:
+  tools:
+    - search/codebase
+    - read/readFile
+    - edit/editFiles
+    - read/problems
+    - execute/runTests
+    - read/terminalLastCommand
+    - web
 ---
 
 # Demo / Sample Agent
