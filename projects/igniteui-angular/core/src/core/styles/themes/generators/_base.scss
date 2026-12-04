@@ -120,10 +120,11 @@ $_shared-parts: (core, palette, elevations, markers);
         @include core.core-styles($print-layout);
     }
 
+    // The theme styles `.ig-scrollbar` itself, with the theme handler and the `ig-scrollbar` exclusion.
     @include global.theme(
         $palette: $palette,
         $schema: $schema,
-        $exclude: $parts,
+        $exclude: list.append($parts, scrollbar, comma),
         $roundness: $roundness,
         $elevation: if(sass($elevation == false): false; else: null),
         $elevations: $elevations,
