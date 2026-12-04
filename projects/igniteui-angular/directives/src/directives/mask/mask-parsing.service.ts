@@ -104,9 +104,16 @@ function isMaskedText(value: string, { literals, mask }: ParsedMask, promptChar:
         return false;
     }
 
-    for (const [position, literal] of literals) {
+    for (let position = 0; position < value.length; position++) {
         const char = value[position];
-        if (char !== literal && toAsciiDigit(char, promptChar) !== literal) {
+        const literal = literals.get(position);
+
+        if (literal === undefined) {
+            // The mask never writes half of an astral character, so a value that has one is a raw value.
+            if (isSurrogate(char)) {
+                return false;
+            }
+        } else if (char !== literal && toAsciiDigit(char, promptChar) !== literal) {
             return false;
         }
     }
