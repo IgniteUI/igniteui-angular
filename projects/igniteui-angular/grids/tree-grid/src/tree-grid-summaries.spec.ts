@@ -9,7 +9,7 @@ import {
     IgxTreeGridSummariesKeyScroliingComponent
 } from '../../../test-utils/tree-grid-components.spec';
 import { clearGridSubs, setupGridScrollDetection } from '../../../test-utils/helper-utils.spec';
-import { wait, UIInteractions } from '../../../test-utils/ui-interactions.spec';
+import { nextFrame, wait, UIInteractions } from '../../../test-utils/ui-interactions.spec';
 import { GridSummaryFunctions, GridFunctions } from '../../../test-utils/grid-functions.spec';
 import { DebugElement } from '@angular/core';
 import { IgxTreeGridComponent } from './tree-grid.component';
@@ -1706,28 +1706,37 @@ describe('IgxTreeGrid - Summaries #tGrid', () => {
     });
 
     it('should render rows correctly after collapse and expand', async () => {
+        // Row size changes reach the grid through the rows container's ResizeObserver, which reports during
+        // a rendering frame, and its resize throttle (40 ms in igxFor). Waiting a second frame orders the
+        // wait after that report, so the throttled size update has run before the next step.
+        const ROWS_RESIZE_THROTTLE = 40;
+        const settle = async () => {
+            await nextFrame();
+            await nextFrame();
+            await wait(ROWS_RESIZE_THROTTLE);
+        };
         const fix = TestBed.createComponent(IgxTreeGridSummariesScrollingComponent);
         fix.autoDetectChanges();
         const treeGrid = fix.componentInstance.treeGrid;
         setupGridScrollDetection(fix, treeGrid);
         fix.detectChanges();
-        await wait(30);
+        await settle();
         fix.detectChanges();
         (treeGrid as any).scrollTo(23, 0, 0);
         fix.detectChanges();
-        await wait(60);
+        await settle();
         fix.detectChanges();
 
         let row = treeGrid.getRowByKey(15);
         row.expanded = false;
         fix.detectChanges();
-        await wait(30);
+        await settle();
         fix.detectChanges();
 
         row = treeGrid.getRowByKey(15);
         row.expanded = true;
         fix.detectChanges();
-        await wait(30);
+        await settle();
         fix.detectChanges();
 
         expect(treeGrid.dataRowList.length).toEqual(10);
