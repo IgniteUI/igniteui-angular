@@ -55,6 +55,7 @@ The `igxDateTimeEditor` directive lets the end user enter and edit a date, a tim
 4. `minValue` and `maxValue` control the validity of the form control and do not block the input.
 5. `ArrowUp` and `ArrowDown`, the mouse wheel and the `increment` and `decrement` methods spin the date and time parts, with or without looping.
 6. `valueChange` is emitted when the value changes, and `validationFailed` when the value is invalid or out of range.
+7. The edits, spins and `Ctrl` + `;` can be undone and redone.
 
 ## User stories
 
@@ -67,6 +68,7 @@ The `igxDateTimeEditor` directive lets the end user enter and edit a date, a tim
 - As an end user, I want to see a placeholder that shows what to type when the input is empty.
 - As an end user, I want partial dates to be completed and invalid dates to be rejected.
 - As an end user, I want to increment and decrement the part at the caret with the arrow keys or the mouse wheel.
+- As an end user, I want to undo and redo my edits.
 
 ### Developer stories
 
@@ -114,7 +116,9 @@ Import `IgxDateTimeEditorDirective` (or `IgxDateTimeEditorModule`) from `igniteu
 - When the input is not focused, `increment()` and `decrement()` without a part spin the date, or the hours when the format has no date part.
 - Changes to `locale` and `defaultFormatType` at runtime update the default formats and the mask.
 - The editor works when the input is inside a shadow root.
-- Full-width (IME) digits are converted to ASCII digits.
+- The decimal digits of the numbering systems that `igxMask` converts, such as Arabic-Indic, Devanagari, Thai and full-width, are converted to the digits 0-9. Other Unicode numbers, such as superscript two (U+00B2), are rejected, because the date parts are read as numbers.
+- Undo and redo work as in `igxMask` (see the [mask specification](../mask/specification.md#undo-and-redo)). Each spin of a part (arrow key, mouse wheel, `increment()` or `decrement()` while focused) and `Ctrl` + `;` is a step of its own. A step keeps the whole date, so undo also restores the parts that the input format does not show. A restored step updates the value and emits `valueChanged`, `valueChange` and `validationFailed` as typing does.
+- The undo history is dropped when a different date is set from outside (`value`, `writeValue`, or a date selected in the calendar of a picker), when the date changes by a spin while the input is not focused, and when `inputFormat` or `promptChar` changes. It is kept while the input loses and regains the focus.
 
 ### Input format
 
@@ -160,14 +164,15 @@ The editor has no resource strings. `locale` (Angular's `LOCALE_ID` by default) 
 | Keys | Description |
 |---|---|
 | `ArrowLeft`, `ArrowRight`, `Home`, `End` | Move the caret (native behavior). |
-| `Ctrl + ArrowLeft` | Moves the caret to the start of the current part, or of the previous one. |
-| `Ctrl + ArrowRight` | Moves the caret to the end of the current part, or of the next one. |
+| `Ctrl` + `ArrowLeft` | Moves the caret to the start of the current part, or of the previous one. |
+| `Ctrl` + `ArrowRight` | Moves the caret to the end of the current part, or of the next one. |
 | `ArrowUp` | Increments the part at the caret. |
 | `ArrowDown` | Decrements the part at the caret. |
-| `Ctrl + ;` | Sets the current date and time as the value. |
-| `Ctrl + Z`, `Ctrl + Y` | Prevented (from `igxMask`). |
+| `Ctrl` + `;` | Sets the current date and time as the value. |
+| `Ctrl` + `Z`, `Meta` + `Z` | Undoes the last step (from `igxMask`). |
+| `Ctrl` + `Y`, `Ctrl` + `Shift` + `Z`, `Meta` + `Shift` + `Z` | Redoes the last undone step (from `igxMask`). |
 
-Key combinations with `Alt` are not handled by the editor, so the pickers can use `Alt + ArrowDown` and `Alt + ArrowUp`. A `readonly` input handles none of these keys.
+Key combinations with `Alt` are not handled by the editor, so the pickers can use `Alt` + `ArrowDown` and `Alt` + `ArrowUp`. A `readonly` input handles none of these keys.
 
 ## API
 
@@ -246,7 +251,7 @@ The editor has no direction-dependent behavior. The order of the parts follows t
 | Invalid dates are not corrected. | An invalid complete input emits `validationFailed` and sets the value to `null`, unless the handler sets `newValue`. |
 | Min and max do not block the input. | They only make the form control invalid and emit `validationFailed`. |
 | Disabled state. | The editor follows the `disabled` attribute of the input; it has no disabled logic of its own. |
-| Undo and redo are not supported. | `Ctrl + Z` and `Ctrl + Y` are prevented by `igxMask`. |
+| The undo history is the editor's own. | It holds up to 100 steps and is dropped when a different date is set from outside or the input format changes. |
 
 ## References
 

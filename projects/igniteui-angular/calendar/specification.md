@@ -196,6 +196,10 @@ The calendar body (the element with `role="grid"`) is one tab stop; the active d
 | `Enter` / `Space` on the month button | Opens the months view. |
 | `Enter` / `Space` on the year button | Opens the years view. |
 
+- The calendar matches the modifiers exactly. The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta`, and `PageUp` and `PageDown` combined with `Ctrl`, `Alt` or `Meta`, do not navigate or select, and the browser default runs. `Shift` + `PageUp` / `PageDown` still page (in the months and years views like `PageUp` / `PageDown`).
+- Keys pressed outside the calendar body, for example on a button in a custom header, are not handled by the body.
+- The arrow keys, `PageUp` and `PageDown` prevent their default action, and so do `Home` and `End` in the months and years views. `Enter` and `Space`, and `Home` and `End` in the days view, do not. In the months and years views the arrow keys, `Home`, `End` and `Enter` / `Space` also stop their propagation, so a `keydown` listener on the calendar host does not receive them; in the days view they propagate.
+- A held arrow key keeps moving the active date.
 - Arrow keys skip disabled dates. When the new active date is outside the displayed months, the view moves by one month.
 - After paging, the active date keeps its day of the month in the new month; when that day is disabled or does not exist, the first day of the month is used.
 - Week numbers and weekday labels are not navigable.

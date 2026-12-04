@@ -41,13 +41,13 @@
 
 The slider has two types:
 
-- **Slider** (`IgxSliderType.SLIDER`, default) – one thumb that selects a single value.
-- **Range** (`IgxSliderType.RANGE`) – two thumbs that select a lower and an upper value.
+- **Slider** (`IgxSliderType.SLIDER`, default) - one thumb that selects a single value.
+- **Range** (`IgxSliderType.RANGE`) - two thumbs that select a lower and an upper value.
 
 It can be:
 
-- **Discrete** (default) – the thumb shows a value label while the user interacts with it, and step marks are drawn on the track when `step` is greater than `1`.
-- **Continuous** (`continuous`) – no value label and no step marks.
+- **Discrete** (default) - the thumb shows a value label while the user interacts with it, and step marks are drawn on the track when `step` is greater than `1`.
+- **Continuous** (`continuous`) - no value label and no step marks.
 
 When `labels` is set to an array with more than one item, the slider works in **labels view**: every item is a position on the track and its text is shown as the thumb label.
 
@@ -179,9 +179,11 @@ Keyboard interaction is handled by the focused thumb. Each thumb is a focusable 
 
 | Keys | Description |
 |---|---|
-| `Tab` / `Shift + Tab` | Moves focus to the next or previous thumb. A range slider has two tab stops. |
+| `Tab` / `Shift` + `Tab` | Moves focus to the next or previous thumb. A range slider has two tab stops. |
 | `ArrowRight` | Increases the value of the focused thumb by `step` (decreases it in RTL). |
 | `ArrowLeft` | Decreases the value of the focused thumb by `step` (increases it in RTL). |
+
+The arrow keys prevent their default action when they move a thumb, so they do not also scroll the page or a scrollable container. A held arrow key keeps moving the thumb. The arrow keys combined with `Shift`, `Ctrl`, `Alt` or `Meta` do not move a thumb, and the browser default runs. The legacy `Left` and `Right` key values are not handled. A disabled slider handles no keys.
 
 ## API
 

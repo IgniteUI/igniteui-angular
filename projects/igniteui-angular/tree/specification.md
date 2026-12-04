@@ -165,17 +165,17 @@ const nodes = this.tree.findNodes(key, (key, node) => node.data.id === key);
 
 ### Keyboard navigation
 
-Once a node is focused, it (or its link) is the only tab stop of the tree; before that, every enabled node without a link is a tab stop. The keys act on the focused node. Disabled nodes and the descendants of collapsed nodes are skipped. The first and last nodes are the first and last visible nodes, without expanding or collapsing any node. All keys below except `Tab` and `Enter` prevent the browser default.
+Once a node is focused, it (or its link) is the only tab stop of the tree; before that, every enabled node without a link is a tab stop. The keys act on the focused node. Disabled nodes and the descendants of collapsed nodes are skipped. The first and last nodes are the first and last visible nodes, without expanding or collapsing any node. All keys below except `Tab` and `Enter` prevent the browser default. A held key repeats its action one tick after each repeated keydown. The tree handles only the modifier combinations listed below; other keys pressed with `Alt`, `Ctrl`, `Meta` or `Shift` (for example `Shift` + `ArrowDown` or `Ctrl` + `Space`) are not handled and keep their default action.
 
 | Keys | Description |
 |---|---|
 | `Tab` / `Shift` + `Tab` | Moves the focus into the tree, on the focused node, and out of it. |
-| `Arrow Down` / `Arrow Up` | Focuses and activates the next / previous visible node. Does nothing on the last / first node. |
-| `Ctrl` + `Arrow Down` / `Ctrl` + `Arrow Up` | Focuses the next / previous visible node without activating it. |
+| `ArrowDown` / `ArrowUp` | Focuses and activates the next / previous visible node. Does nothing on the last / first node. |
+| `Ctrl` + `ArrowDown` / `Ctrl` + `ArrowUp` | Focuses the next / previous visible node without activating it. |
 | `Home` / `End` | Focuses and activates the first / last visible node. |
-| `Arrow Right` | On a collapsed node with children, expands and activates it. On an expanded node, focuses and activates its first enabled child. |
-| `Arrow Left` | On an expanded node with children, collapses and activates it. Otherwise focuses and activates its parent, unless the parent is disabled. |
-| `*` | Expands the focused node and its enabled siblings. |
+| `ArrowRight` | On a collapsed node with children, expands and activates it. On an expanded node, focuses and activates its first enabled child. |
+| `ArrowLeft` | On an expanded node with children, collapses and activates it. Otherwise focuses and activates its parent, unless the parent is disabled. |
+| `*`, `Shift` + `*` | Expands the focused node and its enabled siblings. `*` takes `Shift` on most keyboards, but not on the numeric keypad. |
 | `Space` | When the selection is enabled, toggles the selection of the focused node and activates it. |
 | `Shift` + `Space` | When the selection is enabled, adds the nodes between the last selected node and the focused node to the selection, and activates the focused node. |
 | `Enter` | Activates the focused node. The default action, for example following a link, is not prevented. |

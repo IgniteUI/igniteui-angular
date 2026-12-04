@@ -95,7 +95,7 @@ The query builder is also used by the grids for advanced filtering (`IgxAdvanced
 Design hand-off: [Figma](https://www.figma.com/design/WoAgtVUe0C2dHN3W7xiG4k/branch/yITSB0vy2lgpaS6bHkyQQt/Query-Builder?node-id=2075-453&t=TJp32rvpOzjODkb6-0).
 
 - The top section has a "From" entity select and a "Select" return fields combo. The combo has a "Select All" item. When an entity is changed after one was selected, a confirmation dialog is shown, unless `showEntityChangeDialog` is `false`. The dialog has a "Do not show this dialog again" checkbox that sets `showEntityChangeDialog` to `false`. Confirming the change clears all conditions.
-- The "Where" section shows the root group. Each group has a vertical line colored by its logic and an AND/OR button. The button opens a menu with "Switch to …" and "Ungroup" (disabled for the root group).
+- The "Where" section shows the root group. Each group has a vertical line colored by its logic and an AND/OR button. The button opens a menu with "Switch to ..." and "Ungroup" (disabled for the root group).
 - Each condition is a chip with a drag indicator, the field, the operator and the value. A sub-query condition shows the entity and the return fields of the sub-query, and a tooltip lists the return fields.
 - Hovering or focusing a condition shows an add button with "Add condition" and "Add group" items, which insert after the condition. A new group uses the opposite logic of its parent.
 - Below the root group, "Condition" and "Group" buttons add to the root group. The "Group" button is shown once the root group exists. Both buttons are hidden while a condition is edited.
@@ -160,7 +160,7 @@ if (this.queryBuilder.canCommit()) {
 
 ### Localization
 
-- Texts come from `IQueryBuilderResourceStrings` (`igx_query_builder_*`), for example the operator names (`igx_query_builder_filter_contains`, …), `igx_query_builder_and_label` / `igx_query_builder_or_label`, `igx_query_builder_add_condition_root`, `igx_query_builder_add_group_root`, `igx_query_builder_add_condition`, `igx_query_builder_add_group`, `igx_query_builder_switch_group`, `igx_query_builder_ungroup`, `igx_query_builder_from_label`, `igx_query_builder_select_label`, the placeholders, the entity change dialog texts and `igx_query_builder_drop_ghost_text`.
+- Texts come from `IQueryBuilderResourceStrings` (`igx_query_builder_*`), for example the operator names (`igx_query_builder_filter_contains`, ...), `igx_query_builder_and_label` / `igx_query_builder_or_label`, `igx_query_builder_add_condition_root`, `igx_query_builder_add_group_root`, `igx_query_builder_add_condition`, `igx_query_builder_add_group`, `igx_query_builder_switch_group`, `igx_query_builder_ungroup`, `igx_query_builder_from_label`, `igx_query_builder_select_label`, the placeholders, the entity change dialog texts and `igx_query_builder_drop_ghost_text`.
 - Set `resourceStrings` to override some or all of them; the rest follow the global i18n resources.
 - `locale` sets the locale of the date, time and number formatting and of the pickers. When not set, the application locale is used.
 
@@ -168,7 +168,7 @@ if (this.queryBuilder.canCommit()) {
 
 | Keys | Description |
 |---|---|
-| `Tab` / `Shift + Tab` | Moves through the entity select, the return fields combo, the group buttons, the chips with their drag indicators and add buttons, the editor inputs and the "Condition" and "Group" buttons. |
+| `Tab` / `Shift` + `Tab` | Moves through the entity select, the return fields combo, the group buttons, the chips with their drag indicators and add buttons, the editor inputs and the "Condition" and "Group" buttons. |
 | `Enter` / `Space` on a chip | Opens the condition in edit mode. |
 | `Enter` / `Space` on a button | Activates the add, group (AND/OR) and remove buttons, and opens the date or time picker of the value editor. |
 | `ArrowDown` / `ArrowUp` in a menu | Moves through the items of the add and group menus and the selects. |
@@ -176,7 +176,9 @@ if (this.queryBuilder.canCommit()) {
 | `ArrowUp` / `ArrowDown` on a drag indicator | Starts or continues a keyboard drag and moves the drop ghost up or down. |
 | `Enter` / `Space` during a keyboard drag | Drops the condition at the drop ghost. Does nothing before the drop ghost is shown. |
 | `Escape` during a drag | Cancels the drag and returns focus to the drag indicator (keyboard drag). |
-| `Tab` / `Shift + Tab` during a keyboard drag | Ignored while the drop ghost is shown. |
+| `Tab` / `Shift` + `Tab` during a keyboard drag | Ignored while the drop ghost is shown, so the focus stays on the drop location. |
+
+During a keyboard drag, `ArrowUp`, `ArrowDown`, `Enter`, `Space` and `Escape` combined with `Shift`, `Ctrl`, `Alt` or `Meta`, and `Tab` combined with `Ctrl`, `Alt` or `Meta`, are not handled: they do not move, drop or cancel the condition, and the browser default runs. A held `ArrowUp` or `ArrowDown` moves the drop ghost once and keeps the page from scrolling. A key press during an IME composition is ignored.
 
 `Enter` in the query builder inputs does not submit a surrounding `form`.
 

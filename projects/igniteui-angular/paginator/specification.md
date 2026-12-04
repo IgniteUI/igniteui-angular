@@ -42,8 +42,8 @@ The paginator does not slice data itself. It keeps the paging state (`page`, `pe
 
 By default it renders two built-in parts:
 
-- `igx-page-size` (`IgxPageSizeSelectorComponent`) – a label and a select to choose the records per page.
-- `igx-page-nav` (`IgxPageNavigationComponent`) – first, previous, next and last page buttons and the "page of total" text.
+- `igx-page-size` (`IgxPageSizeSelectorComponent`) - a label and a select to choose the records per page.
+- `igx-page-nav` (`IgxPageNavigationComponent`) - first, previous, next and last page buttons and the "page of total" text.
 
 The default content can be replaced with `igx-paginator-content` (`IgxPaginatorContentDirective`).
 

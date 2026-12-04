@@ -131,23 +131,23 @@ The accordion has no resource strings. The text in the panels is provided by the
 
 ### Keyboard navigation
 
-The keys work when a panel header has focus. The arrow, `Home` and `End` keys act only on the direct child panels of the accordion that are not disabled.
+The keys work when a panel header has focus; keys pressed elsewhere in a panel, for example in its body, are not handled by the accordion. The arrow, `Home` and `End` keys act only on the direct child panels of the accordion that are not disabled, including panels added at runtime.
 
 | Keys | Description |
 |---|---|
 | `Tab` | Moves the focus to the next focusable element; the panel headers are in the tab sequence. |
 | `Shift` + `Tab` | Moves the focus to the previous focusable element. |
 | `Enter` / `Space` | Toggles the focused panel (handled by the expansion panel header). |
-| `Arrow Down` | Moves the focus to the next panel. Does nothing on the last panel. |
-| `Arrow Up` | Moves the focus to the previous panel. Does nothing on the first panel. |
-| `Alt` + `Arrow Down` | Expands the focused panel (handled by the expansion panel header). |
-| `Alt` + `Arrow Up` | Collapses the focused panel (handled by the expansion panel header). |
-| `Shift` + `Alt` + `Arrow Down` | Expands all panels. When `singleBranchExpand` is `true`, expands only the last panel and collapses the others. |
-| `Shift` + `Alt` + `Arrow Up` | Collapses all panels. |
+| `ArrowDown` | Moves the focus to the next panel. Does nothing on the last panel. |
+| `ArrowUp` | Moves the focus to the previous panel. Does nothing on the first panel. |
+| `Alt` + `ArrowDown` | Expands the focused panel (handled by the expansion panel header). |
+| `Alt` + `ArrowUp` | Collapses the focused panel (handled by the expansion panel header). |
+| `Alt` + `Shift` + `ArrowDown` | Expands all enabled panels. When `singleBranchExpand` is `true`, expands only the last enabled panel and collapses the others. |
+| `Alt` + `Shift` + `ArrowUp` | Collapses all enabled panels. |
 | `Home` | Moves the focus to the first panel. |
 | `End` | Moves the focus to the last panel. |
 
-The legacy `Up` and `Down` key values are handled like `Arrow Up` and `Arrow Down`.
+The accordion prevents the default action of the keys it handles and matches the modifiers exactly: the arrow keys, `Home` and `End` combined with `Ctrl`, `Shift` or `Meta`, and `Home` and `End` combined with `Alt`, are not handled, and the browser default runs. A held `ArrowDown` or `ArrowUp` keeps moving the focus. The legacy `Up` and `Down` key values are not handled.
 
 ## API
 

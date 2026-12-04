@@ -164,13 +164,14 @@ Indicators (one indicator is in the tab order: the one of the current slide):
 
 | Keys | Description |
 |---|---|
-| `Tab` | Moves focus to the indicator of the current slide and shows the focus style of the indicators. |
+| `Tab` | Moves focus to the indicator of the current slide and shows the focus style of the indicators. Pressed on an indicator, first moves the focus to the indicator of the current slide (autoplay can change the slide while another indicator has focus), then the browser moves the focus out of the indicators. |
+| `Shift` + `Tab` | Pressed on an indicator, first moves the focus to the indicator of the current slide, then the browser moves the focus out of the indicators. |
 | `ArrowRight` | Goes to the next slide (previous in RTL) and focuses its indicator. |
 | `ArrowLeft` | Goes to the previous slide (next in RTL) and focuses its indicator. |
 | `Home` | Goes to the first slide (last in RTL) and focuses its indicator. |
 | `End` | Goes to the last slide (first in RTL) and focuses its indicator. |
 
-The arrow keys respect `loop`. The keys work the same in vertical mode.
+The arrow keys respect `loop`, and a held arrow key keeps changing the slide. `Home` and `End` prevent the default action; the arrow keys and `Tab` do not. The indicators match the modifiers exactly: the arrow keys, `Home` and `End` combined with `Shift`, `Ctrl`, `Alt` or `Meta` do not change the slide, and the browser default runs. Keys pressed on a slide are not handled. The keys work the same in vertical mode and after the indicators are hidden and shown again.
 
 ## API
 

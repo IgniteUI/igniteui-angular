@@ -142,10 +142,12 @@ The keys work on a focused step header. Only steps that are not disabled can be 
 | Keys | Description |
 |---|---|
 | `Tab` / `Shift` + `Tab` | Moves the focus in and out of the stepper. The active step header has `tabindex="0"`, the others `-1`. From the step header, `Tab` moves the focus to the content of the active step (see [Assumptions and limitations](#assumptions-and-limitations)). |
-| `Arrow Right` / `Arrow Left` | Focuses the next / previous step. In a horizontal stepper they follow the reading direction, so they are swapped in RTL. |
-| `Arrow Down` / `Arrow Up` | Vertical stepper: focuses the next / previous step. Ignored in a horizontal stepper. |
+| `ArrowRight` / `ArrowLeft` | Focuses the next / previous step. In a horizontal stepper they follow the reading direction, so they are swapped in RTL. |
+| `ArrowDown` / `ArrowUp` | Vertical stepper: focuses the next / previous step. Ignored in a horizontal stepper, where the browser default runs. |
 | `Home` / `End` | Focuses the first / last step that is not disabled. |
 | `Enter` / `Space` | Activates the focused step. |
+
+The step prevents the default action of the keys it handles, and a held arrow key keeps moving the focus. The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta` are ignored: they do not move the focus or activate a step, and the browser default runs.
 
 ## API
 
@@ -260,7 +262,7 @@ The stepper and its steps are styled with the `stepper-theme()` Sass function, w
 
 ### RTL support
 
-In a horizontal stepper in an RTL context, `Arrow Right` focuses the previous step and `Arrow Left` the next one. The layout follows the document direction.
+In a horizontal stepper in an RTL context, `ArrowRight` focuses the previous step and `ArrowLeft` the next one. The layout follows the document direction.
 
 ## Assumptions and limitations
 

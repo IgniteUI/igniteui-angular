@@ -51,7 +51,7 @@ This specification covers the `igxFilter` directive and pipe in `filter/filter.d
 1. The pipe returns the items that match the options.
 2. The directive filters `IgxFilterOptions.items` when the `inputValue` of the bound options changes.
 3. By default, an item matches when its value contains the input value, case-insensitively.
-4. By default, matched items are shown and not matched items are hidden, when they have a `hidden` property.
+4. By default, matched items are shown and not matched items are hidden, when they have a `hidden` property, own or inherited (for example an accessor of a component).
 5. `get_value`, `formatter`, `matchFn`, `metConditionFn` and `overdueConditionFn` can be overridden.
 6. Filtering by several keys matches an item when any of the keys matches.
 7. The `filtering` event can cancel the filtering; the `filtered` event returns the matched items.
@@ -185,8 +185,8 @@ A class that collects the configuration of the directive and the pipe. Its metho
 | `get_value` | `(item: any, key: string \| undefined) => string` | Built-in | Returns `item[key]` as a string when `key` is set and the value is not `null` or `undefined` (`0` and `false` are returned). Otherwise returns the trimmed text content of `item.element` (an `ElementRef` or an element), or an empty string. |
 | `formatter` | `(valueToTest: string) => string` | Built-in | Formats the item value before matching. Returns it in lower case. |
 | `matchFn` | `(valueToTest: string, inputValue: string) => boolean` | Built-in | Returns `true` when the value matches. Checks that `valueToTest` contains the lower-case `inputValue`. |
-| `metConditionFn` | `(item: any) => void` | Built-in | Called for each matched item. Sets `item.hidden` to `false` when the item has a `hidden` property. |
-| `overdueConditionFn` | `(item: any) => void` | Built-in | Called for each item that is not matched. Sets `item.hidden` to `true` when the item has a `hidden` property. |
+| `metConditionFn` | `(item: any) => void` | Built-in | Called for each matched item. Sets `item.hidden` to `false` when the item has a `hidden` property (`'hidden' in item`, so an inherited accessor counts). |
+| `overdueConditionFn` | `(item: any) => void` | Built-in | Called for each item that is not matched. Sets `item.hidden` to `true` when the item has a `hidden` property (`'hidden' in item`, so an inherited accessor counts). |
 
 ### Templates and directives
 
@@ -216,7 +216,7 @@ None. The filter has no direction-dependent behavior.
 |---|---|
 | The directive detects only a change of the options object. | Mutating `inputValue` on the same options object does not filter. Provide a new object, for example with a getter. |
 | The directive does not filter on the first binding. | It filters only when a previous options object exists. |
-| The default show and hide behavior needs a `hidden` property. | Items without a `hidden` property are not changed by `metConditionFn` and `overdueConditionFn`. |
+| The default show and hide behavior needs a `hidden` property. | Items without a `hidden` property, own or inherited, are not changed by `metConditionFn` and `overdueConditionFn`. A `hidden` property is not added. |
 | The pipe is impure. | It runs on every change detection, which can be costly for large data sources. |
 | Not for grids. | Grids have their own filtering. |
 

@@ -122,9 +122,13 @@ The body of the month picker (the element with `role="grid"`) is one tab stop; t
 | `ArrowUp` / `ArrowDown` | Moves the active month or year three items (one row) back or forward. |
 | `Home` / `End` | Moves to the first or last month (year) of the page. |
 | `Enter` / `Space` | Months view: selects the active month. Years view: selects the active year and opens the months view. |
-| `PageUp` / `PageDown` | Shows the previous or next year (months view) or 15 years (years view). `Shift` has the same effect, but in the months view it does not emit `viewDateChanged`. |
+| `PageUp` / `PageDown` | Shows the previous or next year (months view) or 15 years (years view). `Shift` has the same effect, but in the months view it does not emit `viewDateChanged`. Pressed elsewhere in the month picker, for example on the year button, `PageUp` / `PageDown` without modifiers have the same effect and emit `viewDateChanged`. |
 | `Enter` / `Space` on the previous or next button | Shows the previous or next year (page of years). |
 | `Enter` / `Space` on the year button | Opens the years view. |
+
+- The month picker matches the modifiers exactly. The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta`, and `PageUp` and `PageDown` combined with `Ctrl`, `Alt` or `Meta`, do not navigate or select, and the browser default runs. `Shift` + `PageUp` / `PageDown` page only in the body.
+- The arrow keys, `Home`, `End`, `PageUp` and `PageDown` prevent their default action; `Enter` and `Space` do not. The keys handled in the body also stop their propagation, so a `keydown` listener on the month picker host does not receive them.
+- A held arrow key keeps moving the active month or year.
 
 ## API
 

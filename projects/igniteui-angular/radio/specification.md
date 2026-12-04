@@ -152,12 +152,12 @@ Radio buttons in an `igx-radio-group`:
 
 | Keys | Description |
 |---|---|
-| `Tab` / `Shift + Tab` | Moves focus to / from the group. Once a button is checked, the group gives it `tabindex="0"` and the other buttons `tabindex="-1"`; before that, the native tab order of radio inputs that share a name applies. Shows the focus style on the focused button. |
+| `Tab` / `Shift` + `Tab` | Moves focus to / from the group. Once a button is checked, the group gives it `tabindex="0"` and the other buttons `tabindex="-1"`; before that, the native tab order of radio inputs that share a name applies. Shows the focus style on the focused button. |
 | `ArrowDown` / `ArrowRight` | Selects and focuses the next enabled button (`ArrowRight` selects the previous one in RTL), wrapping from the last to the first. Selects the first enabled button when none is checked. |
 | `ArrowUp` / `ArrowLeft` | Selects and focuses the previous enabled button (`ArrowLeft` selects the next one in RTL), wrapping from the first to the last. Selects the last enabled button when none is checked. |
 | `Space` | Selects the focused button (native radio behavior). |
 
-The arrow keys emit `change` and prevent the default browser action. The `Tab` keydown does not propagate out of the group while it has unchecked enabled buttons. Stand-alone radio buttons use the native radio input keyboard behavior.
+The arrow keys emit `change` and prevent the default browser action, and keep moving the selection while held. The group ignores an arrow key pressed with `Alt`, `Ctrl`, `Meta` or `Shift`; the browser's native radio navigation may still apply. The `Tab` and `Shift` + `Tab` keydown does not propagate out of the group while it has unchecked enabled buttons. Stand-alone radio buttons use the native radio input keyboard behavior.
 
 ## API
 
@@ -185,7 +185,7 @@ The arrow keys emit `change` and prevent the default browser action. The `Tab` k
 
 | Name | Type | Description |
 |---|---|---|
-| `change` | `EventEmitter<IChangeCheckboxEventArgs>` | Emitted when the radio button is selected by the user or by `select()`. |
+| `change` | `EventEmitter<IChangeCheckboxEventArgs>` | Emitted when the radio button is selected by the user or by `select()`. The native `change` event of the input does not bubble out of the radio button. |
 
 ### Methods
 

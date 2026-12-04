@@ -167,15 +167,15 @@ None. The tabs have no resource strings.
 
 ### Keyboard navigation
 
-The keys work on a focused tab header. The arrow keys, `Home` and `End` skip disabled tabs, and the arrow keys wrap around at the ends. With `activation="auto"` (the default), the newly focused tab is also selected. The focused header is scrolled into view.
+The keys work on a focused tab header. The arrow keys, `Home` and `End` skip disabled tabs, and the arrow keys wrap around at the ends. With `activation="auto"` (the default), the newly focused tab is also selected. The focused header is scrolled into view. A held arrow key keeps moving the focus. The header ignores these keys when they are pressed with `Alt`, `Ctrl`, `Meta` or `Shift`, or in an `input`, `textarea` or `select` inside the header.
 
 | Keys | Description |
 |---|---|
 | `Tab` | Moves the focus into the headers, on the selected tab header, and from there to the selected tab content. |
-| `Arrow Right` / `Arrow Left` | Row of headers: focuses the next / previous tab. Swapped in RTL. |
-| `Arrow Down` / `Arrow Up` | Column of headers: focuses the next / previous tab. Not swapped in RTL. |
+| `ArrowRight` / `ArrowLeft` | Row of headers: focuses the next / previous tab. Swapped in RTL. |
+| `ArrowDown` / `ArrowUp` | Column of headers: focuses the next / previous tab and prevents the page scroll. Not swapped in RTL. |
 | `Home` / `End` | Focuses the first / last enabled tab. |
-| `Enter` / `Space` | With `activation="manual"`, selects the focused tab. |
+| `Enter` / `Space` | With `activation="manual"`, selects the focused tab. Prevents the default action in both modes. |
 
 ## API
 
