@@ -17,7 +17,7 @@
 @mixin _component-typography($type-scale, $exclude) {
     font-family: var(--ig-font-family);
 
-    $variant: map.get(map.get($type-scale, '_meta'), 'variant');
+    $variant: map.get($type-scale, '_meta', 'theme') or map.get($type-scale, '_meta', 'variant');
 
     @if not(list.index($exclude, 'charts')) {
         @include charts-typography($type-scale);
