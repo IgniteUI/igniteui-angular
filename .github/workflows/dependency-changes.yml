@@ -2,6 +2,10 @@
 # maintainer approves it with the `dependencies` label. Dependabot adds that
 # label to its own pull requests. AGENTS.md requires approval for these changes;
 # this check enforces it for agents and people alike.
+#
+# `pull_request_target` runs this file from the base branch, so a pull request
+# cannot edit the check to skip it. Keep the job API-only: never check out or
+# run code from the pull request here.
 
 name: Dependency changes
 permissions:
@@ -9,8 +13,10 @@ permissions:
   pull-requests: read
 
 on:
-  pull_request:
-    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+  pull_request_target:
+    # `edited` covers a change of base branch. Every edit re-runs the check
+    # instead of being skipped, because a skipped run counts as passing.
+    types: [ opened, synchronize, reopened, edited, labeled, unlabeled ]
     branches: [ master, '[0-9]+.[0-9]+.x' ]
 
 jobs:
@@ -20,20 +26,25 @@ jobs:
 
     steps:
       - name: Require the dependencies label for manifest and lock file changes
+        shell: bash
         env:
             GH_TOKEN: ${{ github.token }}
             REPO: ${{ github.repository }}
             PR_NUMBER: ${{ github.event.pull_request.number }}
             APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'dependencies') }}
         run: |
-            changed=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename' \
-                | grep -E '(^|/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$' || true)
+            # A failed API call stops the job here (bash -e), so it cannot pass as "no changes".
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename')
+            # grep exits 1 when nothing matches; that is the only status ignored.
+            changed=$(printf '%s\n' "$files" \
+                | grep -E '(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$' || true)
             if [ -z "$changed" ]; then
                 echo "No dependency manifest or lock file changes."
                 exit 0
             fi
             echo "Changed dependency files:"
-            echo "$changed"
+            # Indent the file names so none can start a line with a workflow command.
+            printf '%s\n' "$changed" | sed 's/^/  - /'
             if [ "$APPROVED" = "true" ]; then
                 echo "Approved with the 'dependencies' label."
                 exit 0
