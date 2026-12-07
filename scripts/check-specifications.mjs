@@ -10,21 +10,21 @@ import report from "./report.mjs";
  * Checks the component and feature specifications of the library
  * (`specification.md` and `<feature>.specification.md`).
  *
- * Errors (exit code 1):
+ * Errors (exit code 1), for problems the check can be sure about:
  * - A specification is missing a required section, has a test scenario or
  *   ownership section, has no revision history row, or has a table of
  *   contents whose links do not resolve or that misses a `##` or `###`
  *   heading.
- *
- * Warnings (exit code 0), so that changes without behavior or API impact
- * pass without extra steps:
  * - An entry point or directive folder has no specification file.
- * - With `--base <ref>` (pull requests): a changed source file (component,
- *   directive, service, pipe, template, public barrel or i18n resource)
- *   has no change to its specification, the specification files of the
- *   nearest folder, up to the library root, that has any.
- * - With `--base <ref>`: a changed specification has no new revision
- *   history row.
+ * - With `--base <ref>` (pull requests): a changed specification has no new
+ *   revision history row.
+ *
+ * Warnings (exit code 0), because only the author and the reviewers can tell
+ * whether a change affects public API or behavior:
+ * - With `--base <ref>`: a changed source file (component, directive,
+ *   service, pipe, template, public barrel or i18n resource) has no change to
+ *   its specification, the specification files of the nearest folder, up to
+ *   the library root, that has any.
  *
  * Usage: `node scripts/check-specifications.mjs [--base origin/master]`
  */
@@ -286,6 +286,18 @@ export function findMissingSpecifications(required, specifications) {
     return required.filter(folder => !present.has(folder));
 }
 
+/**
+ * Tells whether a changed specification is missing a new revision history row.
+ *
+ * @param {string} before The specification at the base of the comparison.
+ * @param {string} after The changed specification.
+ * @returns {boolean} True when the revision history has no more rows than before.
+ * @example missesRevisionRow(oldMarkdown, newMarkdown); // false
+ */
+export function missesRevisionRow(before, after) {
+    return countRevisionRows(after) <= countRevisionRows(before);
+}
+
 /** The entry point and directive folders that need a `specification.md`. */
 function requiredFolders() {
     /** @param {string} folder */
@@ -340,7 +352,7 @@ async function main(argv) {
     }
 
     for (const folder of findMissingSpecifications(requiredFolders(), specifications)) {
-        warnings.push({ file: folder, message: "This entry point or directive folder has no specification file." });
+        errors.push({ file: folder, message: "This entry point or directive folder has no specification file. Add a specification.md." });
     }
 
     if (base) {
@@ -356,11 +368,11 @@ async function main(argv) {
 
         for (const { status, path: file } of changed) {
             if (status === "M" && isSpecification(file) && file.startsWith(`${LIBRARY}/`)) {
-                const before = countRevisionRows(git("show", `${mergeBase}:${file}`));
-                const after = countRevisionRows(await readFile(path.join(ROOT, file), "utf8"));
+                const before = git("show", `${mergeBase}:${file}`);
+                const after = await readFile(path.join(ROOT, file), "utf8");
 
-                if (after <= before) {
-                    warnings.push({ file, message: "The specification changed. Add a row to its revision history table." });
+                if (missesRevisionRow(before, after)) {
+                    errors.push({ file, message: "The specification changed. Add a row to its revision history table." });
                 }
             }
         }

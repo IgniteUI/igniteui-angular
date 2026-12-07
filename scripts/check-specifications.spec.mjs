@@ -7,6 +7,7 @@ import {
     findMissingSpecifications,
     findOwners,
     isBehaviorFile,
+    missesRevisionRow,
     parseNameStatus,
     slugify,
     validateSpecification
@@ -122,6 +123,18 @@ describe("countRevisionRows", () => {
 
     test("returns 0 without a revision history section", () => {
         assert.equal(countRevisionRows("# Title\n"), 0);
+    });
+});
+
+describe("missesRevisionRow", () => {
+    const updated = VALID.replace("| 1 | 2026-12-02 | Moved from the wiki |", "| 1 | 2026-12-02 | Moved from the wiki |\n| 2 | 2026-12-08 | Updated |");
+
+    test("reports a changed specification without a new revision row", () => {
+        assert.equal(missesRevisionRow(VALID, VALID.replace("## API\n", "## API\n\nA new input.\n")), true);
+    });
+
+    test("passes when a revision row was added", () => {
+        assert.equal(missesRevisionRow(VALID, updated), false);
     });
 });
 

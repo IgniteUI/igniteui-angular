@@ -1,9 +1,10 @@
 # Checks the component and feature specifications (specification.md and
 # <feature>.specification.md). See the "Specifications" section of
-# .github/CONTRIBUTING.md. A malformed specification fails the check. A source
-# change without a specification change, a specification change without a
-# revision history row, and a missing specification.md are reported as
-# warnings on the pull request and in the job summary.
+# .github/CONTRIBUTING.md. A malformed specification, a specification change
+# without a revision history row, and an entry point or directive folder
+# without a specification fail the check. A source change without a
+# specification change is reported as a warning on the pull request and in the
+# job summary.
 
 name: Specifications
 permissions:

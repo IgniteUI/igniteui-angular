@@ -408,7 +408,7 @@ projects/igniteui-angular/<component>/index.ts    public barrel
 projects/igniteui-angular/<component>/README.md   component documentation
 projects/igniteui-angular/**/specification.md     behavioral contract (also <feature>.specification.md)
 .github/SPECIFICATION_TEMPLATE.md                 template for new specifications
-scripts/check-specifications.mjs                  specification check (warnings in CI)
+scripts/check-specifications.mjs                  specification check (errors and warnings in CI)
 projects/igniteui-angular/test-utils/             shared test helpers
 projects/igniteui-angular/migrations/             migration schematics
 projects/igniteui-angular/core/src/core/styles/   theming and shared style infrastructure

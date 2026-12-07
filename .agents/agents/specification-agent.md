@@ -88,7 +88,7 @@ Run the specification check from the repository root:
 node scripts/check-specifications.mjs --base origin/master
 ```
 
-Use the branch the change targets as the base. The check fails when a specification is missing a required section, has a test scenario or ownership section, has no revision history row, or has a broken table of contents. It warns when a specification changed without a new revision history row, and when changed source files have no specification change. Resolve every error. Resolve every warning that comes from a public API or behavior change; list the remaining warnings in your output with the reason they need no specification change.
+Use the branch the change targets as the base. The check fails when a specification is missing a required section, has a test scenario or ownership section, has no revision history row, or has a broken table of contents; when a specification changed without a new revision history row; and when an entry point or directive folder has no specification file. It warns when changed source files have no specification change. Resolve every error. Resolve every warning that comes from a public API or behavior change; list the remaining warnings in your output with the reason they need no specification change.
 
 ---
 

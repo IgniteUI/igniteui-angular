@@ -170,14 +170,12 @@ Each component, directive, service and grid feature has a specification next to 
 
 The `Specifications` workflow runs `scripts/check-specifications.mjs` on every pull request.
 
-It fails when a specification is missing a required section, has a test scenario or ownership section, has no revision history row, or has a broken table of contents.
-
-It adds a warning to the pull request (in the changed files and the job summary) when:
-- a component, directive, service, pipe, template, public barrel (`index.ts`, `public_api.ts`) or i18n resource changed, but its specification did not;
+It fails, like the lint check, when:
+- a specification is missing a required section, has a test scenario or ownership section, has no revision history row, or has a broken table of contents;
 - a specification changed without a new revision history row;
 - an entry point or directive folder has no specification file (`specification.md` or `<feature>.specification.md`).
 
-A warning does not block the merge. The author and the reviewers decide whether the change affects public API or behavior: if it does, update the specification; if it does not (a refactor, an internal fix), ignore the warning.
+It adds a warning to the pull request (in the changed files and the job summary) when a component, directive, service, pipe, template, public barrel (`index.ts`, `public_api.ts`) or i18n resource changed, but its specification did not. The check can't tell whether such a change affects public API or behavior, so the warning does not block the merge. The author and the reviewers decide: if the change affects public API or behavior, update the specification; if it does not (a refactor, an internal fix), tick the N/A option of the specification item in the pull request template.
 
 Run it locally before you push, with the branch you target as the base:
 
