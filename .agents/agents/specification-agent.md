@@ -74,7 +74,7 @@ Some components wrap a web component: `chat` (`igc-chat`), `grids/lite` (`ignite
    - **Overview** and **User stories**: when the change adds or removes a capability.
    - **Assumptions and limitations**: new or lifted constraints.
 4. Update or remove examples that still use renamed or deprecated API.
-5. Add a row to the `## Revision history` table: the next version number, today's date and a short note. Do not add an author column.
+5. Add a row to the `## Revision history` table: the next revision number (the last row's number plus one; not the package version), today's date and a short note. Do not add an author column.
 6. Update the table of contents: every `##` and `###` heading needs an entry, and every entry must link to a heading.
 7. Keep the existing structure, tone and formatting.
 
