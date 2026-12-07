@@ -46,10 +46,19 @@ All notable changes for each version of this project will be documented in this 
 - `IgxTreeComponent`
     - The navigation keys combined with a modifier no longer move the focus, expand, collapse, select or activate nodes. The browser default runs. Previously the tree ignored most modifiers and handled these keys as the plain keys. `Ctrl` + `ArrowUp` / `ArrowDown` (move the focus without activating the node), `Shift` + `Space` (select a range) and `*` with or without `Shift` keep working.
 
+### Bug Fixes
+
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
+    - Setting `pinned` pins and unpins a column that has no `width` and a `minWidth` below 136px. Previously, when the grid had no space left for the column, it stayed in place and its `width` returned `-Infinitypx` (#18039).
+    - Setting `pinned` on a hidden column that has no `width` pins the column when it is shown. Previously, when every visible column had a `width` or was held at its `minWidth` or `maxWidth`, the grid `columnWidth` and the hidden column `width` returned `Infinitypx`, so the column was shown in the unpinned area while `pinned` was `true` (#18039).
+    - A column that has no `width` and is held at its `maxWidth` shrinks again when the grid gets narrower. Previously it kept its `maxWidth`, the grid showed a horizontal scrollbar, and its `width` returned `Infinitypx`.
+
 ## 22.3.3
 
 ### Bug Fixes
 
+- `IgxQueryBuilderComponent`
+    - Dropping a condition dragged with the mouse on another condition no longer leaves a timer running, so the application becomes stable again (`ApplicationRef.isStable`, `fixture.whenStable()`). Destroying the query builder while a condition is dragged no longer throws `Cannot read properties of null (reading 'getBoundingClientRect')` (#17804).
 - `IgxMaskDirective`
     - A character that equals a literal of the mask is kept in the value. Previously, with the mask `+1 (000) 000-0000`, typing `5551234567` gave the value `555234567`, and the input lost the same digits when it got the focus again (#17816).
     - A value set from code keeps a character that equals a literal of the mask. Previously the value `5551234567` was shown as `+1 (555) 234-567_`.
