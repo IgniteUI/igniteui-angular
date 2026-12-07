@@ -1024,6 +1024,7 @@ export class IgxHierarchicalGridComponent extends IgxHierarchicalGridBaseDirecti
             placeholder.onConnected = undefined;
             placeholder.onDisconnected = undefined;
         }
+        this.destroyChildGridViews();
         super.ngOnDestroy();
     }
 
@@ -1032,6 +1033,21 @@ export class IgxHierarchicalGridComponent extends IgxHierarchicalGridBaseDirecti
      */
     protected override get recordViews() {
         return this.childGridTemplates;
+    }
+
+    /**
+     * Destroys the cached child grid views. A child grid is destroyed while the root grid lives on when
+     * its record leaves the data. The views it cached for rows whose outlets are gone live only in this
+     * cache, and the root grid can no longer reach their child grids, so nothing else would destroy them.
+     */
+    private destroyChildGridViews(): void {
+        for (const { view } of this.childGridTemplates.values()) {
+            if (!view.destroyed) {
+                view.destroy();
+            }
+        }
+
+        this.childGridTemplates.clear();
     }
 
     /**
