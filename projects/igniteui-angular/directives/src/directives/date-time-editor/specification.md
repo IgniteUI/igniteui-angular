@@ -189,7 +189,7 @@ Key combinations with `Alt` are not handled by the editor, so the pickers can us
 | `spinDelta` | `DatePartDeltas` | `undefined` | The spin step for each part. Each defaults to `1`. |
 | `locale` | `string` | `LOCALE_ID` | The locale of the default formats and of the display value. |
 | `defaultFormatType` | `'date' \| 'time' \| 'dateTime'` | `'date'` | The parts of the default input format. |
-| `promptChar` | `string` | `'_'` | Inherited from `igxMask`. The character of the empty positions. |
+| `promptChar` | `string` | `'_'` | Inherited from `igxMask`, with the same rules. The character of the empty positions. A character that is special in a regular expression, such as `.`, `[` or `*`, is read as that character. |
 | `includeLiterals`, `displayValuePipe`, `focusedValuePipe` | | | Inherited from `igxMask`. `displayValuePipe` replaces the display format when set. |
 
 ### Outputs

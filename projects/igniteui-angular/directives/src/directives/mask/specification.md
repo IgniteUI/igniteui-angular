@@ -110,7 +110,7 @@ Transform the value on focus and blur:
 ```
 
 - Without a mask, the default mask `CCCCCCCCCC` is used.
-- Only the first character of `promptChar` is used.
+- Only the first character of `promptChar` is used, and `promptChar` returns that character. A mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), a character that takes two UTF-16 code units (such as most emoji) and an empty value are rejected: the previous prompt character, `_` by default, stays in effect. A rule character can't be told apart from typed input.
 - When the input has no `placeholder`, or its `placeholder` equals the mask, the directive sets the `placeholder` to the mask (without the escape characters).
 - When the model value is written, the mask is applied to it (an empty value leaves the input empty), `displayValuePipe` is applied when set, and `valueChanged` is emitted.
 - On user input, the model gets the raw value, or the formatted value when `includeLiterals` is `true`, and `valueChanged` is emitted.
@@ -171,7 +171,7 @@ The undo and redo combinations are prevented, also when there is nothing to undo
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `igxMask` (`mask`) | `string` | `'CCCCCCCCCC'` | The mask. |
-| `promptChar` | `string` | `'_'` | The character shown in the unfilled positions. Only the first character is used. |
+| `promptChar` | `string` | `'_'` | The character shown in the unfilled positions. Only the first character is used. A mask rule character, a character of two UTF-16 code units and an empty value are rejected, and the previous prompt character stays in effect. |
 | `includeLiterals` | `boolean` | `undefined` | When `true`, the bound value includes the literals. |
 | `displayValuePipe` | `PipeTransform` | `undefined` | A pipe that transforms the value on blur and when the model value is written. |
 | `focusedValuePipe` | `PipeTransform` | `undefined` | A pipe that transforms the value on focus, instead of applying the mask. |
