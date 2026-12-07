@@ -2,6 +2,73 @@
 
 All notable changes for each version of this project will be documented in this file.
 
+## 22.4.0
+
+### New Functionality
+
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - Added undo and redo of the edits in the input. The mask writes the input value on each edit, which clears the undo history of the browser, so the directive now keeps its own. `Ctrl/Cmd + Z` undoes, `Ctrl + Y` and `Ctrl/Cmd + Shift + Z` redo, and the Undo and Redo commands of the context menu, the Edit menu and software keyboards are handled as well. Previously `Ctrl + Z` and `Ctrl + Y` were canceled and did nothing.
+    - A run of typed characters is a single step, and so is a run of deletes in the same direction. Moving the caret starts a new step. Paste, drop, cut and a committed IME composition are one step each. In `IgxDateTimeEditorDirective` each spin of a date or time part and `Ctrl + ;` are separate steps.
+    - A restored step updates the bound value and emits `valueChanged`, and in `IgxDateTimeEditorDirective` also `valueChange` and `validationFailed`, the same as typing does.
+    - The history is dropped when the value is set from outside, for example through the form control or a date selected in the calendar of a picker, and when the mask, the input format or the prompt character changes. It is kept while the input loses and regains the focus. Nothing is undone while the input is readonly.
+    - The same applies to the inputs of `IgxDatePickerComponent`, `IgxTimePickerComponent`, `IgxDateRangePickerComponent` with two inputs, and the date and time cell editors of the grids.
+- `IgxButtonDirective`, `IgxIconButtonDirective`
+    - Added a `focusVisible` input. It shows the focused state of the button while the focus is on another element, for example a list that marks the button as its active entry with `aria-activedescendant`. The button still shows the focused state when it has keyboard focus.
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - The mask takes the digits of other numbering systems, such as Arabic-Indic (`٣`), Devanagari (`३`) and Thai (`๓`), and converts them to the digits 0-9. With the mask `000`, the text `٣٤٥` becomes `345`. Previously the mask rejected them and converted only full-width digits (#17815).
+    - The digits are converted in typed text, in pasted text and in a value set from code. Previously a value set from code was not converted, so a full-width digit in it left an empty position.
+    - The `0`, `9`, `#`, `A` and `a` mask rules take any Unicode number. A number that has no digit 0-9, such as `²` or `½`, stays as it is. `IgxDateTimeEditorDirective` rejects such a number, because it reads the date parts as numbers.
+    - A literal of the mask and the prompt character are not converted.
+
+### Behavioral Changes
+
+- `IgxAccordionComponent`
+    - The arrow keys, `Home` and `End` combined with `Ctrl`, `Shift` or `Meta`, and `Home` and `End` combined with `Alt`, no longer move the focus between the panel headers. The browser default runs. Previously the accordion ignored these modifiers and handled the keys as the plain keys. `Alt` + `Shift` + `ArrowUp` / `ArrowDown` still collapse or expand all panels.
+- `IgxCalendarComponent`, `IgxMonthPickerComponent`
+    - The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta`, and `PageUp` and `PageDown` combined with `Ctrl`, `Alt` or `Meta`, no longer navigate or select in the dates, months or years. The browser default runs. Previously these modifiers were ignored and the keys were handled as the plain keys. `Shift` + `PageUp` / `PageDown` still move one year.
+- `IgxCarouselComponent`
+    - The arrow keys, `Home` and `End` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer change the slide from the indicators. The browser default runs. Previously the indicators ignored the modifiers and handled these keys as the plain keys.
+- `IgxDialogComponent`
+    - `Tab` combined with `Ctrl` or `Meta` no longer moves the focus inside the focus trap. The browser default runs. Previously the focus trap ignored these modifiers and handled the keys as `Tab` or `Shift` + `Tab`. Browsers and operating systems usually use these combinations themselves, so they rarely reach the page. `Option` + `Tab`, which Safari uses to move the focus to links, is still trapped.
+- `IgxQueryBuilderComponent`
+    - While a condition is dragged with the keyboard, `ArrowUp`, `ArrowDown`, `Enter`, `Space` and `Escape` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move, drop or cancel it. The browser default runs. Previously the modifiers were ignored and the keys were handled as the plain keys. `Tab` and `Shift` + `Tab` still keep the focus on the drop location.
+- `IgxRadioComponent`
+    - The native `change` event of the radio button's input no longer bubbles, as with the checkbox and the switch. The radio button emits its own `change` event.
+- `IgxRadioGroupDirective`
+    - The arrow keys combined with `Shift`, `Ctrl`, `Alt` or `Meta` are no longer handled by the radio group. The browser's native radio button navigation runs instead, so whether they move the selection depends on the browser: `Shift` + arrow keys still do in Chrome, Firefox and Safari, while `Ctrl`, `Alt` or `Meta` + arrow keys do only in Safari. Previously the radio group ignored the modifiers and handled these keys as the plain arrow keys.
+- `IgxSliderComponent`
+    - The left and right arrow keys now prevent their default action when they move a thumb, so they no longer also scroll the page or a scrollable container. Previously the default action ran as well.
+    - The arrow keys combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move a thumb. The browser default runs. Previously the thumb ignored the modifiers and handled these keys as the plain arrow keys.
+- `IgxStepperComponent`
+    - The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move the focus between the steps or activate a step. The step ignores them, and the browser default runs. Previously the step ignored the modifiers and handled these keys as the plain keys.
+- `IgxTabsComponent`
+    - The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move the focus between the tab headers or select a tab. The tab header ignores them, and the browser default runs. Previously the tab header ignored the modifiers and handled these keys as the plain keys.
+- `IgxTreeComponent`
+    - The navigation keys combined with a modifier no longer move the focus, expand, collapse, select or activate nodes. The browser default runs. Previously the tree ignored most modifiers and handled these keys as the plain keys. `Ctrl` + `ArrowUp` / `ArrowDown` (move the focus without activating the node), `Shift` + `Space` (select a range) and `*` with or without `Shift` keep working.
+
+### Bug Fixes
+
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
+    - Setting `pinned` pins and unpins a column that has no `width` and a `minWidth` below 136px. Previously, when the grid had no space left for the column, it stayed in place and its `width` returned `-Infinitypx` (#18039).
+    - Setting `pinned` on a hidden column that has no `width` pins the column when it is shown. Previously, when every visible column had a `width` or was held at its `minWidth` or `maxWidth`, the grid `columnWidth` and the hidden column `width` returned `Infinitypx`, so the column was shown in the unpinned area while `pinned` was `true` (#18039).
+    - A column that has no `width` and is held at its `maxWidth` shrinks again when the grid gets narrower. Previously it kept its `maxWidth`, the grid showed a horizontal scrollbar, and its `width` returned `Infinitypx`.
+
+## 22.3.3
+
+### Bug Fixes
+
+- `IgxQueryBuilderComponent`
+    - Dropping a condition dragged with the mouse on another condition no longer leaves a timer running, so the application becomes stable again (`ApplicationRef.isStable`, `fixture.whenStable()`). Destroying the query builder while a condition is dragged no longer throws `Cannot read properties of null (reading 'getBoundingClientRect')` (#17804).
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - **Behavioral Change** - `promptChar` rejects a mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), an emoji or another character that takes two UTF-16 code units, and an empty value. The previous prompt character, `_` by default, stays in effect. Previously, with the mask `00/00` and the prompt `0`, a typed `0` was taken for an empty position and was dropped from the value (#17817).
+    - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.
+- `IgxDateTimeEditorDirective`
+    - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
+    - The loading indicator is no longer shown outside a scrollable parent that clips the grid, for example below a hierarchical grid when a child grid that is partly scrolled out of view is loading. It also moves with the grid now while the parent is scrolled (#17986).
+- `IgxOverlayService`
+    - Overlays shown with `ContainerPositionStrategy`, such as `IgxSnackbarComponent` with `positioning="container"`, are now rendered inside their container instead of in the top layer, so the container clips them and they scroll with it (#17986).
+
 ## 22.3.2
 
 ### General
@@ -9,17 +76,33 @@ All notable changes for each version of this project will be documented in this 
 - `IgxButtonDirective`
     - **Deprecation** - The `igxLabel` input has been deprecated and will be removed in a future version. Use the native `aria-label` attribute instead.
 
+### New Features
+
+- `IgxListComponent`, `IgxListItemComponent`
+    - The new `navigation` input sets the keyboard navigation and the ARIA pattern of the list (#17952). Its values, `none`, `listbox` and `grid`, are exported as `IgxListNavigation`. It defaults to `none`, and with `listbox` the list becomes an accessible listbox: the list gets `role="listbox"`, items get `role="option"` with `aria-selected` from their `selected` state, and the list has a single tab stop on the option that was focused last, else the first selected one, else the first one. Arrow Up/Down and Home/End move between options, typing moves to the next option that starts with the typed letters, and Enter/Space click the focused option, so `itemClicked` fires. While `isLoading` is set, the list has `aria-busy="true"`. While the list has no options, the list itself is the tab stop and its empty or loading message is read as an option. When the focused option is removed or hidden, the focus moves to the option that takes its place, else to the next one that renders, else to the last one, else to the list. The focused option shows an inset focus ring, also when it is selected, colored by the new `item-focus-outline-color` token of the list theme. Lists whose `navigation` is `none` are unchanged.
+    - With `navigation` set to `grid`, items can hold their own controls: the list is a grid with one cell per row, Arrow Right/Left move into the controls of the focused row, Escape/F2 go back to the row, and Tab leaves the list also from a control. When a focused control is removed, or becomes disabled, inert or hidden, and its row stays, the focus moves to the row. Controls that use the arrow keys keep them. A composite widget, such as `igx-tabs`, an element with the `toolbar` role or a nested listbox, is one control, entered at its own tab stop, and keeps only the arrow keys that it handles or that follow its orientation. A group of native radio buttons is entered at its checked radio. Every row exposes `aria-selected` when the list sets `aria-multiselectable`, else only the selected rows.
+    - In a listbox or grid, an item with an `igxListLineTitle` is named by its title and described by its `igxListLineSubTitle`, then by the header above it, so screen readers announce "Kate, selected, 1 of 8, Designer Employees" instead of all the item content. Headers act as group names and are hidden from screen readers. An item's own `aria-label`, `aria-labelledby` or `aria-describedby`, set or bound in the template, wins.
+    - `isListEmpty`, the `igx-list--empty` class and the empty template now count only the items that are not headers or hidden, also in a list whose `navigation` is `none`. A list whose items are all hidden, for example by `igxFilter`, or that has only headers, shows its empty template. Before, any item counted.
+    - Recommended: give a listbox an `aria-label`, so it is announced when the focus moves into the list. Set `aria-multiselectable="true"` when more than one item can be selected, and keep focusable controls out of the items of a listbox; use `grid` for items with controls. If an item needs a selection control, such as a checkbox, make it `inert` so it does not interfere with the keyboard navigation and selection, and bind it to the item's selected state.
+
 ### Bug Fixes
 
 - `IgxButtonDirective`
     - An `aria-label` set on the button, statically or through a binding, is no longer removed. The button changes `aria-label` only through `igxLabel`, and clearing `igxLabel` removes only the value it set (#18009).
     - Buttons that use `igxLabel` no longer receive the label styles of `IgxLabelDirective`, such as its text color (#18009).
+- `IgxDragDirective`
+    - A ghost with a margin stays under the pointer while the pointer is held at the edge of the viewport. Previously it moved away from the pointer by its margin on every auto-scroll step.
+    - While a ghost with a margin is rendered, `location` reports the top-left corner of its border box, like `getBoundingClientRect()`. Previously it was off by the margin.
+- `IgxForOfDirective`
+    - In Safari, the horizontal scrollbar of a horizontally virtualized `igxFor` is now visible and usable when the list first renders. Previously it was collapsed until change detection ran again.
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
+    - Auto-sizing columns with `width="auto"` no longer throws when a column group is partly scrolled out of view and one of its child columns with a cell template has no rendered cells. Such a column is now measured when it is scrolled into view.
+- `provideIgniteIntl()`
+    - The US time zone abbreviations `UT`, `EDT`, `CST`, `CDT`, `MDT`, `PST` and `PDT`, in any letter case, are formatted with fixed offsets, as with the Angular date pipe. This applies to date formatting such as `IColumnPipeArgs.timezone` and the date pipe. A format that shows the zone shows the offset, such as `GMT-8` for `PST`. Previously `UT`, `EDT`, `CDT`, `MDT` and `PDT` produced the unformatted date text, and `CST` and `PST` were shifted by daylight saving time. `EST` and `MST` are formatted as before (#18031).
 - `IgxPivotGridComponent`
     - In the horizontal row layout, a key press that scrolls to another row dimension header, such as `Home` or `End`, now highlights that header. Previously the header that was active before the key press stayed highlighted (#17932).
-- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
-    - The loading indicator is no longer shown outside a scrollable parent that clips the grid, for example below a hierarchical grid when a child grid that is partly scrolled out of view is loading. It also moves with the grid now while the parent is scrolled (#17986).
-- `IgxOverlayService`
-    - Overlays shown with `ContainerPositionStrategy`, such as `IgxSnackbarComponent` with `positioning="container"`, are now rendered inside their container instead of in the top layer, so the container clips them and they scroll with it (#17986).
+- `IgxMaskDirective`
+    - No mask position accepts an emoji or another character that takes two UTF-16 code units. Previously such a character was written into one position, which made the masked text longer than the mask and left the caret in the middle of the character (#17818).
 
 ## 22.3.1
 
@@ -48,6 +131,8 @@ All notable changes for each version of this project will be documented in this 
     - Replacing the data and the columns of a percentage-height grid no longer runs a redundant sizing pass (#17792).
 - `IgxHierarchicalGridComponent`
     - Replacing the root columns with the same number of columns no longer leaves the old headers and column widths on screen when `summaryCalculationMode` is `childLevelsOnly`.
+- `IgxInputGroupComponent`
+    - After a runtime theme change through `THEME_TOKEN`, an input group in an OnPush view, such as a grid cell editor or a combo in an OnPush component, updates its theme classes with its template. Previously it kept the classes of the theme it was first rendered in (#17991).
 
 ## 22.3.0
 
@@ -142,6 +227,9 @@ All notable changes for each version of this project will be documented in this 
     - A slide activated through its `active` property now animates in the direction of its position, or in its own `direction` when one is set.
 - `IgxCircularProgressBarComponent`, `IgxLinearProgressBarComponent`
     - In Safari, the initial animation no longer overshoots the value and then crawls back to it. The initial fill and later value changes now use the same transition, so a value that changes while the bar is still animating goes straight to the new value in every browser. The Bootstrap circular bar now also animates its initial fill in RTL.
+- `IgxComboComponent`, `IgxSimpleComboComponent`
+    - The default "Add item" button no longer takes the background or outline of a focused list item when it is reached with the keyboard. It shows the focus state of a flat button instead.
+    - In `IgxSimpleComboComponent`, "Add item" no longer appears focused before it is reached with the keyboard, for example right after typing text that matches no item or when the list reopens.
 - `IgxCsvExporterService`
     - Exporting a grid with summaries no longer adds an extra `GRID_LEVEL_COL` column with the nesting level of each record. Only the grid's columns are exported, as with the Excel and PDF exporters.
 - `IgxDatePickerComponent`

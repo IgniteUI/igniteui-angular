@@ -7,7 +7,7 @@ import { FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Untyp
 import { FormField, disabled, form as signalForm, required } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { IgxSelectionAPIService, PlatformUtil } from 'igniteui-angular/core';
+import { IgxKeyBindingsService, IgxSelectionAPIService, PlatformUtil } from 'igniteui-angular/core';
 import { IBaseCancelableBrowserEventArgs } from 'igniteui-angular/core';
 import { IgxIconComponent } from 'igniteui-angular/icon';
 import { IgxInputDirective, IgxInputState, IgxLabelDirective } from '../../../input-group/src/public_api';
@@ -30,6 +30,7 @@ const CSS_CLASS_TOGGLEBUTTON = 'igx-combo__toggle-button';
 const CSS_CLASS_CLEARBUTTON = 'igx-combo__clear-button';
 const CSS_CLASS_ADDBUTTON = 'igx-combo__add-item';
 const CSS_CLASS_FOCUSED = 'igx-drop-down__item--focused';
+const CSS_CLASS_BUTTON_FOCUSED = 'igx-button--focused';
 const CSS_CLASS_INPUTGROUP = 'igx-input-group';
 const CSS_CLASS_COMBO_INPUTGROUP = 'igx-input-group__input';
 const CSS_CLASS_INPUTGROUP_REQUIRED = 'igx-input-group--required';
@@ -58,7 +59,7 @@ describe('IgxSimpleCombo', () => {
             { country: 'Spain', city: 'Madrid' },
             { country: 'Italy', city: 'Rome' }
         ];
-        const elementRef = { nativeElement: null };
+        const elementRef = { nativeElement: document.createElement('div') };
         const mockSelection: {
             [key: string]: Mock;
         } = {
@@ -88,7 +89,8 @@ describe('IgxSimpleCombo', () => {
         const mockDocument = {
             'body': document.createElement('div'),
             'defaultView': {
-                getComputedStyle: () => ({})
+                getComputedStyle: () => ({}),
+                addEventListener: () => { }
             },
             'documentElement': document.createElement('html')
         };
@@ -104,6 +106,7 @@ describe('IgxSimpleCombo', () => {
                     { provide: PlatformUtil, useValue: platformUtil },
                     { provide: DOCUMENT, useValue: mockDocument },
                     { provide: Injector, useValue: mockInjector },
+                    IgxKeyBindingsService,
                     IgxSimpleComboComponent,
                     IgxSelectionAPIService
                 ]
@@ -1259,6 +1262,31 @@ describe('IgxSimpleCombo', () => {
             dropdown = combo.dropdown;
         });
 
+        it('should open on ArrowDown and Alt + ArrowDown pressed in the combo input', async () => {
+            const keydown = (init: KeyboardEventInit) => {
+                const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+                combo.comboInput.nativeElement.dispatchEvent(event);
+                fixture.detectChanges();
+                return event;
+            };
+            vi.spyOn(combo, 'open');
+
+            for (const init of [{ key: 'ArrowDown', shiftKey: true }, { key: 'ArrowDown', ctrlKey: true }]) {
+                expect(keydown(init).defaultPrevented, JSON.stringify(init)).toBe(false);
+            }
+            expect(combo.open).not.toHaveBeenCalled();
+
+            expect(keydown({ key: 'ArrowDown' }).defaultPrevented).toBe(true);
+            expect(combo.open).toHaveBeenCalledTimes(1);
+
+            combo.close();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(keydown({ key: 'ArrowDown', altKey: true }).defaultPrevented).toBe(true);
+            expect(combo.open).toHaveBeenCalledTimes(2);
+        });
+
         it('should toggle dropdown list with arrow down/up keys', async () => {
             vi.spyOn(combo, 'open');
             vi.spyOn(combo, 'close');
@@ -1536,6 +1564,90 @@ describe('IgxSimpleCombo', () => {
             combo.onArrowDown(new KeyboardEvent('keydown'));
             fixture.detectChanges();
             expect(document.activeElement).toEqual(addItemButton.nativeElement);
+        });
+
+        it('should show the focus state of the default AddItem button instead of the item focus style', async () => {
+            fixture.componentInstance.allowCustomValues = true;
+            fixture.detectChanges();
+            combo.open();
+            fixture.detectChanges();
+            UIInteractions.setInputElementValue(input.nativeElement, 'MassachusettsL');
+            fixture.detectChanges();
+            expect(combo.filteredData.length).toEqual(0);
+
+            combo.handleKeyUp(UIInteractions.getKeyboardEvent('keyup', 'ArrowDown'));
+            fixture.detectChanges();
+            expect(combo.dropdown.focusedItem).toBe(combo.addItem);
+
+            const addItem: HTMLElement = fixture.debugElement.query(By.css(`.${CSS_CLASS_ADDBUTTON}`)).nativeElement;
+            expect(addItem.classList.contains(CSS_CLASS_FOCUSED)).toBe(false);
+            expect(addItem.querySelector('button').classList.contains(CSS_CLASS_BUTTON_FOCUSED)).toBe(true);
+        });
+
+        it('should not make the AddItem active when the typed text matches no item', async () => {
+            // without grouping the first match is at index 0, the same index the AddItem takes when nothing matches
+            combo.groupKey = undefined;
+            fixture.componentInstance.allowCustomValues = true;
+            fixture.detectChanges();
+            // typing in the input opens the list, and the focus stays in the input
+            input.nativeElement.focus();
+            UIInteractions.setInputElementValue(input.nativeElement, 'Massachusetts');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(combo.collapsed).toBe(false);
+            expect(combo.filteredData.length).toBeGreaterThan(0);
+
+            UIInteractions.setInputElementValue(input.nativeElement, 'MassachusettsL');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(combo.filteredData.length).toEqual(0);
+
+            const button: HTMLElement = fixture.debugElement.query(By.css(`.${CSS_CLASS_ADDBUTTON}`))
+                .nativeElement.querySelector('button');
+            expect(combo.dropdown.focusedItem).toBeNull();
+            expect(button.classList.contains(CSS_CLASS_BUTTON_FOCUSED)).toBe(false);
+
+            combo.handleKeyUp(UIInteractions.getKeyboardEvent('keyup', 'ArrowDown'));
+            fixture.detectChanges();
+            expect(combo.dropdown.focusedItem).toBe(combo.addItem);
+            expect(button.classList.contains(CSS_CLASS_BUTTON_FOCUSED)).toBe(true);
+        });
+
+        it('should not keep the AddItem active after the list closes', async () => {
+            fixture.componentInstance.allowCustomValues = true;
+            fixture.detectChanges();
+            input.nativeElement.focus();
+            UIInteractions.setInputElementValue(input.nativeElement, 'MassachusettsL');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(combo.collapsed).toBe(false);
+
+            combo.handleKeyUp(UIInteractions.getKeyboardEvent('keyup', 'ArrowDown'));
+            fixture.detectChanges();
+            expect(combo.dropdown.focusedItem).toBe(combo.addItem);
+
+            combo.close();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(combo.collapsed).toBe(true);
+
+            // typing again reopens the list with no matches
+            input.nativeElement.focus();
+            UIInteractions.setInputElementValue(input.nativeElement, 'MassachusettsLL');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(combo.collapsed).toBe(false);
+            expect(combo.filteredData.length).toEqual(0);
+
+            const button: HTMLElement = fixture.debugElement.query(By.css(`.${CSS_CLASS_ADDBUTTON}`))
+                .nativeElement.querySelector('button');
+            expect(combo.dropdown.focusedItem).toBeNull();
+            expect(button.classList.contains(CSS_CLASS_BUTTON_FOCUSED)).toBe(false);
         });
 
         it('should close when an item is clicked on', () => {
