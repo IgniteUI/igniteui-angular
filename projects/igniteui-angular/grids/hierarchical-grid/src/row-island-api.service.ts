@@ -64,6 +64,25 @@ export class IgxRowIslandAPIService {
         this.childGrids.set(parentRowID, grid);
     }
 
+    /**
+     * Removes a child grid from the registry, for example when the record it belongs to left the data.
+     * The entry is matched by grid, because child grids of different parent grids can share a row ID.
+     *
+     * @hidden @internal
+     * @param grid The child grid to remove.
+     * @example
+     * ```typescript
+     * rowIsland.rowIslandAPI.unsetChildGrid(childGrid);
+     * ```
+     */
+    public unsetChildGrid(grid: IgxHierarchicalGridComponent) {
+        this.childGrids.forEach((childGrid, rowID) => {
+            if (childGrid === grid) {
+                this.childGrids.delete(rowID);
+            }
+        });
+    }
+
     public getChildGrids(inDepth?: boolean) {
         let allChildren = [];
         this.childGrids.forEach((grid) => {

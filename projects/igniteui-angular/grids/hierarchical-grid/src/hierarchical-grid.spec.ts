@@ -18,6 +18,7 @@ import { setElementSize } from '../../../test-utils/helper-utils.spec';
 import { ColumnType, IgxStringFilteringOperand, ɵSize, getComponentSize } from 'igniteui-angular/core';
 import { IgxIconComponent } from 'igniteui-angular/icon';
 import { IGridCreatedEventArgs } from './events';
+import { SampleTestData } from '../../../test-utils/sample-test-data.spec';
 
 describe('Basic IgxHierarchicalGrid #hGrid', () => {
 
@@ -38,7 +39,8 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
                 IgxHierarchicalGridCustomFilteringTemplateComponent,
                 IgxHierarchicalGridToggleRIAndColsComponent,
                 IgxHierarchicalGridMCHComponent,
-                IgxHierarchicalGridAutosizeFilteringComponent
+                IgxHierarchicalGridAutosizeFilteringComponent,
+                IgxHierarchicalGridChildGridProbeComponent
             ],
             providers: [
                 IgxGridNavigationService
@@ -2183,6 +2185,81 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
             verifyAutosizeWithFilteringCells(expandFirstChildGrid, FRACTIONAL_ZOOM);
         }));
     });
+
+    describe('IgxHierarchicalGrid Destroy #hGrid', () => {
+        describe('Child grids of records that left the data', () => {
+            let fixture: ComponentFixture<IgxHierarchicalGridChildGridProbeComponent>;
+            let hierarchicalGrid: IgxHierarchicalGridComponent;
+
+            const childGrids = () => fixture.componentInstance.childGrids
+                .filter(grid => grid.parentIsland === fixture.componentInstance.rowIsland);
+            const aliveChildGrids = () => childGrids().filter(grid => !grid._destroyed);
+            const renderedChildGrids = () => aliveChildGrids().filter(grid => grid.nativeElement.isConnected);
+            const registeredChildGrids = () => hierarchicalGrid.gridAPI.getChildGrids(false) as IgxHierarchicalGridComponent[];
+            const childGridByID = (id: any) =>
+                hierarchicalGrid.gridAPI.getChildGridByID('childData', id) as IgxHierarchicalGridComponent;
+            const islandChildGrids = () => fixture.componentInstance.rowIsland.rowIslandAPI.getChildGrids(false);
+
+            const createGrid = async () => {
+                fixture = TestBed.createComponent(IgxHierarchicalGridChildGridProbeComponent);
+                fixture.detectChanges();
+                await fixture.whenStable();
+                hierarchicalGrid = fixture.componentInstance.hgrid;
+
+                hierarchicalGrid.expandAll();
+                fixture.detectChanges();
+                await fixture.whenStable();
+            };
+
+            const setData = async (data: any[]) => {
+                fixture.componentInstance.data = data;
+                fixture.detectChanges();
+                await fixture.whenStable();
+            };
+
+            const expectOnlyAliveGridsRegistered = () => {
+                expect(registeredChildGrids().length).toBe(aliveChildGrids().length);
+                expect(registeredChildGrids().every(grid => !grid._destroyed)).toBe(true);
+                expect(islandChildGrids().length).toBe(aliveChildGrids().length);
+                expect(islandChildGrids().every(grid => !grid._destroyed)).toBe(true);
+            };
+
+            it('should destroy and unregister the child grid of a deleted row that filtering hides', async () => {
+                await createGrid();
+                const hiddenID = fixture.componentInstance.data[0].ID;
+                const hiddenGrid = childGridByID(hiddenID);
+                // Collapsed rows keep their child grids, and the rendered rows have no child grid rows to recreate.
+                hierarchicalGrid.collapseAll();
+                hierarchicalGrid.filter('ID', hiddenID, IgxStringFilteringOperand.instance().condition('doesNotEqual'), true);
+                fixture.detectChanges();
+                await fixture.whenStable();
+                expect(hiddenGrid._destroyed).toBe(false);
+
+                // The rendered rows stay the same.
+                hierarchicalGrid.deleteRow(hiddenID);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(hiddenGrid._destroyed).toBe(true);
+                expectOnlyAliveGridsRegistered();
+            });
+
+            it('should not update the destroyed child grids when a row island input changes', async () => {
+                await createGrid();
+                const records = fixture.componentInstance.data;
+                const removedGrid = childGridByID(records[0].ID);
+                await setData(records.slice(1));
+                expect(removedGrid._destroyed).toBe(true);
+
+                fixture.componentInstance.childHeight = '200px';
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(removedGrid.height).toBe('150px');
+                expect(renderedChildGrids().every(grid => grid.height === '200px')).toBe(true);
+            });
+        });
+    });
 });
 
 @Component({
@@ -2826,4 +2903,35 @@ export class IgxHierarchicalGridAutosizeFilteringComponent {
         { ID: 2, ProductName: 'Product B', childData: [{ ID: 21, ProductName: 'Product B1' }] },
         { ID: 3, ProductName: 'Product C', childData: [{ ID: 31, ProductName: 'Product C1' }] }
     ];
+}
+
+/** Records every child grid it creates, so specs can check which of them are still alive. */
+@Component({
+    template: `
+    <igx-hierarchical-grid #hierarchicalGrid [data]="data" [primaryKey]="'ID'" [autoGenerate]="false"
+        [height]="'600px'" [width]="'800px'">
+        <igx-column field="ID"></igx-column>
+        <igx-column field="ProductName"></igx-column>
+        <igx-row-island #rowIsland [key]="'childData'" [primaryKey]="'ID'" [autoGenerate]="false" [height]="childHeight"
+            (gridCreated)="gridCreated($event)">
+            <igx-column field="ID"></igx-column>
+            <igx-column field="ProductName"></igx-column>
+        </igx-row-island>
+    </igx-hierarchical-grid>`,
+    imports: [IgxHierarchicalGridComponent, IgxColumnComponent, IgxRowIslandComponent]
+})
+export class IgxHierarchicalGridChildGridProbeComponent {
+    @ViewChild('hierarchicalGrid', { read: IgxHierarchicalGridComponent, static: true })
+    public hgrid: IgxHierarchicalGridComponent;
+
+    @ViewChild('rowIsland', { read: IgxRowIslandComponent, static: true })
+    public rowIsland: IgxRowIslandComponent;
+
+    public data = SampleTestData.generateHGridData(30, 2);
+    public childHeight = '150px';
+    public childGrids: IgxHierarchicalGridComponent[] = [];
+
+    public gridCreated(event: IGridCreatedEventArgs) {
+        this.childGrids.push(event.grid);
+    }
 }

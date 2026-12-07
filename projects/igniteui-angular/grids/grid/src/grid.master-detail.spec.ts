@@ -1,4 +1,4 @@
-import { Component, ViewChild, OnInit, DebugElement, QueryList, TemplateRef, ViewChildren, provideZonelessChangeDetection } from '@angular/core';
+import { Component, ViewChild, OnInit, DebugElement, QueryList, TemplateRef, ViewChildren, provideZonelessChangeDetection, DestroyRef, inject } from '@angular/core';
 import { TestBed, ComponentFixture, fakeAsync, tick, waitForAsync } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { By } from '@angular/platform-browser';
@@ -37,7 +37,8 @@ describe('IgxGrid Master Detail #grid', () => {
                 NoopAnimationsModule,
                 DefaultGridMasterDetailComponent,
                 AllExpandedGridMasterDetailComponent,
-                MRLMasterDetailComponent
+                MRLMasterDetailComponent,
+                DetailProbeGridComponent
             ],
             providers: [
                 IgxGridMRLNavigationService
@@ -1276,6 +1277,132 @@ describe('IgxGrid Master Detail #grid', () => {
             });
         });
     });
+
+    describe('Destroy', () => {
+        const aliveDetailViews = () => DetailProbeComponent.created - DetailProbeComponent.destroyed;
+        const renderedDetailViews = () => fix.debugElement.queryAll(By.directive(DetailProbeComponent)).length;
+        const firstDetailCheckbox = (): IgxCheckboxComponent => GridFunctions.getMasterRowDetailDebug(fix, grid.rowList.first)
+            .query(By.directive(IgxCheckboxComponent)).componentInstance;
+        const copyRecords = (records: any[]) => records.map(record => ({ ...record }));
+
+        const createProbeGrid = async (setup?: (component: DetailProbeGridComponent) => void) => {
+            DetailProbeComponent.created = 0;
+            DetailProbeComponent.destroyed = 0;
+            fix = TestBed.createComponent(DetailProbeGridComponent);
+            setup?.(fix.componentInstance);
+            fix.detectChanges();
+            await fix.whenStable();
+            grid = fix.componentInstance.grid;
+
+            // Expanded by default, so records that are new to the grid are expanded too.
+            grid.expandAll();
+            fix.detectChanges();
+            await fix.whenStable();
+        };
+
+        const setData = async (data: any[]) => {
+            fix.componentInstance.data = data;
+            fix.detectChanges();
+            await fix.whenStable();
+        };
+
+        it('Should destroy the detail view of a deleted row that filtering hides', async () => {
+            await createProbeGrid();
+            const hiddenID = fix.componentInstance.data[0].ID;
+            // Collapsed rows keep their detail views, and the rendered rows have no detail rows to recreate.
+            grid.collapseAll();
+            grid.filter('ID', hiddenID, IgxStringFilteringOperand.instance().condition('doesNotEqual'), true);
+            fix.detectChanges();
+            await fix.whenStable();
+            const destroyed = DetailProbeComponent.destroyed;
+
+            // The rendered rows stay the same.
+            grid.deleteRow(hiddenID);
+            fix.detectChanges();
+            await fix.whenStable();
+
+            expect(DetailProbeComponent.destroyed).toBe(destroyed + 1);
+        });
+
+        it('Should destroy the detail views of records removed in place when the rows change', async () => {
+            await createProbeGrid();
+
+            // The data keeps its reference, so only the rows that render the sorted data show the removal.
+            fix.componentInstance.data.splice(0, 3);
+            grid.sort({ fieldName: 'ID', dir: SortingDirection.Desc, ignoreCase: true });
+            fix.detectChanges();
+            await fix.whenStable();
+
+            expect(DetailProbeComponent.destroyed).toBe(3);
+        });
+
+        it('Should create a new detail view for a removed record that comes back', async () => {
+            await createProbeGrid();
+            const records = fix.componentInstance.data;
+            // A collapsed row keeps its detail view detached in the outlet that created it.
+            grid.collapseRow(records[0].ID);
+            fix.detectChanges();
+            await fix.whenStable();
+            await setData(records.slice(1));
+            expect(DetailProbeComponent.destroyed).toBe(1);
+
+            await setData(records);
+            grid.expandRow(records[0].ID);
+            fix.detectChanges();
+            await fix.whenStable();
+
+            expect(GridFunctions.getMasterRowDetailDebug(fix, grid.rowList.first)
+                .query(By.directive(DetailProbeComponent))).not.toBeNull();
+        });
+
+        it('Should keep the detail views of records that leave the loaded chunk with remote virtualization', async () => {
+            let records: any[] = [];
+            await createProbeGrid(component => {
+                records = component.data;
+                component.data = records.slice(0, 8);
+            });
+            // With remote virtualization the data holds only the loaded chunk of the records.
+            grid.totalItemCount = records.length;
+            fix.detectChanges();
+            await fix.whenStable();
+            const checkbox = firstDetailCheckbox();
+            checkbox.checked = true;
+            fix.detectChanges();
+
+            await setData(copyRecords(records.slice(8, 16)));
+            await setData(copyRecords(records.slice(0, 8)));
+
+            expect(DetailProbeComponent.destroyed).toBe(0);
+            expect(firstDetailCheckbox()).toBe(checkbox);
+            expect(checkbox.checked).toBe(true);
+        });
+
+        it('Should keep the detail view of a row added in a transaction when the data changes', async () => {
+            await createProbeGrid(component => {
+                component.batchEditing = true;
+                component.data = component.data.slice(0, 3);
+            });
+            grid.addRow({ ID: 'NEW', CompanyName: 'New', ContactName: 'New', ContactTitle: 'New', Address: 'New' });
+            fix.detectChanges();
+            await fix.whenStable();
+            expect(renderedDetailViews()).toBe(4);
+
+            grid.collapseRow('NEW');
+            fix.detectChanges();
+            await fix.whenStable();
+            const created = DetailProbeComponent.created;
+
+            // The added row is only in the transactions, not in the data.
+            await setData(fix.componentInstance.data.slice(1));
+            grid.expandRow('NEW');
+            fix.detectChanges();
+            await fix.whenStable();
+
+            expect(DetailProbeComponent.created).toBe(created);
+            expect(renderedDetailViews()).toBe(3);
+            expect(aliveDetailViews()).toBe(3);
+        });
+    });
 });
 
 describe('IgxGrid Master Detail zoneless change detection #grid', () => {
@@ -1560,5 +1687,40 @@ export class AllExpandedGridMasterDetailComponent extends DefaultGridMasterDetai
     imports: [IgxGridComponent, IgxColumnComponent, IgxGridDetailTemplateDirective, IgxColumnLayoutComponent, IgxCheckboxComponent, IgxPaginatorComponent]
 })
 export class MRLMasterDetailComponent extends DefaultGridMasterDetailComponent { }
+
+/** Counts detail template instances to catch detail views that outlive the grid. */
+@Component({
+    selector: 'test-detail-probe',
+    template: ''
+})
+class DetailProbeComponent {
+    public static created = 0;
+    public static destroyed = 0;
+
+    constructor() {
+        DetailProbeComponent.created++;
+        inject(DestroyRef).onDestroy(() => DetailProbeComponent.destroyed++);
+    }
+}
+
+@Component({
+    template: `
+    <igx-grid [data]="data" [expansionStates]="expStates" [width]="width" [height]="height" [primaryKey]="'ID'"
+        [batchEditing]="batchEditing">
+        @for (c of columns; track c.field) {
+            <igx-column [field]="c.field" [header]="c.field" [width]="c.width">
+            </igx-column>
+        }
+        <ng-template igxGridDetail>
+            <test-detail-probe></test-detail-probe>
+            <igx-checkbox [disableRipple]="true"></igx-checkbox>
+        </ng-template>
+    </igx-grid>
+    `,
+    imports: [IgxGridComponent, IgxColumnComponent, IgxGridDetailTemplateDirective, IgxCheckboxComponent, DetailProbeComponent]
+})
+class DetailProbeGridComponent extends AllExpandedGridMasterDetailComponent {
+    public batchEditing = false;
+}
 
 const getDetailAddressText = (detailElem) => detailElem.querySelector('.addressArea').innerText;
