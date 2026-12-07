@@ -26,11 +26,14 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     }
 
     public override get data(): any {
-        return this._data.grid.createRow(this._data.index, this._data.data);
+        // During the row drag the row can show another record, e.g. after sorting, so keep the dragged one.
+        return this._dragRow ?? this._data.grid.createRow(this._data.index, this._data.data);
     }
 
     private subscription$!: Subscription;
     private _rowDragStarted = false;
+    /** The dragged row, kept from the start of the row drag until it ends. */
+    private _dragRow: RowType | null = null;
 
     /** @hidden @internal Row dragging handles Escape itself, so it can emit rowDragEnd and reset the grid state. */
     public override cancelOnEscape = false;
@@ -41,13 +44,13 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
 
     /**
      * @hidden @internal
-     * Cancels the row drag when the dragged row is destroyed during it, e.g. when the grid is destroyed or renders fewer rows,
-     * so the ghost and the grid row dragging state do not stay behind.
+     * Cancels the row drag when the dragged row is destroyed during it, e.g. when the grid is destroyed, renders fewer rows
+     * or row dragging is disabled, so the ghost and the grid row dragging state do not stay behind.
      */
     public override ngOnDestroy() {
         if (this._clicked) {
             // Angular can destroy the row while it checks the views, so cancel once the check completes.
-            Promise.resolve().then(() => this.cancelDestroyedRowDrag());
+            Promise.resolve().then(() => this.cancelRemovedRowDrag());
         }
         this._unsubscribe();
         super.ngOnDestroy();
@@ -56,6 +59,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     public override onPointerDown(event: PointerEvent) {
         event.preventDefault();
         this._rowDragStarted = false;
+        this._dragRow = null;
         this._removeOnDestroy = false;
         super.onPointerDown(event);
     }
@@ -68,9 +72,10 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         }
         if (this._dragStarted && !this._rowDragStarted) {
             this._rowDragStarted = true;
+            this._dragRow = this.data;
             const args: IRowDragStartEventArgs = {
                 dragDirective: this,
-                dragData: this.data,
+                dragData: this._dragRow,
                 dragElement: this.row.nativeElement!,
                 cancel: false,
                 owner: this.row.grid
@@ -82,6 +87,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
                 return;
             }
             if (args.cancel) {
+                this._dragRow = null;
                 this.ghostElement.parentNode.removeChild(this.ghostElement);
                 this.ghostElement = null;
                 this._dragStarted = false;
@@ -104,6 +110,9 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
                     this.onPointerUp(event);
                 }
             });
+            // The row view can show another record or be cached instead of destroyed when the data changes,
+            // so check the grid data for the dragged record.
+            this.subscription$.add(this.row.grid.verticalScrollContainer.dataChanged.subscribe(() => this.onGridDataChanged()));
         }
     }
 
@@ -204,10 +213,33 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         }
     }
 
-    private cancelDestroyedRowDrag() {
+    /**
+     * Cancels the row drag when the dragged record is no longer in the grid, e.g. it is removed, filtered out or on another page.
+     */
+    private onGridDataChanged() {
+        if (this._clicked && this._dragRow && !this.isDraggedRecordInGrid()) {
+            // Emitted while Angular checks the views, so cancel once the check completes.
+            Promise.resolve().then(() => this.cancelRemovedRowDrag());
+        }
+    }
+
+    private isDraggedRecordInGrid(): boolean {
+        const grid = this.row.grid;
+        const key = this._dragRow!.key;
+        return grid.dataView.some((rec: any) => {
+            // Pinned, merged and added rows reference their record. Remote virtualization can leave empty entries.
+            let data = rec?.recordRef ?? rec;
+            if (data && grid.isTreeRow?.(data)) {
+                data = data.data;
+            }
+            return (grid.primaryKey ? data?.[grid.primaryKey] : data) === key;
+        });
+    }
+
+    private cancelRemovedRowDrag() {
         // When the drag already ended, e.g. a rowDragEnd handler removed the row, the ghost animates back and its transitionend ends the row drag.
         if (this.cancelDragInternal(null) && this.ghostElement) {
-            // A dragEnd handler animates the ghost back, but the row is gone.
+            // A dragEnd handler animates the ghost back, but the dragged row is gone.
             this.clearGhost();
         }
     }
@@ -218,6 +250,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     }
 
     private resetRowDragging() {
+        this._dragRow = null;
         this.row.grid.dragRowID = null;
         this.row.grid.rowDragging = false;
         this.row.grid.cdr.detectChanges();

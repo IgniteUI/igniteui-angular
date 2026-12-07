@@ -64,6 +64,9 @@ All notable changes for each version of this project will be documented in this 
     - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.
 - `IgxDateTimeEditorDirective`
     - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
+    - Row dragging is canceled and `rowDragEnd` is emitted when the dragged record is no longer shown in the grid, for example when it is removed, filtered out or moved to another page, or its parent row is collapsed, and when the dragged row is destroyed, for example when the grid is destroyed, renders fewer rows or `rowDraggable` is set to `false`. Previously the drag ghost could stay on the page, the grid kept its row dragging state and the row drag directive was kept in memory (#17807).
+    - `rowDragEnd` and the `dropped` event of a drop area carry the dragged record. Previously, when a sort or a data change during the drag showed another record in the dragged row, they carried that record.
 
 ## 22.3.2
 
@@ -125,7 +128,6 @@ All notable changes for each version of this project will be documented in this 
     - In the filtering row of a date column, `Alt + Arrow Down` in the date input keeps the focus in the opened calendar. Previously the focus moved to the conditions button (#17936).
     - In the filtering row, `Alt + Arrow Down` on the conditions button opens the conditions, and not the date or time picker. With a unary condition, such as Today, the date and time inputs are read-only and `Alt + Arrow Down` in them opens the conditions. `Tab` on the conditions button closes the conditions. Previously they opened again.
     - Replacing the data and the columns of a percentage-height grid no longer runs a redundant sizing pass (#17792).
-    - When the dragged row is destroyed during row dragging, e.g. because the grid is destroyed or renders fewer rows after its data changes, the drag is canceled and `rowDragEnd` is emitted. Previously the drag ghost stayed on the page, the grid kept its row dragging state and the directive was kept in memory (#17807).
 - `IgxHierarchicalGridComponent`
     - Replacing the root columns with the same number of columns no longer leaves the old headers and column widths on screen when `summaryCalculationMode` is `childLevelsOnly`.
 - `IgxInputGroupComponent`
