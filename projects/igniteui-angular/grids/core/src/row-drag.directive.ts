@@ -28,6 +28,10 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     public override get data(): any {
         if (this._dragRecord !== null) {
             // During the row drag the row can show another record, e.g. after sorting, so resolve the dragged one.
+            if (this._dragRowIndexChanged) {
+                // E.g. a rowDragEnd handler changed the data, and the drop event follows before the deferred check.
+                this.findDragRecord();
+            }
             return this._data.grid.createRow(this._dragRowIndex, this._dragRecord);
         }
         return this._data.grid.createRow(this._data.index, this._data.data);
@@ -40,6 +44,8 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     private _dragKey: any;
     /** The row index of the dragged record, or -1 when it is not in the grid. */
     private _dragRowIndex = -1;
+    /** Whether the grid data changed since the row index of the dragged record was found. */
+    private _dragRowIndexChanged = false;
     /** Whether the dragged row is the copy of a pinned row in the unpinned area. */
     private _dragGhostRow = false;
     /** Whether the row drag ends when the ghost finishes animating back after the release. */
@@ -240,7 +246,11 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
      * when the record is no longer in the grid, e.g. it is removed, filtered out or on another page.
      */
     private onGridDataChanged() {
-        if (!this._clicked || this._dragRecord === null) {
+        if (this._dragRecord === null) {
+            return;
+        }
+        this._dragRowIndexChanged = true;
+        if (!this._clicked) {
             return;
         }
         // Emitted while Angular checks the views, before e.g. the pinned records are updated,
@@ -268,6 +278,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         const key = this._dragKey;
         // Without a primary key, or without a primary key value, the record is matched by reference.
         const byReference = !primaryKey || key === undefined || key === null;
+        this._dragRowIndexChanged = false;
         let index = -1;
         let record: any;
         grid.dataView.some((rec: any, i: number) => {
@@ -292,9 +303,13 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         return true;
     }
 
-    /** Returns the record of a data view entry, which can be a wrapper of the record. */
+    /** Returns the record of a data view entry, which can be a wrapper of the record, or null for a group, summary or detail row. */
     private getRecordData(rec: any): any {
         const grid = this.row.grid;
+        if (!rec || grid.isGroupByRecord(rec) || grid.isSummaryRow(rec) || grid.isDetailRecord(rec) || grid.isChildGridRecord?.(rec)) {
+            // E.g. a group row keeps the grouped value in its value property, which can match a primary key named value.
+            return null;
+        }
         let data = rec;
         // Pinned rows in the unpinned area, merged and added rows reference their record.
         if (data && (grid.isGhostRecord(data) || grid.isRecordMerged(data) || (data.addRow && data.recordRef))) {
@@ -326,6 +341,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     private resetRowDragging() {
         this._dragRecord = null;
         this._dragRowIndex = -1;
+        this._dragRowIndexChanged = false;
         this.row.grid.dragRowID = null;
         this.row.grid.rowDragging = false;
         this.row.grid.cdr.detectChanges();

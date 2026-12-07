@@ -842,6 +842,57 @@ describe('Row Drag Tests', () => {
                         expect(grid.data.find(rec => rec.ID === otherID).ProductName).not.toBe('EDITED');
                     });
 
+                    it('should resolve the drop data through the dragged record when a rowDragEnd handler sorts the grid.', () => {
+                        startRowDrag(1);
+                        const draggedRecord = rowToDrag.data;
+                        const droppedSpy = vi.spyOn(fixture.componentInstance.dropArea.dropped, 'emit');
+                        const rowDragEndSub = grid.rowDragEnd.subscribe(() => {
+                            rowDragEndSub.unsubscribe();
+                            grid.sort({ fieldName: 'ID', dir: SortingDirection.Desc, ignoreCase: false });
+                            fixture.detectChanges();
+                        });
+                        fixture.componentInstance.dropArea.dropped.subscribe((args: IDropDroppedEventArgs) => {
+                            args.dragData.cells.find(cell => cell.column.field === 'ProductName').update('EDITED');
+                        });
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+
+                        verifyDraggedRow((droppedSpy.mock.calls[0][0] as IDropDroppedEventArgs).dragData, draggedRecord);
+                        expect(grid.data.find(rec => rec.ID === draggedRecord.ID).ProductName).toBe('EDITED');
+                        expect(grid.data.filter(rec => rec.ProductName === 'EDITED').length).toBe(1);
+                    });
+
+                    it('should not match a group row whose value equals the key of the dragged record.', async () => {
+                        // A group row keeps the grouped value in its value property, which is the primary key here.
+                        fixture.componentInstance.data = fixture.componentInstance.data.map(rec => ({ ...rec, value: rec.ID }));
+                        grid.primaryKey = 'value';
+                        fixture.detectChanges();
+                        grid.groupBy({ fieldName: 'value', dir: SortingDirection.Asc, ignoreCase: false });
+                        fixture.detectChanges();
+                        const draggedRecord = grid.dataView.find(rec => !grid.isGroupByRecord(rec));
+                        rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                            .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                            .find(dir => dir.data.data === draggedRecord);
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                        dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                        rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                        fixture.detectChanges();
+
+                        grid.sort({ fieldName: 'value', dir: SortingDirection.Desc, ignoreCase: false });
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        expect(rowDragDirective.data.data).toBe(draggedRecord);
+                        expect(rowDragDirective.data.index).toBe(grid.dataView.indexOf(draggedRecord));
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
                     it('should resolve the drag data through the dragged record when records are added or removed above it.', async () => {
                         vi.spyOn(grid.rowDragEnd, 'emit');
                         startRowDrag(2);
