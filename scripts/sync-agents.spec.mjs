@@ -89,11 +89,22 @@ describe("diffOutputs", () => {
   test("reports nothing when the files match, ignoring CRLF line endings", () => {
     const existing = new Map([...outputs].map(([file, text]) => [file, text.replace(/\n/g, "\r\n")]));
 
-    assert.deepEqual(diffOutputs(outputs, existing), { write: [], remove: [] });
+    assert.deepEqual(diffOutputs(outputs, existing), { write: [], remove: [], conflicts: [] });
+  });
+
+  test("reports a hand-written file at an output path as a conflict instead of overwriting it", () => {
+    const existing = new Map([
+      [".github/agents/demo-agent.md", "---\nname: demo-agent\n---\n\nHand-written agent.\n"],
+    ]);
+    const { write, conflicts } = diffOutputs(outputs, existing);
+
+    assert.deepEqual(conflicts, [".github/agents/demo-agent.md"]);
+    assert.ok(!write.includes(".github/agents/demo-agent.md"));
   });
 
   test("reports missing and changed files", () => {
-    const existing = new Map([[".github/agents/demo-agent.md", "stale"]]);
+    const stale = current(".github/agents/demo-agent.md").replace("Does demo work.", "Old description.");
+    const existing = new Map([[".github/agents/demo-agent.md", stale]]);
 
     assert.deepEqual(diffOutputs(outputs, existing).write, [
       ".github/agents/demo-agent.md",

@@ -198,22 +198,26 @@ export function buildOutputs(sources) {
  * @param {Map<string, string>} outputs - Expected files from {@link buildOutputs}.
  * @param {Map<string, string>} existing - Files on disk in the target folders,
  *   keyed by repository-relative POSIX path.
- * @returns {{ write: string[], remove: string[] }} Paths to write (missing or
- *   changed) and generated files whose source no longer exists. Files without
- *   the generated marker are never removed.
+ * @returns {{ write: string[], remove: string[], conflicts: string[] }} Paths to
+ *   write (missing, or generated and changed), generated files whose source no
+ *   longer exists, and hand-written files at an output path. Files without the
+ *   generated marker are never overwritten or removed.
  * @example
- * const { write, remove } = diffOutputs(outputs, existing);
+ * const { write, remove, conflicts } = diffOutputs(outputs, existing);
  */
 export function diffOutputs(outputs, existing) {
   const normalize = (text) => text.replace(/\r\n/g, "\n");
-  const write = [...outputs]
+  const changed = [...outputs]
     .filter(([file, text]) => !existing.has(file) || normalize(existing.get(file)) !== text)
     .map(([file]) => file);
+  const handWritten = (file) => existing.has(file) && !existing.get(file).includes(MARKER);
+  const write = changed.filter((file) => !handWritten(file));
+  const conflicts = changed.filter(handWritten);
   const remove = [...existing]
     .filter(([file, text]) => !outputs.has(file) && text.includes(MARKER))
     .map(([file]) => file);
 
-  return { write, remove };
+  return { write, remove, conflicts };
 }
 
 /**
@@ -249,7 +253,16 @@ function main() {
   const existing = new Map(
     Object.values(TARGETS).flatMap(({ dir }) => [...readMarkdown(root, dir)]),
   );
-  const { write, remove } = diffOutputs(outputs, existing);
+  const { write, remove, conflicts } = diffOutputs(outputs, existing);
+
+  if (conflicts.length) {
+    logError(
+      CATEGORY,
+      `These hand-written files are where generated agent files belong, so they were not changed:\n  ${conflicts.join("\n  ")}`,
+    );
+    logError(CATEGORY, "Rename the hand-written agent, or move it into .agents/agents/ and delete the file above.");
+    process.exitCode = 1;
+  }
 
   if (check) {
     if (write.length || remove.length) {
@@ -257,7 +270,7 @@ function main() {
       logError(CATEGORY, `Generated agent files are out of date:\n  ${stale.join("\n  ")}`);
       logError(CATEGORY, "Run `node scripts/sync-agents.mjs` and commit the result.");
       process.exitCode = 1;
-    } else {
+    } else if (!conflicts.length) {
       log(CATEGORY, `${outputs.size} generated agent files are up to date.`);
     }
 
@@ -275,7 +288,9 @@ function main() {
     log(CATEGORY, `Removed ${file}`);
   }
 
-  log(CATEGORY, `${outputs.size} generated agent files are up to date.`);
+  if (!conflicts.length) {
+    log(CATEGORY, `${outputs.size} generated agent files are up to date.`);
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
