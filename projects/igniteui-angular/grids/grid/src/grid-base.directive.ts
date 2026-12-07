@@ -5821,9 +5821,13 @@ export abstract class IgxGridBaseDirective implements GridType,
         const combinedBlocksSize = colsPerBlock.reduce((acc, item) => acc + item.length, 0);
         colsPerBlock.forEach(blockCols => visibleCols = visibleCols.concat(blockCols) as MRLColumnSizeInfo[]);
 
-        const columnsWithSetWidths = this.hasColumnLayouts ?
+        let columnsWithSetWidths = this.hasColumnLayouts ?
             visibleCols.filter(c => c.widthSetByUser) :
             visibleChildColumns.filter(c => (c.widthSetByUser || c.widthConstrained) && c.width !== 'fit-content');
+
+        if (!this.hasColumnLayouts && !this.isColumnWidthSum && columnsWithSetWidths.length === visibleChildColumns.length) {
+            columnsWithSetWidths = visibleChildColumns.filter(c => c.widthSetByUser);
+        }
 
         const columnsToSize = this.hasColumnLayouts ?
             combinedBlocksSize - columnsWithSetWidths.length :
@@ -5857,6 +5861,11 @@ export abstract class IgxGridBaseDirective implements GridType,
         // valid column widths.
         if (columnsToSize <= 0 && this.isColumnWidthSum) {
             return '0px';
+        }
+
+        // Avoids an `Infinitypx` width for a hidden column without a width
+        if (columnsToSize <= 0 && !this.hasColumnLayouts) {
+            return this.minColumnWidth + 'px';
         }
 
         computedWidth -= this.featureColumnsWidth();
