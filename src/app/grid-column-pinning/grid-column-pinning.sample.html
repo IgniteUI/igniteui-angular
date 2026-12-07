@@ -2,7 +2,7 @@
     Columns pin to either edge of the grid, rows to the top or the bottom. <code>pinning</code>
     sets the default areas, while a column's own <code>pinningPosition</code> overrides it - that
     is how <em>Both sides</em> keeps <em>Contact Title</em> at the opposite edge. The panel drives
-    all three grids below.
+    every grid below.
 </p>
 
 <div class="pinning-status">
@@ -205,6 +205,68 @@
                         </igx-action-strip>
                     }
                 </igx-hierarchical-grid>
+            }
+        </igx-tab-content>
+    </igx-tab-item>
+
+    <igx-tab-item>
+        <igx-tab-header>
+            <span igxTabHeaderLabel>Small minWidth (#18039)</span>
+        </igx-tab-header>
+        <igx-tab-content>
+            @if (activeTab() === 3) {
+                <p class="tab-note">
+                    <em>Contact Name</em> has <code>minWidth="135px"</code>, no <code>width</code> and a
+                    <code>[pinned]</code> binding. The other columns have fixed widths that do not fit in
+                    the 700px grid. Before the fix, its <code>width</code> returned <code>-Infinitypx</code>,
+                    and setting <code>pinned</code> to <code>true</code> left it in the unpinned area. With the
+                    fix, it moves to the pinned area like any other column.
+                </p>
+
+                <div class="repro-actions">
+                    <button igxButton="contained" (click)="toggleReproPinned()">
+                        Set [pinned] to {{ !reproPinned() }}
+                    </button>
+                </div>
+
+                @if (reproState(); as state) {
+                    <div class="pinning-status">
+                        <span>Contact Name <code>width</code>: <strong>{{ state.width }}</strong></span>
+                        <span><code>pinned</code>: <strong>{{ state.pinned }}</strong></span>
+                        <span>In <code>grid.pinnedColumns</code>: <strong>{{ state.inPinnedArea }}</strong></span>
+                    </div>
+                    <p class="repro-verdict" [class.repro-verdict--bug]="state.reproduced">
+                        @if (state.reproduced) {
+                            Issue reproduced:
+                            @if (!state.widthIsFinite) {
+                                <code>width</code> is not a pixel value.
+                            }
+                            @if (state.pinned !== state.inPinnedArea) {
+                                <code>pinned</code> is {{ state.pinned }}, but the column is
+                                {{ state.inPinnedArea ? 'in' : 'not in' }} the pinned area.
+                            }
+                        } @else {
+                            No issue: <code>width</code> is a pixel value and the column is
+                            {{ state.pinned ? 'in' : 'out of' }} the pinned area, as <code>pinned</code> says.
+                        }
+                    </p>
+                }
+
+                <igx-grid #reproGrid
+                    [data]="data"
+                    primaryKey="ID"
+                    [pinning]="pinningConfig()"
+                    width="700px"
+                    height="440px"
+                    (columnPinned)="refreshPinnedColumns()">
+                    <igx-column field="CompanyName" header="Company Name" width="300px"></igx-column>
+                    <igx-column field="ContactName" header="Contact Name" minWidth="135px" [pinned]="reproPinned()"></igx-column>
+                    <igx-column field="ContactTitle" header="Contact Title" width="150px"></igx-column>
+                    <igx-column field="Address" header="Address" width="150px"></igx-column>
+                    <igx-column field="City" header="City" width="150px"></igx-column>
+                    <igx-column field="Country" header="Country" width="150px"></igx-column>
+                    <igx-column field="Phone" header="Phone" width="150px"></igx-column>
+                </igx-grid>
             }
         </igx-tab-content>
     </igx-tab-item>

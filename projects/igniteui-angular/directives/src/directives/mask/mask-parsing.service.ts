@@ -83,6 +83,17 @@ const replaceCharAt = (string: string, idx: number, char: string) =>
 /** Returns whether `char` starts with a UTF-16 surrogate, half of an astral character. */
 const isSurrogate = (char: string) => (char.charCodeAt(0) & 0xf800) === 0xd800;
 
+/**
+ * Returns the first character of the prompt. Falls back to `current` for an empty prompt,
+ * for an astral character and for a mask flag, which can't be told apart from typed input.
+ *
+ * @hidden
+ */
+export function normalizePrompt(value: string | null | undefined, current: string): string {
+    const char = value ? value.substring(0, 1) : current;
+    return FLAGS.has(char) || isSurrogate(char) ? current : char;
+}
+
 
 export function parseMask(format: string): ParsedMask {
     const literals = new Map<number, string>();

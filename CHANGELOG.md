@@ -6,6 +6,12 @@ All notable changes for each version of this project will be documented in this 
 
 ### New Functionality
 
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - Added undo and redo of the edits in the input. The mask writes the input value on each edit, which clears the undo history of the browser, so the directive now keeps its own. `Ctrl/Cmd + Z` undoes, `Ctrl + Y` and `Ctrl/Cmd + Shift + Z` redo, and the Undo and Redo commands of the context menu, the Edit menu and software keyboards are handled as well. Previously `Ctrl + Z` and `Ctrl + Y` were canceled and did nothing.
+    - A run of typed characters is a single step, and so is a run of deletes in the same direction. Moving the caret starts a new step. Paste, drop, cut and a committed IME composition are one step each. In `IgxDateTimeEditorDirective` each spin of a date or time part and `Ctrl + ;` are separate steps.
+    - A restored step updates the bound value and emits `valueChanged`, and in `IgxDateTimeEditorDirective` also `valueChange` and `validationFailed`, the same as typing does.
+    - The history is dropped when the value is set from outside, for example through the form control or a date selected in the calendar of a picker, and when the mask, the input format or the prompt character changes. It is kept while the input loses and regains the focus. Nothing is undone while the input is readonly.
+    - The same applies to the inputs of `IgxDatePickerComponent`, `IgxTimePickerComponent`, `IgxDateRangePickerComponent` with two inputs, and the date and time cell editors of the grids.
 - `IgxButtonDirective`, `IgxIconButtonDirective`
     - Added a `focusVisible` input. It shows the focused state of the button while the focus is on another element, for example a list that marks the button as its active entry with `aria-activedescendant`. The button still shows the focused state when it has keyboard focus.
 - `IgxMaskDirective`, `IgxDateTimeEditorDirective`
@@ -51,6 +57,22 @@ All notable changes for each version of this project will be documented in this 
     - A detail view is no longer reused for another record when the data changes, so a record no longer shows the state of another record's detail, such as a checked checkbox.
 - `IgxHierarchicalGridComponent`
     - The grid destroys the child grids of records that are no longer in its data, for example after remote paging, deleting a row or binding new records. Previously these child grids stayed alive, and kept receiving row island changes, until the root grid was destroyed (#17808). Records that filtering, paging or a collapsed row hides are still in the data and keep their child grids. With remote virtualization, when `totalItemCount` is set, the data holds only the loaded records, so the grid cannot tell a removed record from one that is not loaded. It keeps all its child grids until it is destroyed.
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
+    - Setting `pinned` pins and unpins a column that has no `width` and a `minWidth` below 136px. Previously, when the grid had no space left for the column, it stayed in place and its `width` returned `-Infinitypx` (#18039).
+    - Setting `pinned` on a hidden column that has no `width` pins the column when it is shown. Previously, when every visible column had a `width` or was held at its `minWidth` or `maxWidth`, the grid `columnWidth` and the hidden column `width` returned `Infinitypx`, so the column was shown in the unpinned area while `pinned` was `true` (#18039).
+    - A column that has no `width` and is held at its `maxWidth` shrinks again when the grid gets narrower. Previously it kept its `maxWidth`, the grid showed a horizontal scrollbar, and its `width` returned `Infinitypx`.
+
+## 22.3.3
+
+### Bug Fixes
+
+- `IgxQueryBuilderComponent`
+    - Dropping a condition dragged with the mouse on another condition no longer leaves a timer running, so the application becomes stable again (`ApplicationRef.isStable`, `fixture.whenStable()`). Destroying the query builder while a condition is dragged no longer throws `Cannot read properties of null (reading 'getBoundingClientRect')` (#17804).
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - **Behavioral Change** - `promptChar` rejects a mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), an emoji or another character that takes two UTF-16 code units, and an empty value. The previous prompt character, `_` by default, stays in effect. Previously, with the mask `00/00` and the prompt `0`, a typed `0` was taken for an empty position and was dropped from the value (#17817).
+    - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.
+- `IgxDateTimeEditorDirective`
+    - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 
 ## 22.3.2
 
@@ -58,6 +80,15 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxButtonDirective`
     - **Deprecation** - The `igxLabel` input has been deprecated and will be removed in a future version. Use the native `aria-label` attribute instead.
+
+### New Features
+
+- `IgxListComponent`, `IgxListItemComponent`
+    - The new `navigation` input sets the keyboard navigation and the ARIA pattern of the list (#17952). Its values, `none`, `listbox` and `grid`, are exported as `IgxListNavigation`. It defaults to `none`, and with `listbox` the list becomes an accessible listbox: the list gets `role="listbox"`, items get `role="option"` with `aria-selected` from their `selected` state, and the list has a single tab stop on the option that was focused last, else the first selected one, else the first one. Arrow Up/Down and Home/End move between options, typing moves to the next option that starts with the typed letters, and Enter/Space click the focused option, so `itemClicked` fires. While `isLoading` is set, the list has `aria-busy="true"`. While the list has no options, the list itself is the tab stop and its empty or loading message is read as an option. When the focused option is removed or hidden, the focus moves to the option that takes its place, else to the next one that renders, else to the last one, else to the list. The focused option shows an inset focus ring, also when it is selected, colored by the new `item-focus-outline-color` token of the list theme. Lists whose `navigation` is `none` are unchanged.
+    - With `navigation` set to `grid`, items can hold their own controls: the list is a grid with one cell per row, Arrow Right/Left move into the controls of the focused row, Escape/F2 go back to the row, and Tab leaves the list also from a control. When a focused control is removed, or becomes disabled, inert or hidden, and its row stays, the focus moves to the row. Controls that use the arrow keys keep them. A composite widget, such as `igx-tabs`, an element with the `toolbar` role or a nested listbox, is one control, entered at its own tab stop, and keeps only the arrow keys that it handles or that follow its orientation. A group of native radio buttons is entered at its checked radio. Every row exposes `aria-selected` when the list sets `aria-multiselectable`, else only the selected rows.
+    - In a listbox or grid, an item with an `igxListLineTitle` is named by its title and described by its `igxListLineSubTitle`, then by the header above it, so screen readers announce "Kate, selected, 1 of 8, Designer Employees" instead of all the item content. Headers act as group names and are hidden from screen readers. An item's own `aria-label`, `aria-labelledby` or `aria-describedby`, set or bound in the template, wins.
+    - `isListEmpty`, the `igx-list--empty` class and the empty template now count only the items that are not headers or hidden, also in a list whose `navigation` is `none`. A list whose items are all hidden, for example by `igxFilter`, or that has only headers, shows its empty template. Before, any item counted.
+    - Recommended: give a listbox an `aria-label`, so it is announced when the focus moves into the list. Set `aria-multiselectable="true"` when more than one item can be selected, and keep focusable controls out of the items of a listbox; use `grid` for items with controls. If an item needs a selection control, such as a checkbox, make it `inert` so it does not interfere with the keyboard navigation and selection, and bind it to the item's selected state.
 
 ### Bug Fixes
 
