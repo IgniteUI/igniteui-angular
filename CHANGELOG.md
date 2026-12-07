@@ -69,7 +69,7 @@ All notable changes for each version of this project will be documented in this 
         - The dragged record is found by its `primaryKey` value. Without a `primaryKey`, it is found by reference, so replacing it with a copy during the drag cancels the drag.
         - With remote virtualization (`totalItemCount`), the grid holds only the loaded records, so a data change does not cancel the drag.
         - Collapsing the parent row of a hierarchical grid child grid does not cancel the drag, because the dragged record is still in the data of the child grid.
-    - `rowDragEnd` and the `dropped` event of a drop area carry the dragged record. Previously, when a sort or a data change during the drag showed another record in the dragged row, they carried that record.
+    - `rowDragEnd` and the `dropped` event of a drop area carry the dragged record, and the `index` and `cells` of their drag data resolve to it. Previously, when a sort or a data change during the drag showed another record in the dragged row, they carried that record.
 
 ## 22.3.2
 

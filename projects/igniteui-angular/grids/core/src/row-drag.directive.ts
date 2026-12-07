@@ -26,14 +26,22 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     }
 
     public override get data(): any {
-        // During the row drag the row can show another record, e.g. after sorting, so keep the dragged one.
-        return this._dragRow ?? this._data.grid.createRow(this._data.index, this._data.data);
+        if (this._dragRecord !== null) {
+            // During the row drag the row can show another record, e.g. after sorting, so resolve the dragged one.
+            return this._data.grid.createRow(this._dragRowIndex, this._dragRecord);
+        }
+        return this._data.grid.createRow(this._data.index, this._data.data);
     }
 
     private subscription$!: Subscription;
     private _rowDragStarted = false;
-    /** The dragged row, kept from the start of the row drag until it ends. */
-    private _dragRow: RowType | null = null;
+    /** The dragged record, kept from the start of the row drag until it ends. */
+    private _dragRecord: any = null;
+    private _dragKey: any;
+    /** The row index of the dragged record, or -1 when it is not in the grid. */
+    private _dragRowIndex = -1;
+    /** Whether the dragged row is the copy of a pinned row in the unpinned area. */
+    private _dragGhostRow = false;
     /** Whether the row drag ends when the ghost finishes animating back after the release. */
     private _endOnReturn = false;
 
@@ -65,7 +73,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     public override onPointerDown(event: PointerEvent) {
         event.preventDefault();
         this._rowDragStarted = false;
-        this._dragRow = null;
+        this._dragRecord = null;
         this._endOnReturn = false;
         this._removeOnDestroy = false;
         super.onPointerDown(event);
@@ -79,8 +87,11 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         }
         if (this._dragStarted && !this._rowDragStarted) {
             this._rowDragStarted = true;
+            this._dragRecord = this.row.data;
+            this._dragKey = this.row.key;
+            this._dragRowIndex = this.row.index;
+            this._dragGhostRow = !!this.row.disabled;
             const dragRow: RowType = this.data;
-            this._dragRow = dragRow;
             const args: IRowDragStartEventArgs = {
                 dragDirective: this,
                 dragData: dragRow,
@@ -95,7 +106,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
                 return;
             }
             if (args.cancel) {
-                this._dragRow = null;
+                this._dragRecord = null;
                 this.ghostElement.parentNode.removeChild(this.ghostElement);
                 this.ghostElement = null;
                 this._dragStarted = false;
@@ -225,35 +236,60 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     }
 
     /**
-     * Cancels the row drag when the dragged record is no longer in the grid, e.g. it is removed, filtered out or on another page.
-     * With remote virtualization the grid holds only the loaded chunk, so scrolling replaces the data and the check is skipped.
+     * Updates the row index of the dragged record when the grid data changes, and cancels the row drag
+     * when the record is no longer in the grid, e.g. it is removed, filtered out or on another page.
      */
     private onGridDataChanged() {
-        if (this._clicked && this._dragRow && !this.row.grid.verticalScrollContainer.isRemote) {
-            // Emitted while Angular checks the views, before e.g. the pinned records are updated,
-            // so check and cancel once the check completes.
-            Promise.resolve().then(() => {
-                if (this._clicked && this._dragRow && !this.isDraggedRecordInGrid()) {
-                    this.cancelRemovedRowDrag();
-                }
-            });
+        if (!this._clicked || this._dragRecord === null) {
+            return;
         }
+        // Emitted while Angular checks the views, before e.g. the pinned records are updated,
+        // so check and cancel once the check completes.
+        Promise.resolve().then(() => {
+            if (!this._clicked || this._dragRecord === null) {
+                return;
+            }
+            // With remote virtualization the grid holds only the loaded chunk, so scrolling replaces the data
+            // and a record out of it is not removed.
+            if (!this.findDragRecord() && !this.row.grid.verticalScrollContainer.isRemote) {
+                this.cancelRemovedRowDrag();
+            }
+        });
     }
 
-    private isDraggedRecordInGrid(): boolean {
+    /**
+     * Finds the dragged record in the grid data view and updates the dragged record and its row index.
+     *
+     * @returns Whether the dragged record is in the grid.
+     */
+    private findDragRecord(): boolean {
         const grid = this.row.grid;
         const primaryKey = grid.primaryKey;
-        const key = this._dragRow!.key;
-        const draggedData = this._dragRow!.data;
+        const key = this._dragKey;
         // Without a primary key, or without a primary key value, the record is matched by reference.
         const byReference = !primaryKey || key === undefined || key === null;
-        return grid.dataView.some((rec: any) => {
+        let index = -1;
+        let record: any;
+        grid.dataView.some((rec: any, i: number) => {
             const data = this.getRecordData(rec);
-            if (!data) {
+            if (!data || (byReference ? data !== this._dragRecord : data[primaryKey] !== key)) {
                 return false;
             }
-            return byReference ? data === draggedData : data[primaryKey] === key;
+            if (index < 0 || grid.isGhostRecord(rec) === this._dragGhostRow) {
+                index = i;
+                record = data;
+            }
+            // A pinned record is also in the unpinned area, so look for the same kind of row as the dragged one.
+            return grid.isGhostRecord(rec) === this._dragGhostRow;
         });
+        if (index < 0) {
+            this._dragRowIndex = -1;
+            return false;
+        }
+        this._dragRecord = record;
+        // With remote virtualization the row index counts the records before the loaded chunk.
+        this._dragRowIndex = index + (grid.verticalScrollContainer.isRemote ? grid.virtualizationState.startIndex ?? 0 : 0);
+        return true;
     }
 
     /** Returns the record of a data view entry, which can be a wrapper of the record. */
@@ -271,6 +307,10 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     }
 
     private cancelRemovedRowDrag() {
+        if (this._clicked && this._dragRecord !== null) {
+            // The data may have changed since the last check, so rowDragEnd resolves the current index.
+            this.findDragRecord();
+        }
         // When the drag already ended, e.g. a rowDragEnd handler removed the row, the ghost animates back and its transitionend ends the row drag.
         if (this.cancelDragInternal(null) && this.ghostElement) {
             // A dragEnd handler animates the ghost back, but the dragged row is gone.
@@ -284,7 +324,8 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     }
 
     private resetRowDragging() {
-        this._dragRow = null;
+        this._dragRecord = null;
+        this._dragRowIndex = -1;
         this.row.grid.dragRowID = null;
         this.row.grid.rowDragging = false;
         this.row.grid.cdr.detectChanges();

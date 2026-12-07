@@ -242,7 +242,8 @@ export class IgxGridCell implements CellType {
      * @memberof IgxGridCell
      */
     public update(val: any): void {
-        if (this.row?.deleted) {
+        // There is nothing to update when the row is not in the grid, e.g. its record was removed.
+        if (!this.row || this.row.deleted) {
             return;
         }
 

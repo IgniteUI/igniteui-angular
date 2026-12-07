@@ -618,6 +618,14 @@ describe('Row Drag Tests', () => {
                         expect(grid.rowList.toArray()).not.toContain(rows[lastIndex]);
                     };
 
+                    /** The dragged row resolves its index and cells through the dragged record, wherever it is now. */
+                    const verifyDraggedRow = (dragRow: RowType, record: any) => {
+                        expect(dragRow.data).toBe(record);
+                        expect(dragRow.key).toBe(record.ID);
+                        expect(dragRow.index).toBe(grid.dataView.indexOf(record));
+                        expect(dragRow.cells.find(cell => cell.column.field === 'ID').value).toBe(record.ID);
+                    };
+
                     const verifyRowDragEnded = () => {
                         expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
                         expect(rowDragDirective.ghostElement).toBeFalsy();
@@ -756,7 +764,14 @@ describe('Row Drag Tests', () => {
                         verifyRowDragEnded();
                         expect(dragEndSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cancelled: true }));
                         // The event carries the dragged record, not the one the row shows now.
-                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                        const dragRow: RowType = (grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData;
+                        expect(dragRow.data).toBe(draggedRecord);
+                        // The record is not in the grid, so its cells do not resolve another record.
+                        expect(dragRow.index).toBe(-1);
+                        expect(Array.from(dragRow.cells).every(cell => cell.value === undefined)).toBe(true);
+                        // Updating a cell edits no other record.
+                        expect(() => Array.from(dragRow.cells).find(cell => cell.column.field === 'ProductName').update('EDITED')).not.toThrow();
+                        expect(grid.data.some(rec => rec.ProductName === 'EDITED')).toBe(false);
                         expect(document.getElementsByClassName(CSS_CLASS_DRAG_INDICATOR_OFF).length).toEqual(0);
                     });
 
@@ -803,6 +818,53 @@ describe('Row Drag Tests', () => {
                         expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
                         expect(droppedSpy).toHaveBeenCalledTimes(1);
                         expect((droppedSpy.mock.calls[0][0] as IDropDroppedEventArgs).dragData.data).toBe(draggedRecord);
+                        verifyDraggedRow((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData, draggedRecord);
+                        verifyDraggedRow((droppedSpy.mock.calls[0][0] as IDropDroppedEventArgs).dragData, draggedRecord);
+                    });
+
+                    it('should update the dragged record through the cells of the drag data after sorting.', async () => {
+                        startRowDrag(1);
+                        const draggedID = rowToDrag.data.ID;
+                        const otherID = rows[2].data.ID;
+                        fixture.componentInstance.dropArea.dropped.subscribe((args: IDropDroppedEventArgs) => {
+                            args.dragData.cells.find(cell => cell.column.field === 'ProductName').update('EDITED');
+                        });
+
+                        grid.sort({ fieldName: 'ID', dir: SortingDirection.Desc, ignoreCase: false });
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+
+                        expect(grid.data.find(rec => rec.ID === draggedID).ProductName).toBe('EDITED');
+                        expect(grid.data.filter(rec => rec.ProductName === 'EDITED').length).toBe(1);
+                        expect(grid.data.find(rec => rec.ID === otherID).ProductName).not.toBe('EDITED');
+                    });
+
+                    it('should resolve the drag data through the dragged record when records are added or removed above it.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(2);
+                        const draggedRecord = rowToDrag.data;
+                        const records = fixture.componentInstance.data;
+
+                        // A record is added on top.
+                        fixture.componentInstance.data = [{ ...records[3], ID: 100 }, ...records];
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        verifyDraggedRow(rowDragDirective.data, draggedRecord);
+
+                        // Two records above it are removed.
+                        fixture.componentInstance.data = fixture.componentInstance.data.slice(2);
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        verifyDraggedRow(rowDragDirective.data, draggedRecord);
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+                        verifyDraggedRow((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData, draggedRecord);
                     });
 
                     it('should remove the ghost when a cancelled drag animates it back and a rowDragEnd handler removes the row.', async () => {
@@ -1809,6 +1871,26 @@ describe('Row Drag Tests', () => {
             fixture.detectChanges();
             expect(dragGrid.rowDragging).toBe(false);
             expect((dragGrid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+        });
+
+        it('should resolve the drag data through the dragged record after sorting.', async () => {
+            const draggedRecord = dragGrid.dataView[1].data;
+            vi.spyOn(dragGrid.rowDragEnd, 'emit');
+            startTreeRowDrag(draggedRecord);
+
+            dragGrid.sort({ fieldName: 'employeeID', dir: SortingDirection.Desc, ignoreCase: false });
+            fixture.detectChanges();
+            await wait();
+            fixture.detectChanges();
+            expect(dragGrid.rowDragging).toBe(true);
+
+            rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+            fixture.detectChanges();
+            const dragRow: RowType = (dragGrid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData;
+            expect(dragRow.data).toBe(draggedRecord);
+            expect(dragRow.index).toBe(dragGrid.dataView.findIndex(rec => rec.data === draggedRecord));
+            expect(dragRow.cells.find(cell => cell.column.field === 'employeeID').value).toBe(draggedRecord.employeeID);
+            expect(dragRow.treeRow.data).toBe(draggedRecord);
         });
 
         it('should cancel the drag when the parent of the dragged row is collapsed.', async () => {
