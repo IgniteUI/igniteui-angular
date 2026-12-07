@@ -65,7 +65,10 @@ All notable changes for each version of this project will be documented in this 
 - `IgxDateTimeEditorDirective`
     - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
-    - Row dragging is canceled and `rowDragEnd` is emitted when the dragged record is no longer shown in the grid, for example when it is removed, filtered out or moved to another page, or its parent row is collapsed, and when the dragged row is destroyed, for example when the grid is destroyed, renders fewer rows or `rowDraggable` is set to `false`. Previously the drag ghost could stay on the page, the grid kept its row dragging state and the row drag directive was kept in memory (#17807).
+    - Row dragging is canceled and `rowDragEnd` is emitted when the data of the grid changes and the dragged record is no longer shown in it, for example when it is removed, filtered out or moved to another page, or its parent row in a tree grid is collapsed, and when the dragged row is destroyed, for example when the grid is destroyed, renders fewer rows, the dragged pinned row is unpinned or `rowDraggable` is set to `false`. Previously the drag ghost could stay on the page, the grid kept its row dragging state and the row drag directive was kept in memory (#17807).
+        - The dragged record is found by its `primaryKey` value. Without a `primaryKey`, it is found by reference, so replacing it with a copy during the drag cancels the drag.
+        - With remote virtualization (`totalItemCount`), the grid holds only the loaded records, so a data change does not cancel the drag.
+        - Collapsing the parent row of a hierarchical grid child grid does not cancel the drag, because the dragged record is still in the data of the child grid.
     - `rowDragEnd` and the `dropped` event of a drop area carry the dragged record. Previously, when a sort or a data change during the drag showed another record in the dragged row, they carried that record.
 
 ## 22.3.2

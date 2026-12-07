@@ -34,6 +34,8 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     private _rowDragStarted = false;
     /** The dragged row, kept from the start of the row drag until it ends. */
     private _dragRow: RowType | null = null;
+    /** Whether the row drag ends when the ghost finishes animating back after the release. */
+    private _endOnReturn = false;
 
     /** @hidden @internal Row dragging handles Escape itself, so it can emit rowDragEnd and reset the grid state. */
     public override cancelOnEscape = false;
@@ -51,6 +53,10 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         if (this._clicked) {
             // Angular can destroy the row while it checks the views, so cancel once the check completes.
             Promise.resolve().then(() => this.cancelRemovedRowDrag());
+        } else if (this.animInProgress && this.ghostElement && !this._endOnReturn) {
+            // A cancelled drag animates the ghost back, but the row is gone and the base destroy removes
+            // the ghost's transitionend listener, so nothing would remove the ghost.
+            this._removeOnDestroy = true;
         }
         this._unsubscribe();
         super.ngOnDestroy();
@@ -60,6 +66,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         event.preventDefault();
         this._rowDragStarted = false;
         this._dragRow = null;
+        this._endOnReturn = false;
         this._removeOnDestroy = false;
         super.onPointerDown(event);
     }
@@ -72,10 +79,11 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         }
         if (this._dragStarted && !this._rowDragStarted) {
             this._rowDragStarted = true;
-            this._dragRow = this.data;
+            const dragRow: RowType = this.data;
+            this._dragRow = dragRow;
             const args: IRowDragStartEventArgs = {
                 dragDirective: this,
-                dragData: this._dragRow,
+                dragData: dragRow,
                 dragElement: this.row.nativeElement!,
                 cancel: false,
                 owner: this.row.grid
@@ -113,6 +121,8 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
             // The row view can show another record or be cached instead of destroyed when the data changes,
             // so check the grid data for the dragged record.
             this.subscription$.add(this.row.grid.verticalScrollContainer.dataChanged.subscribe(() => this.onGridDataChanged()));
+            // A rowDragStart handler may already have changed the data.
+            this.onGridDataChanged();
         }
     }
 
@@ -136,6 +146,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         const dropArea = this._lastDropArea;
         super.onPointerUp(event);
         if (!dropArea && this.ghostElement) {
+            this._endOnReturn = true;
             this.ghostElement.addEventListener('transitionend', this.transitionEndEvent, false);
         } else {
             this.endDragging();
@@ -215,25 +226,48 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
 
     /**
      * Cancels the row drag when the dragged record is no longer in the grid, e.g. it is removed, filtered out or on another page.
+     * With remote virtualization the grid holds only the loaded chunk, so scrolling replaces the data and the check is skipped.
      */
     private onGridDataChanged() {
-        if (this._clicked && this._dragRow && !this.isDraggedRecordInGrid()) {
-            // Emitted while Angular checks the views, so cancel once the check completes.
-            Promise.resolve().then(() => this.cancelRemovedRowDrag());
+        if (this._clicked && this._dragRow && !this.row.grid.verticalScrollContainer.isRemote) {
+            // Emitted while Angular checks the views, before e.g. the pinned records are updated,
+            // so check and cancel once the check completes.
+            Promise.resolve().then(() => {
+                if (this._clicked && this._dragRow && !this.isDraggedRecordInGrid()) {
+                    this.cancelRemovedRowDrag();
+                }
+            });
         }
     }
 
     private isDraggedRecordInGrid(): boolean {
         const grid = this.row.grid;
+        const primaryKey = grid.primaryKey;
         const key = this._dragRow!.key;
+        const draggedData = this._dragRow!.data;
+        // Without a primary key, or without a primary key value, the record is matched by reference.
+        const byReference = !primaryKey || key === undefined || key === null;
         return grid.dataView.some((rec: any) => {
-            // Pinned, merged and added rows reference their record. Remote virtualization can leave empty entries.
-            let data = rec?.recordRef ?? rec;
-            if (data && grid.isTreeRow?.(data)) {
-                data = data.data;
+            const data = this.getRecordData(rec);
+            if (!data) {
+                return false;
             }
-            return (grid.primaryKey ? data?.[grid.primaryKey] : data) === key;
+            return byReference ? data === draggedData : data[primaryKey] === key;
         });
+    }
+
+    /** Returns the record of a data view entry, which can be a wrapper of the record. */
+    private getRecordData(rec: any): any {
+        const grid = this.row.grid;
+        let data = rec;
+        // Pinned rows in the unpinned area, merged and added rows reference their record.
+        if (data && (grid.isGhostRecord(data) || grid.isRecordMerged(data) || (data.addRow && data.recordRef))) {
+            data = data.recordRef;
+        }
+        if (data && grid.isTreeRow?.(data)) {
+            data = data.data;
+        }
+        return data;
     }
 
     private cancelRemovedRowDrag() {
@@ -265,6 +299,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         if (this.ghostElement) {
             this.ghostElement.removeEventListener('transitionend', this.transitionEndEvent, false);
         }
+        this._endOnReturn = false;
         this.endDragging();
     };
 
