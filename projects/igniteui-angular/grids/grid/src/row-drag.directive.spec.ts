@@ -13,7 +13,7 @@ import { IgxDragIndicatorIconDirective, IgxRowDragDirective, IgxRowDragGhostDire
 import { IRowDragStartEventArgs, IRowDragEndEventArgs } from 'igniteui-angular/grids/core';
 import { IDropDroppedEventArgs, IgxDropDirective } from 'igniteui-angular/directives';
 
-import { GridSelectionMode } from 'igniteui-angular/grids/core';
+import { GridSelectionMode, RowPinningPosition } from 'igniteui-angular/grids/core';
 import { CellType, GridType, RowType } from 'igniteui-angular/grids/core';
 import { IgxRowDirective } from 'igniteui-angular/grids/core';
 import { NgStyle } from '@angular/common';
@@ -1059,6 +1059,51 @@ describe('Row Drag Tests', () => {
 
                         verifyRowDragEnded();
                         expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    /** Drags the pinned row or its unpinned copy, and changes the data while the record stays in place. */
+                    const verifyPinnedRowDrag = async (position: RowPinningPosition) => {
+                        const draggedRecord = rows[1].data;
+                        grid.pinning = { rows: position };
+                        grid.pinRow(draggedRecord.ID);
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        for (const inPinnedArea of [true, false]) {
+                            rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                                .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                                .find(dir => dir.data.data === draggedRecord && !(dir as any)._data.disabled === inPinnedArea);
+                            const index = rowDragDirective.data.index;
+                            startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                            dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                            rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                            rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                            fixture.detectChanges();
+
+                            grid.sort({ fieldName: 'ID', dir: SortingDirection.Asc, ignoreCase: false });
+                            fixture.detectChanges();
+                            await wait();
+                            fixture.detectChanges();
+                            // The drag data resolves the dragged row, not the other row of the pinned record.
+                            expect(grid.rowDragging).toBe(true);
+                            expect(rowDragDirective.data.index).toBe(index);
+                            expect(rowDragDirective.data.disabled).toBe(!inPinnedArea);
+
+                            rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                            fixture.detectChanges();
+                            grid.clearSort();
+                            fixture.detectChanges();
+                        }
+                    };
+
+                    it('should resolve the dragged pinned row or its unpinned copy after the data changes with rows pinned on top.', async () => {
+                        // The pinned row comes first in the data view.
+                        await verifyPinnedRowDrag(RowPinningPosition.Top);
+                    });
+
+                    it('should resolve the dragged pinned row or its unpinned copy after the data changes with rows pinned at the bottom.', async () => {
+                        // The unpinned copy comes first in the data view.
+                        await verifyPinnedRowDrag(RowPinningPosition.Bottom);
                     });
 
                     it('should cancel the drag when the record of the dragged row is removed and a group row takes its place.', async () => {

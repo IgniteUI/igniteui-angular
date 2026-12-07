@@ -46,8 +46,8 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
     private _dragRowIndex = -1;
     /** Whether the grid data changed since the row index of the dragged record was found. */
     private _dragRowIndexChanged = false;
-    /** Whether the dragged row is the copy of a pinned row in the unpinned area. */
-    private _dragGhostRow = false;
+    /** Whether the dragged row is in the pinned area, and not the copy of a pinned row in the unpinned area. */
+    private _dragInPinnedArea = false;
     /** Whether the row drag ends when the ghost finishes animating back after the release. */
     private _endOnReturn = false;
 
@@ -96,7 +96,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
             this._dragRecord = this.row.data;
             this._dragKey = this.row.key;
             this._dragRowIndex = this.row.index;
-            this._dragGhostRow = !!this.row.disabled;
+            this._dragInPinnedArea = !!this.row.pinned && !this.row.disabled;
             const dragRow: RowType = this.data;
             const args: IRowDragStartEventArgs = {
                 dragDirective: this,
@@ -286,12 +286,13 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
             if (!data || (byReference ? data !== this._dragRecord : data[primaryKey] !== key)) {
                 return false;
             }
-            if (index < 0 || grid.isGhostRecord(rec) === this._dragGhostRow) {
+            // A pinned record is also in the unpinned area, so look for the row in the same area as the dragged one.
+            const sameArea = grid.isRecordPinnedByViewIndex(i) === this._dragInPinnedArea;
+            if (index < 0 || sameArea) {
                 index = i;
                 record = data;
             }
-            // A pinned record is also in the unpinned area, so look for the same kind of row as the dragged one.
-            return grid.isGhostRecord(rec) === this._dragGhostRow;
+            return sameArea;
         });
         if (index < 0) {
             this._dragRowIndex = -1;
@@ -312,7 +313,7 @@ export class IgxRowDragDirective extends IgxDragDirective implements OnDestroy {
         }
         let data = rec;
         // Pinned rows in the unpinned area, merged and added rows reference their record.
-        if (data && (grid.isGhostRecord(data) || grid.isRecordMerged(data) || (data.addRow && data.recordRef))) {
+        if (grid.isGhostRecord(data) || grid.isRecordMerged(data) || (data.addRow && data.recordRef)) {
             data = data.recordRef;
         }
         if (data && grid.isTreeRow?.(data)) {
