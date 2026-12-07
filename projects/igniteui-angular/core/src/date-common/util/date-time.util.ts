@@ -548,7 +548,7 @@ export abstract class DateTimeUtil {
     }
 
     private static trimEmptyPlaceholders(value: string, promptChar?: string): string {
-        const result = value.replace(new RegExp(promptChar || '_', 'g'), '');
+        const result = value.replaceAll(promptChar || '_', '');
         return result;
     }
 
@@ -557,7 +557,7 @@ export abstract class DateTimeUtil {
     }
 
     private static toTwelveHourFormat(value: string, promptChar = '_'): number {
-        let hour = parseInt(value.replace(new RegExp(promptChar, 'g'), '0'), 10);
+        let hour = parseInt(value.replaceAll(promptChar, '0'), 10);
         if (hour > 12) {
             hour -= 12;
         } else if (hour === 0) {

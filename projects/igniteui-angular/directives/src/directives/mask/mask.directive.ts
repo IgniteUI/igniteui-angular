@@ -1,6 +1,6 @@
 import { Directive, ElementRef, EventEmitter, HostListener, Output, PipeTransform, Renderer2, Input, OnInit, AfterViewChecked, booleanAttribute, inject } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { MaskParsingService, MaskOptions, parseMask } from './mask-parsing.service';
+import { MaskParsingService, MaskOptions, normalizePrompt, parseMask } from './mask-parsing.service';
 import { IBaseEventArgs, PlatformUtil } from 'igniteui-angular/core';
 import { noop } from 'rxjs';
 
@@ -40,12 +40,22 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     /**
      * Sets the character representing a fillable spot in the input mask.
      * Default value is "'_'".
+     *
+     * Only the first character is used. A mask flag (`a`, `A`, `C`, `L`, `0`, `9`, `#`, `&`, `?`)
+     * and a character that takes two UTF-16 code units, such as most emoji, are rejected.
+     * The previous prompt character then stays in effect.
      * ```html
      * <input [promptChar] = "'/'">
      * ```
      */
     @Input()
-    public promptChar = '_';
+    public get promptChar(): string {
+        return this._promptChar;
+    }
+
+    public set promptChar(value: string) {
+        this._promptChar = normalizePrompt(value, this._promptChar);
+    }
 
     /**
      * Specifies if the bound value includes the formatting symbols.
@@ -102,8 +112,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     /** @hidden */
     protected get maskOptions(): MaskOptions {
         const format = this.mask || this.defaultMask;
-        const promptChar = this.promptChar && this.promptChar.substring(0, 1);
-        return { format, promptChar };
+        return { format, promptChar: this.promptChar };
     }
 
     /** @hidden */
@@ -137,6 +146,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     private _start = 0;
     private _key: string;
     private _mask: string;
+    private _promptChar = '_';
     private _oldText = '';
     private _dataValue = '';
     private _droppedData: string;
@@ -318,10 +328,6 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
 
     /** @hidden */
     public writeValue(value: string): void {
-        if (this.promptChar && this.promptChar.length > 1) {
-            this.maskOptions.promptChar = this.promptChar.substring(0, 1);
-        }
-
         this.inputValue = value ? this.maskParser.applyMask(value, this.maskOptions) : '';
         if (this.displayValuePipe) {
             this.inputValue = this.displayValuePipe.transform(this.inputValue);
