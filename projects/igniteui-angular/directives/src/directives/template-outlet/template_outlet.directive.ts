@@ -83,6 +83,44 @@ export class IgxTemplateOutletDirective implements OnChanges {
         }
     }
 
+    /**
+     * Checks whether a view is inserted in the outlet.
+     *
+     * @hidden @internal
+     * @param view The view to look for.
+     * @returns `true` when the view is in the outlet's view container.
+     * @example
+     * ```typescript
+     * const attached = outlet.hasAttachedView(view);
+     * ```
+     */
+    public hasAttachedView(view: EmbeddedViewRef<any>): boolean {
+        return this._viewContainerRef.indexOf(view) !== -1;
+    }
+
+    /**
+     * Removes a view from the cache without destroying it, so the outlet does not insert it again.
+     * Unlike `cleanView`, it finds the view itself rather than its template ID, because a reused view
+     * gets the new context, so its template ID can differ from the key it is cached under.
+     *
+     * @hidden @internal
+     * @param view The view to remove.
+     * @example
+     * ```typescript
+     * outlet.uncacheView(view);
+     * view.destroy();
+     * ```
+     */
+    public uncacheView(view: EmbeddedViewRef<any>): void {
+        for (const collection of this._embeddedViewsMap.values()) {
+            for (const [id, cachedView] of collection) {
+                if (cachedView === view) {
+                    collection.delete(id);
+                }
+            }
+        }
+    }
+
     private _recreateView(): void {
         const prevIndex = this._viewContainerRef.indexOf(this._viewRef);
 

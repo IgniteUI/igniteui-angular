@@ -33,7 +33,8 @@ import {
     InjectionToken,
     SimpleChanges,
     OnChanges,
-    IterableDiffer
+    IterableDiffer,
+    AfterRenderRef
 } from '@angular/core';
 import {
     areEqualArrays,
@@ -3372,6 +3373,9 @@ export abstract class IgxGridBaseDirective implements GridType,
     private _sortingStrategy!: IGridSortingStrategy;
     private _pinning: IPinningConfig = { columns: ColumnPinningPosition.Start };
     private _shouldRecalcRowHeight = false;
+    private _recordViewsCleanup: AfterRenderRef | null = null;
+    private _recordViewsData: any[] | null = null;
+    private _recordViewsPipeTrigger = 0;
 
     private _hostWidth!: string;
     private _advancedFilteringOverlayId!: string;
@@ -4235,6 +4239,7 @@ export abstract class IgxGridBaseDirective implements GridType,
             this._shouldRecalcRowHeight = false;
             this.updateDefaultRowHeight();
         }
+        this.scheduleRemovedRecordViewsCleanup();
         this.dataChanged.emit(event);
     }
 
@@ -4406,6 +4411,7 @@ export abstract class IgxGridBaseDirective implements GridType,
             return;
         }
 
+        this.checkRecordViewsData();
         if (this._cdrRequestRepaint) {
             this.resetNotifyChanges();
             this.calculateGridSizes();
@@ -6561,6 +6567,82 @@ export abstract class IgxGridBaseDirective implements GridType,
     protected viewDetachHandler(args: IViewChangeEventArgs) {
         if (this.actionStrip && args.view.rootNodes.find(x => x === this.actionStrip.context?.element.nativeElement)) {
             this.actionStrip.hide();
+        }
+    }
+
+    /**
+     * The cached views of records by row ID, such as master-detail views and child grids. An entry holds the
+     * `view`, the `owner` outlet it is in or was last in, and the `creator` outlet that created it, which keeps
+     * the view in its own cache as well. The grid destroys the views of records that leave its data.
+     *
+     * @hidden @internal
+     * @returns The cached views, or `null` when the grid does not cache views of records.
+     */
+    protected get recordViews(): Map<any, IViewChangeEventArgs & { creator: IgxTemplateOutletDirective }> | null {
+        return null;
+    }
+
+    /**
+     * Starts the cleanup of record views when the data changes. A record can leave the data while the
+     * rendered rows stay the same, for example when another page or a filter hides it.
+     */
+    private checkRecordViewsData(): void {
+        if (this.data === this._recordViewsData && this.pipeTrigger === this._recordViewsPipeTrigger) {
+            return;
+        }
+
+        this._recordViewsData = this.data;
+        this._recordViewsPipeTrigger = this.pipeTrigger;
+        this.scheduleRemovedRecordViewsCleanup();
+    }
+
+    /**
+     * Destroys the cached views of records that left the data once the rows render the new data. The rows
+     * move, detach or reuse these views while they render, so only then are the views of removed records
+     * detached. Records that filtering, paging or a collapsed row or group hides are still in the data,
+     * so they keep their views.
+     */
+    private scheduleRemovedRecordViewsCleanup(): void {
+        if (this._recordViewsCleanup || !this.recordViews?.size) {
+            return;
+        }
+
+        this._recordViewsCleanup = runAfterRenderOnce(this.injector, () => {
+            this._recordViewsCleanup = null;
+            this.destroyRemovedRecordViews();
+        });
+    }
+
+    private destroyRemovedRecordViews(): void {
+        const cache = this.recordViews;
+        // With remote virtualization the data holds only the loaded records, and a record that is not
+        // loaded comes back when it is scrolled into view again.
+        if (!cache?.size || this.verticalScrollContainer?.isRemote) {
+            return;
+        }
+
+        // A view that a row shows belongs to a record in the data.
+        const detached = new Map([...cache].filter(([, { view, owner }]) => !owner.hasAttachedView(view)));
+        // Keeps the view of a record that is still in the data, and tells when no view is left to destroy.
+        const keepViewOf = (record: any) => {
+            detached.delete(this.gridAPI.get_row_id(record));
+            return !detached.size;
+        };
+        if (!detached.size || this.gridAPI.get_all_data().some(keepViewOf)) {
+            return;
+        }
+        if (this.transactions.enabled && this.transactions.getAggregatedChanges(true)
+            .some(transaction => transaction.type === TransactionType.ADD && keepViewOf(transaction.newValue))) {
+            return;
+        }
+
+        for (const [rowID, { view, creator }] of detached) {
+            // The creator outlet would insert the destroyed view again if the record came back.
+            creator.uncacheView(view);
+            if (!view.destroyed) {
+                view.destroy();
+            }
+            cache.delete(rowID);
         }
     }
 
