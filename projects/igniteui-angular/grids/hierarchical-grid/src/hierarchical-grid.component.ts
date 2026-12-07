@@ -34,6 +34,7 @@ import { IgxColumnComponent, } from 'igniteui-angular/grids/core';
 import { IgxHierarchicalGridNavigationService } from './hierarchical-grid-navigation.service';
 import { IgxGridSummaryService } from 'igniteui-angular/grids/core';
 import { IgxHierarchicalGridBaseDirective } from './hierarchical-grid-base.directive';
+import { Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { CellType, GridType, IGX_GRID_BASE, IGX_GRID_SERVICE_BASE, RowType } from 'igniteui-angular/grids/core';
 import { IgxRowIslandAPIService } from './row-island-api.service';
@@ -76,7 +77,7 @@ let NEXT_ID = 0;
     encapsulation: ViewEncapsulation.None,
     imports: [NgClass]
 })
-export class IgxChildGridRowComponent implements AfterViewInit, OnInit {
+export class IgxChildGridRowComponent implements AfterViewInit, OnInit, OnDestroy {
     /* blazorSuppress */
     public readonly gridAPI = inject<IgxHierarchicalGridAPIService>(IGX_GRID_SERVICE_BASE);
     /* blazorSuppress */
@@ -192,6 +193,7 @@ export class IgxChildGridRowComponent implements AfterViewInit, OnInit {
     public expanded = false;
 
     private _data: any;
+    private _layoutChangeSubscription?: Subscription;
 
     /**
      * @hidden
@@ -208,7 +210,7 @@ export class IgxChildGridRowComponent implements AfterViewInit, OnInit {
         this.hGrid = ref.instance;
         this.hGrid.setDataInternal(this.data.childGridsData[this.layout.key]);
         (this.hGrid.nativeElement as any)["__componentRef"] = ref;
-        this.layout.layoutChange.subscribe((ch) => {
+        this._layoutChangeSubscription = this.layout.layoutChange.subscribe((ch) => {
             this._handleLayoutChanges(ch);
         });
         const changes = this.layout.initialChanges;
@@ -247,6 +249,18 @@ export class IgxChildGridRowComponent implements AfterViewInit, OnInit {
         });
 
         this.hGrid.cdr.detectChanges();
+    }
+
+    /**
+     * @hidden
+     */
+    public ngOnDestroy() {
+        this._layoutChangeSubscription?.unsubscribe();
+        if (this.hGrid) {
+            // The child grid of a removed record is destroyed while the root grid lives on.
+            this.parentGrid.gridAPI.unsetChildGrid(this.hGrid);
+            this.layout.rowIslandAPI.unsetChildGrid(this.hGrid);
+        }
     }
 
     protected setupEventEmitters() {
@@ -462,7 +476,7 @@ export class IgxHierarchicalGridComponent extends IgxHierarchicalGridBaseDirecti
     private _data: any;
     private _schemaSetByUser = false;
     private h_id = `igx-hierarchical-grid-${NEXT_ID++}`;
-    private childGridTemplates: Map<any, any> = new Map();
+    private childGridTemplates = new Map<any, IViewChangeEventArgs & { creator: IgxTemplateOutletDirective }>();
 
     /**
      * Gets/Sets the value of the `id` attribute.
@@ -757,7 +771,7 @@ export class IgxHierarchicalGridComponent extends IgxHierarchicalGridBaseDirecti
                 const cachedData = this.childGridTemplates.get(rowData.rowID);
                 if (cachedData) {
                     const tmlpOutlet = cachedData.owner;
-                    tmlpOutlet._viewContainerRef.detach(0);
+                    tmlpOutlet['_viewContainerRef'].detach(0);
                 }
             }
         });
@@ -1014,6 +1028,13 @@ export class IgxHierarchicalGridComponent extends IgxHierarchicalGridBaseDirecti
     }
 
     /**
+     * @hidden @internal
+     */
+    protected override get recordViews() {
+        return this.childGridTemplates;
+    }
+
+    /**
      * @hidden
      */
     public isRowHighlighted(rowData: any) {
@@ -1189,7 +1210,7 @@ export class IgxHierarchicalGridComponent extends IgxHierarchicalGridBaseDirecti
     public viewCreatedHandler(args: IViewChangeEventArgs) {
         if (this.isChildGridRecord(args.context.$implicit)) {
             const key = args.context.$implicit.rowID;
-            this.childGridTemplates.set(key, args);
+            this.childGridTemplates.set(key, { ...args, creator: args.owner });
         }
     }
 
@@ -1201,7 +1222,7 @@ export class IgxHierarchicalGridComponent extends IgxHierarchicalGridBaseDirecti
             // view was moved, update owner in cache
             const key = args.context.$implicit.rowID;
             const cachedData = this.childGridTemplates.get(key);
-            cachedData.owner = args.owner;
+            cachedData!.owner = args.owner;
 
             this.childLayoutList.forEach((layout) => {
                 const relatedGrid = this.gridAPI.getChildGridByID(layout.key, args.context.$implicit.rowID);
