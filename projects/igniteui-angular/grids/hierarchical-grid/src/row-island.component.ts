@@ -428,7 +428,8 @@ export class IgxRowIslandComponent extends IgxHierarchicalGridBaseDirective
                 .subscribe(() => grid.toolbarOutlet.createEmbeddedView(this.toolbarTemplate, { $implicit: grid }, { injector: grid.toolbarOutlet.injector }));
             grid.rendered$.pipe(first(), filter(() => !!this.paginatorTemplate))
                 .subscribe(() => {
-                    this.rootGrid.paginatorList!.changes.pipe(takeUntil(this.destroy$)).subscribe((changes: QueryList<IgxPaginatorComponent>) => {
+                    // The child grid of a removed record is destroyed while the row island lives on.
+                    this.rootGrid.paginatorList!.changes.pipe(takeUntil(this.destroy$), takeUntil(grid.destroy$)).subscribe((changes: QueryList<IgxPaginatorComponent>) => {
                         changes.forEach(p => {
                             if (grid.footer?.nativeElement.contains(p.nativeElement)) {
                                 // Optimize update only for those grids that have related changed paginator.
