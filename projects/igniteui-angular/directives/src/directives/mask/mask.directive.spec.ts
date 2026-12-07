@@ -594,6 +594,95 @@ describe('igxMask', () => {
         expect(inputHTMLElement.value).toEqual('(123) __67-890');
     });
 
+    it('should reject a typed emoji and keep the mask length', () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = 'CCC';
+        fixture.detectChanges();
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(input.value).toEqual('___');
+
+        UIInteractions.simulateTyping('😀', inputElement);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('___');
+        expect(input.selectionStart).toEqual(0);
+        expect(input.selectionEnd).toEqual(0);
+        expect(fixture.componentInstance.value).toEqual('');
+    });
+
+    it('should reject a pasted emoji and keep the value and the literals', () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '(CCC) CCC';
+        fixture.detectChanges();
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(input.value).toEqual('(___) ___');
+
+        UIInteractions.simulatePaste('abcd', inputElement, 1, 1);
+        fixture.detectChanges();
+        expect(input.value).toEqual('(abc) d__');
+
+        UIInteractions.simulatePaste('😀', inputElement, 2, 2);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('(abc) d__');
+        expect(input.selectionStart).toEqual(2);
+        expect(input.selectionEnd).toEqual(2);
+
+        // the characters before the emoji are placed, the mask stops at it
+        UIInteractions.simulatePaste('e😀f', inputElement, 7, 7);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('(abc) de_');
+        expect(input.value.length).toEqual(9);
+        expect(fixture.componentInstance.value).toEqual('abcde');
+    });
+
+    it('should reject a mask flag as a prompt character and keep the typed characters', async () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '00/00';
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.componentInstance.maskDirective.promptChar = '0';
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(input.value).toEqual('__/__');
+
+        UIInteractions.simulateTyping('10', inputElement);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('10/__');
+        expect(fixture.componentInstance.value).toEqual('10');
+    });
+
+    it('should keep the previous prompt character when the next one is rejected', () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '00/00';
+        fixture.detectChanges();
+        const maskDirective = fixture.componentInstance.maskDirective;
+        const inputElement = fixture.debugElement.query(By.css('input'));
+
+        maskDirective.promptChar = '*-';
+        expect(maskDirective.promptChar).toEqual('*');
+
+        maskDirective.promptChar = '#';
+        expect(maskDirective.promptChar).toEqual('*');
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(inputElement.nativeElement.value).toEqual('**/**');
+    });
+
     it('should handle deleteContentBackward input event after compositionend (line 209 branch)', async () => {
         // This test covers the branch at line 209 of mask.directive.ts:
         // After compositionend, Chromium fires an input event with inputType='deleteContentBackward'.

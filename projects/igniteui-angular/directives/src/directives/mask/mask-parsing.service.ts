@@ -34,6 +34,20 @@ interface ParsedMask {
 const replaceCharAt = (string: string, idx: number, char: string) =>
     `${string.substring(0, idx)}${char}${string.substring(idx + 1)}`;
 
+/** Returns whether `char` starts with a UTF-16 surrogate, half of an astral character. */
+const isSurrogate = (char: string) => (char.charCodeAt(0) & 0xf800) === 0xd800;
+
+/**
+ * Returns the first character of the prompt. Falls back to `current` for an empty prompt,
+ * for an astral character and for a mask flag, which can't be told apart from typed input.
+ *
+ * @hidden
+ */
+export function normalizePrompt(value: string | null | undefined, current: string): string {
+    const char = value ? value.substring(0, 1) : current;
+    return FLAGS.has(char) || isSurrogate(char) ? current : char;
+}
+
 
 export function parseMask(format: string): ParsedMask {
     const literals = new Map<number, string>();
@@ -161,8 +175,15 @@ export class MaskParsingService {
         return { value: maskedValue, end: cursor };
     }
 
-    /** Validates only non literal positions. */
+    /**
+     * Validates only non literal positions. A position holds one UTF-16 code unit,
+     * so an astral character, such as most emoji, never fits.
+     */
     private validateCharOnPosition(inputChar: string, position: number, mask: string): boolean {
+        if (isSurrogate(inputChar)) {
+            return false;
+        }
+
         const regex = REGEX.get(mask.charAt(position));
         return regex ? regex.test(inputChar) : false;
     }
