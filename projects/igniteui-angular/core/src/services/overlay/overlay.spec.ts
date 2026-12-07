@@ -723,6 +723,24 @@ describe('igxOverlay', () => {
             overlay.detachAll();
         });
 
+        it('Should not add the modal backdrop when shown several times and hidden in the same frame.', async () => {
+            const fixture = TestBed.createComponent(EmptyPageComponent);
+            fixture.detectChanges();
+            const overlay = fixture.componentInstance.overlay;
+            const id = overlay.attach(SimpleDynamicComponent, fixture.componentInstance.viewContainerRef);
+            const wrapper = overlay.getOverlayById(id).wrapperElement;
+
+            overlay.show(id);
+            overlay.show(id);
+            overlay.show(id);
+            overlay.hide(id);
+            await nextFrame();
+
+            expect(wrapper.classList.contains(CLASS_OVERLAY_WRAPPER_MODAL)).toBe(false);
+
+            overlay.detachAll();
+        });
+
         it('Should add the modal backdrop when shown again in the same frame it is hidden.', async () => {
             const fixture = TestBed.createComponent(EmptyPageComponent);
             fixture.detectChanges();

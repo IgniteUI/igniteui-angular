@@ -1066,6 +1066,9 @@ export class IgxOverlayService implements OnDestroy {
             const wrapperElement = info.elementRef!.nativeElement.parentElement.parentElement;
             wrapperElement.classList.remove('igx-overlay__wrapper');
             this.applyAnimationParams(wrapperElement, info.settings!.positionStrategy!.settings.openAnimation);
+            if (info.modalClassesFrame !== undefined) {
+                cancelAnimationFrame(info.modalClassesFrame);
+            }
             info.modalClassesFrame = requestAnimationFrame(() => {
                 wrapperElement.classList.add('igx-overlay__wrapper--modal');
             });
