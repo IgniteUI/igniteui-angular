@@ -34,6 +34,20 @@ igx-tab-content {
     color: var(--ig-gray-600);
 }
 
+.repro-actions {
+    margin-block-end: 16px;
+}
+
+// The element is part of the selector so it wins over the `:host p` color.
+p.repro-verdict {
+    font-weight: 600;
+    color: var(--ig-success-700);
+
+    &--bug {
+        color: var(--ig-error-500);
+    }
+}
+
 .pin-icon {
     cursor: pointer;
     color: var(--ig-gray-600);

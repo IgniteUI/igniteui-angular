@@ -645,6 +645,44 @@ describe('igxMask', () => {
         expect(fixture.componentInstance.value).toEqual('abcde');
     });
 
+    it('should reject a mask flag as a prompt character and keep the typed characters', async () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '00/00';
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.componentInstance.maskDirective.promptChar = '0';
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(input.value).toEqual('__/__');
+
+        UIInteractions.simulateTyping('10', inputElement);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('10/__');
+        expect(fixture.componentInstance.value).toEqual('10');
+    });
+
+    it('should keep the previous prompt character when the next one is rejected', () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '00/00';
+        fixture.detectChanges();
+        const maskDirective = fixture.componentInstance.maskDirective;
+        const inputElement = fixture.debugElement.query(By.css('input'));
+
+        maskDirective.promptChar = '*-';
+        expect(maskDirective.promptChar).toEqual('*');
+
+        maskDirective.promptChar = '#';
+        expect(maskDirective.promptChar).toEqual('*');
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+        expect(inputElement.nativeElement.value).toEqual('**/**');
+    });
+
     it('should convert typed digits of other numbering systems to ASCII', async () => {
         const fixture = TestBed.createComponent(DefMaskComponent);
         fixture.componentInstance.mask = '(000) 000';

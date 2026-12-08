@@ -105,7 +105,7 @@ A run of typed characters is a single undo step, and so is a run of deletes in t
 | `maxValue` | Date \| string | Sets the maximum value required for the editor to remain valid. |
 | `spinLoop` | boolean | Loop over the currently spun segment. |
 | `spinDelta` | DatePartDeltas | Delta values used to increment or decrement each editor date part on spin actions. All values default to `1`.
-| `promptChar` | string | Defines the empty characters in the mask. |
+| `promptChar` | string | Defines the empty characters in the mask. Only the first character is used. A mask rule character of `igxMask`, such as `0` or `L`, and an emoji are rejected, and the previous prompt character, `_` by default, stays in effect. |
 | `locale` | string | Locale settings used in displayFormat. |
 
 #### Methods
