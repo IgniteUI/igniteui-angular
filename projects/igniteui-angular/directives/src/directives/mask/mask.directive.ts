@@ -261,12 +261,13 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     }
 
     /** @hidden @internal */
-    @HostListener('pointerdown')
-    public onPointerDown(): void {
+    @HostListener('pointerdown', ['$event'])
+    public onPointerDown(event: PointerEvent): void {
         // A click moves the caret or changes the selection, so the next edit starts a new history step.
         this.history.endRun();
-        // A disabled input gets the pointer events of a press, but no focus, click or blur to end the press.
-        this._pointerDown = !this.nativeElement.matches(':disabled');
+        // Only a press with the primary button ends with a click. A disabled input gets the pointer events
+        // of a press, but no focus, click or blur to end the press.
+        this._pointerDown = event.button === 0 && !this.nativeElement.matches(':disabled');
         // A press that ended outside of the input sent no click, so its pending selection is dropped here.
         this._selectOnClick = false;
     }
@@ -275,6 +276,16 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     @HostListener('pointercancel')
     public onPointerCancel(): void {
         // A touch that starts on the input and scrolls the page is canceled. It sends no focus and no click.
+        this.endPress();
+    }
+
+    /** @hidden @internal */
+    @HostListener('contextmenu')
+    public onContextMenu(): void {
+        // A press that opens the context menu sends no click, so the selection left to the click is made here.
+        if (this._selectOnClick && this.maskIsEmpty) {
+            this.selectAll();
+        }
         this.endPress();
     }
 

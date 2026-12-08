@@ -8,14 +8,14 @@ import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IgxInputGroupComponent, IgxInputDirective } from '../../../../input-group/src/public_api';
 import { ControlsFunction } from '../../../../test-utils/controls-functions.spec';
-import { UIInteractions } from '../../../../test-utils/ui-interactions.spec';
+import { parkPointer, UIInteractions } from '../../../../test-utils/ui-interactions.spec';
 import { ViewEncapsulation } from '@angular/core';
 import localeJa from "@angular/common/locales/ja";
 import localeBg from "@angular/common/locales/bg";
 import { DatePart } from 'igniteui-angular/core';
 import { MaskParsingService } from '../mask/mask-parsing.service';
 import { removeUnicodeSpaces } from 'igniteui-angular/test-utils/helper-utils.spec';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 describe('IgxDateTimeEditor', () => {
@@ -568,7 +568,7 @@ describe('IgxDateTimeEditor', () => {
                 expect(input.value).toEqual('05/04/2003');
 
                 input.setSelectionRange(input.value.length, input.value.length);
-                inputElement.triggerEventHandler('pointerdown', {});
+                inputElement.triggerEventHandler('pointerdown', { button: 0 });
                 inputElement.triggerEventHandler('click', {});
                 expect(input.selectionStart).toEqual(0);
                 expect(input.selectionEnd).toEqual(input.value.length);
@@ -589,6 +589,7 @@ describe('IgxDateTimeEditor', () => {
 
                 // The click lands inside the mask, not after it
                 const x = parseFloat(getComputedStyle(input).paddingLeft) + 20;
+                onTestFinished(() => parkPointer());
                 await userEvent.click(input, { position: { x, y: input.clientHeight / 2 } });
                 expect(input.value).toEqual('__/__/____');
                 expect(input.selectionStart).toEqual(0);
@@ -605,7 +606,7 @@ describe('IgxDateTimeEditor', () => {
                 const input = inputElement.nativeElement as HTMLInputElement;
 
                 // The press brings the focus, but the pointer is released outside, so the editor gets no click
-                inputElement.triggerEventHandler('pointerdown', {});
+                inputElement.triggerEventHandler('pointerdown', { button: 0 });
                 input.focus();
                 expect(input.value).toEqual('__/__/____');
                 expect(input.selectionStart).toEqual(input.selectionEnd);

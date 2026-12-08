@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormControl, UntypedFormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormField, disabled, form as signalForm, required } from '@angular/forms/signals';
 import { NoopAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
-import { nextFrame, UIInteractions } from '../../../test-utils/ui-interactions.spec';
+import { nextFrame, parkPointer, UIInteractions } from '../../../test-utils/ui-interactions.spec';
 import { IgxHintDirective, IgxInputGroupComponent, IgxInputState, IgxLabelDirective, IgxPrefixDirective, IgxSuffixDirective } from '../../../input-group/src/public_api';
 import { IgxCalendarComponent } from '../../../calendar/src/public_api';
 import { IgxCalendarContainerComponent } from './calendar-container/calendar-container.component';
@@ -20,7 +20,7 @@ import { registerLocaleData } from "@angular/common";
 import localeES from "@angular/common/locales/es";
 import localeBg from "@angular/common/locales/bg";
 import { IgxDateTimeEditorDirective } from '../../../directives/src/directives/date-time-editor/date-time-editor.directive';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 const DATE_PICKER_TOGGLE_ICON = 'calendar_today';
@@ -56,6 +56,7 @@ describe('IgxDatePicker', () => {
 
             // The click lands inside the mask, not after it
             const x = parseFloat(getComputedStyle(input).paddingLeft) + 20;
+            onTestFinished(() => parkPointer());
             await userEvent.click(input, { position: { x, y: input.clientHeight / 2 } });
             // The input also selects its text in the frame after the focus, see IgxTextSelectionDirective
             await nextFrame();

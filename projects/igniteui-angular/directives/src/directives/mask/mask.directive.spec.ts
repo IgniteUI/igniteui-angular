@@ -3,13 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { IgxMaskDirective } from './mask.directive';
 
-import { UIInteractions } from '../../../../test-utils/ui-interactions.spec';
+import { parkPointer, UIInteractions } from '../../../../test-utils/ui-interactions.spec';
 import { MaskParsingService, Replaced } from './mask-parsing.service';
 import { By } from '@angular/platform-browser';
 import { IgxInputGroupComponent } from '../../../../input-group/src/input-group/input-group.component';
 import { IgxInputDirective } from 'igniteui-angular/input-group';
 import { PlatformUtil } from 'igniteui-angular/core';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 describe('igxMask', () => {
@@ -823,6 +823,9 @@ describe('igxMask', () => {
         const clickAfterText = (element: HTMLInputElement) =>
             userEvent.click(element, { position: { x: element.clientWidth - 2, y: element.clientHeight / 2 } });
 
+        // The real clicks leave the pointer over the content of the tests that run next in the same page
+        afterEach(() => parkPointer());
+
         const expectSelection = (element: HTMLInputElement, start: number, end = start) => {
             expect(element.selectionStart).toEqual(start);
             expect(element.selectionEnd).toEqual(end);
@@ -863,7 +866,7 @@ describe('igxMask', () => {
 
             // WebKit moves the caret of a click after the click event when the press lands on selected text,
             // so the focus of a press selects nothing
-            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('pointerdown', { button: 0 });
             input.triggerEventHandler('focus', {});
             expect(element.value).toEqual(EMPTY_MASK);
             expect(element.selectionStart).toEqual(element.selectionEnd);
@@ -878,13 +881,37 @@ describe('igxMask', () => {
             const input = fixture.debugElement.query(By.css('input'));
 
             // The press brings the focus, but the pointer is released outside, so the input gets no click
-            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('pointerdown', { button: 0 });
             input.triggerEventHandler('focus', {});
 
             element.setSelectionRange(3, 3);
-            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('pointerdown', { button: 0 });
             input.triggerEventHandler('click', {});
             expectSelection(element, 3);
+        });
+
+        it('should select the empty mask on a click with the secondary button, which sends no click event', async () => {
+            const { element } = await setup();
+
+            const style = getComputedStyle(element);
+            const position = { x: parseFloat(style.paddingLeft) + 20, y: element.clientHeight / 2 };
+            await userEvent.click(element, { button: 'right', position });
+            expect(document.activeElement).toBe(element);
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should select the empty mask when the press that brings the focus opens the context menu', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // A long press on a touch screen, or Control with a click on macOS. Neither sends a click event
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            input.triggerEventHandler('focus', {});
+            expect(element.selectionStart).toEqual(element.selectionEnd);
+
+            input.triggerEventHandler('contextmenu', {});
+            expectSelection(element, 0, EMPTY_MASK.length);
         });
 
         it('should select the empty mask on focus after a press that was canceled', async () => {
@@ -892,7 +919,7 @@ describe('igxMask', () => {
             const input = fixture.debugElement.query(By.css('input'));
 
             // A touch that starts on the input and scrolls the page is canceled. It sends no focus and no click
-            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('pointerdown', { button: 0 });
             input.triggerEventHandler('pointercancel', {});
 
             element.focus();
@@ -906,7 +933,7 @@ describe('igxMask', () => {
 
             // A disabled input gets the pointer events of a press, but no focus, no click and no blur
             element.disabled = true;
-            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('pointerdown', { button: 0 });
             element.disabled = false;
 
             element.focus();
@@ -918,7 +945,7 @@ describe('igxMask', () => {
             const { fixture, element } = await setup();
             const input = fixture.debugElement.query(By.css('input'));
 
-            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('pointerdown', { button: 0 });
             element.focus();
             expect(element.value).toEqual(EMPTY_MASK);
 

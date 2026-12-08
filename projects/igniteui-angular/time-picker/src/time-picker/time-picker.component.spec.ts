@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { Component, ViewChild, DebugElement, EventEmitter, QueryList, ElementRef, Injector, ChangeDetectorRef, ChangeDetectionStrategy, signal } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
@@ -7,7 +7,7 @@ import { FormField, disabled, form as signalForm, required } from '@angular/form
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IgxTimePickerComponent, IgxTimePickerValidationFailedEventArgs } from './time-picker.component';
-import { nextFrame, UIInteractions } from '../../../test-utils/ui-interactions.spec';
+import { nextFrame, parkPointer, UIInteractions } from '../../../test-utils/ui-interactions.spec';
 import { advance, useFakeClock } from '../../../test-utils/helper-utils.spec';
 import { IgxHintDirective, IgxInputGroupComponent, IgxInputState, IgxLabelDirective, IgxPrefixDirective, IgxSuffixDirective } from '../../../input-group/src/public_api';
 import { PickerInteractionMode } from '../../../core/src/date-common/types';
@@ -563,6 +563,7 @@ describe('IgxTimePicker', () => {
 
                 // The click lands inside the mask, not after it
                 const x = parseFloat(getComputedStyle(input).paddingLeft) + 20;
+                onTestFinished(() => parkPointer());
                 await userEvent.click(input, { position: { x, y: input.clientHeight / 2 } });
                 // The input also selects its text in the frame after the focus, see IgxTextSelectionDirective
                 await nextFrame();
