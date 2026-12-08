@@ -46,6 +46,8 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
                 LargePinnedColGridComponent,
                 NullColumnsComponent,
                 MinWidthColumnsComponent,
+                MaxWidthColumnComponent,
+                LargeMinWidthColumnComponent,
                 ColGridComponent,
                 ColPercentageGridComponent,
                 AutosizeFilteringGridComponent
@@ -1218,6 +1220,52 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
             expect(grid.columnList.get(2).width).toEqual('90px');
             expect(grid.columnList.get(3).width).toEqual('90px');
         });
+
+        it('should size columns to their `minWidth` when the grid has no space left for them - #18039.', async () => {
+            const fixture = TestBed.createComponent(MinWidthColumnsComponent);
+            fixture.detectChanges();
+            const grid = fixture.componentInstance.grid;
+
+            // Too narrow for the 3 columns without a width, even at their 50px minWidth
+            grid.width = '200px';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(grid.columnList.get(0).width).toEqual('130px');
+            for (const column of grid.columnList.toArray().slice(1)) {
+                expect(column.width).toEqual('50px');
+                expect(column.calcPixelWidth).toEqual(50);
+            }
+        });
+
+        it('should size a column with only a `maxWidth` to the free space when the grid gets narrower.', async () => {
+            const fixture = TestBed.createComponent(MaxWidthColumnComponent);
+            fixture.detectChanges();
+            const grid = fixture.componentInstance.grid;
+            const column = grid.getColumnByName('CompanyName');
+            expect(column.calcPixelWidth).toEqual(300);
+
+            grid.width = '400px';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(column.calcPixelWidth).toEqual(200);
+            expect(grid.hasHorizontalScroll()).toBe(false);
+        });
+
+        it('should grow a column held at its `minWidth` when the grid gets wider.', async () => {
+            const fixture = TestBed.createComponent(LargeMinWidthColumnComponent);
+            fixture.detectChanges();
+            const grid = fixture.componentInstance.grid;
+            const column = grid.getColumnByName('CompanyName');
+            expect(column.calcPixelWidth).toEqual(300);
+
+            grid.width = '1200px';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(column.calcPixelWidth).toEqual(1000);
+        });
     });
 
     describe('Resizer tests: ', () => {
@@ -1400,6 +1448,32 @@ export class MinWidthColumnsComponent implements OnInit {
     public ngOnInit(): void {
         this.data = SampleTestData.contactInfoData();
     }
+}
+
+@Component({
+    template: GridTemplateStrings.declareGrid(`width="1000px" height="300px"`, ``, `<igx-column field="ID" width="200px"></igx-column>
+        <igx-column field="CompanyName" maxWidth="300px"></igx-column>`),
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+export class MaxWidthColumnComponent {
+    @ViewChild(IgxGridComponent, { static: true })
+    public grid: IgxGridComponent;
+
+    public data = SampleTestData.contactInfoData().slice(0, 2);
+}
+
+@Component({
+    template: GridTemplateStrings.declareGrid(`width="400px" height="300px"`, ``, `<igx-column field="ID" width="200px"></igx-column>
+        <igx-column field="CompanyName" minWidth="300px"></igx-column>`),
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent, IgxColumnComponent]
+})
+export class LargeMinWidthColumnComponent {
+    @ViewChild(IgxGridComponent, { static: true })
+    public grid: IgxGridComponent;
+
+    public data = SampleTestData.contactInfoData().slice(0, 2);
 }
 
 @Component({
