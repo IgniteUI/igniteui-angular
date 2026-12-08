@@ -137,6 +137,8 @@ Orchestrators do **not** act as detailed spec writers. They should pass minimal 
 
 Orchestrators also decide whether optional follow-through is needed after implementation or bug fixing.
 
+The orchestration itself lives in two skills, [`igniteui-angular-implement-feature`](./skills/igniteui-angular-implement-feature/SKILL.md) and [`igniteui-angular-fix-bug`](./skills/igniteui-angular-fix-bug/SKILL.md), because skills work in every tool that supports the Agent Skills format and custom agents do not. The two orchestrator agents are the Copilot entry points for those skills: they load the skill and add Copilot's handoff buttons. In other tools, ask for the skill directly; it runs each specialist step in a subagent where the tool has subagents, and otherwise step by step in the same session.
+
 ### 2. Specialists
 
 Specialist agents own a single focused responsibility.
@@ -157,8 +159,8 @@ Examples:
 
 | Goal | Start with |
 |---|---|
-| Add or expand a feature | `feature-orchestrator-agent` |
-| Investigate and fix a bug | `bug-fixing-orchestrator-agent` |
+| Add or expand a feature | `feature-orchestrator-agent` (Copilot) or the `igniteui-angular-implement-feature` skill |
+| Investigate and fix a bug | `bug-fixing-orchestrator-agent` (Copilot) or the `igniteui-angular-fix-bug` skill |
 | Write failing tests first | `tdd-test-writer-agent` |
 | Implement a known feature | `feature-implementer-agent` |
 | Implement a known bug fix | `bug-fixing-implementer-agent` |
@@ -178,7 +180,7 @@ Use the feature flow when the task is about **new behavior**, **new public API**
 
 ### Main entry point
 
-- `feature-orchestrator-agent`
+- `feature-orchestrator-agent` in Copilot, or the [`igniteui-angular-implement-feature`](./skills/igniteui-angular-implement-feature/SKILL.md) skill in any tool
 
 ### Flow
 
@@ -270,7 +272,7 @@ Use the bug-fix flow when the task is about **broken existing behavior**, **regr
 
 ### Main entry point
 
-- `bug-fixing-orchestrator-agent`
+- `bug-fixing-orchestrator-agent` in Copilot, or the [`igniteui-angular-fix-bug`](./skills/igniteui-angular-fix-bug/SKILL.md) skill in any tool
 
 ### Flow
 
@@ -413,6 +415,8 @@ skills/igniteui-angular-generate-from-image-design/SKILL.md
 .agents/skills/igniteui-angular-testing/SKILL.md
 .agents/skills/igniteui-angular-linting/SKILL.md
 .agents/skills/igniteui-angular-skill-authoring/SKILL.md
+.agents/skills/igniteui-angular-implement-feature/SKILL.md
+.agents/skills/igniteui-angular-fix-bug/SKILL.md
 ```
 
 Repository-specific skills for implementation guidance:
@@ -428,6 +432,11 @@ The internal operational skills are shared references for repository commands an
 - `igniteui-angular-testing` — test suite selection guide, Vitest/unit-test builder setup, `--include` subset runs, and command reference for choosing the smallest relevant test run.
 - `igniteui-angular-linting` — lint command reference, ESLint and Stylelint config locations, and lint expectations before work is considered complete.
 - `igniteui-angular-skill-authoring` — frontmatter validation rules, the WHEN TO USE / WHEN NOT TO USE description format, and the 500-line body budget for writing or updating skills.
+
+The internal workflow skills hold the orchestration that both orchestrator agents follow:
+
+- `igniteui-angular-implement-feature` — feature workflow: scope discovery, impact mapping, specialist steps in TDD order, backtracking, and the completeness check.
+- `igniteui-angular-fix-bug` — bug-fix workflow: root-cause analysis, the Bug Knowledge handoff, specialist steps, escalation, multi-branch fixes, and commit and PR conventions.
 
 Orchestrators should use these skills for command selection instead of repeating command lists inline.
 
@@ -445,15 +454,25 @@ CLAUDE.md                  ← imports AGENTS.md for Claude Code
 .agents/
   README.md                ← this guide
   agents/                  ← custom agent definitions (this system)
-  skills/                  ← internal operational skills (build, testing, linting)
+  skills/                  ← internal skills (feature and bug-fix workflows, build, testing, linting)
 .github/agents/            ← Copilot pointer files, generated from .agents/agents/
-scripts/sync-agents.mjs    ← generates the pointer files; CI runs it with --check
+.claude/skills/            ← Claude Code pointer skills, generated from .agents/skills/
+scripts/sync-agents.mjs    ← generates the pointer files and skills; CI runs it with --check
+.claude/settings.json      ← Claude Code permission rules
+.github/workflows/dependency-changes.yml ← CI approval gate for manifest and lock file changes
 ```
+
+The "Never" rules in `AGENTS.md` are enforced where a tool allows it:
+
+- `.claude/settings.json` makes Claude Code ask for approval before it edits a `package.json` or lock file, or runs `npm install <package>`, `npm uninstall`, `npm update`, `npm dedupe`, `npm audit fix`, `ng add`, or `ng update`. `ask` rules prompt in every permission mode, including auto and bypass, and are denied in non-interactive runs. It denies reads of `.env`, `.npmrc`, and key files.
+- The `Dependency changes` workflow fails a pull request that changes a `package.json` or lock file until a maintainer adds the `dependencies` label. Dependabot adds that label itself. This check covers every tool and every contributor.
+- Copilot has no file-level permission settings, so it relies on `AGENTS.md` and the CI check.
 
 - Put new agents in `.agents/agents/` and new internal (contributor-facing) skills in `.agents/skills/<skill-name>/SKILL.md`.
 - Public, user-facing skills that ship with the package stay in the root [`skills/`](../skills/) folder.
 - Repository coding standards live in [`AGENTS.md`](../AGENTS.md), the single source of shared instructions. `CLAUDE.md` only imports it (`@AGENTS.md`) so Claude Code loads the same instructions.
-- VS Code discovers `.agents/skills/` by default, but GitHub Copilot discovers custom agents only in `.github/agents/` (VS Code also reads `.claude/agents/`). Each agent therefore has a small pointer file at `.github/agents/<name>.md` that tells Copilot to read and follow `.agents/agents/<name>.md`.
+- Codex and VS Code Local sessions read skills from `.agents/skills/`. Claude Code reads project skills only from `.claude/skills/`, so the generator writes a pointer skill there for each shared skill, with the same `name` and `description`. Never edit those pointers; edit the shared skill and re-run the generator.
+- GitHub Copilot discovers custom agents only in `.github/agents/` (VS Code also reads `.claude/agents/`). Each agent therefore has a small pointer file at `.github/agents/<name>.md` that tells Copilot to read and follow `.agents/agents/<name>.md`.
 - Never edit a pointer file. Edit `.agents/agents/<name>.md`, then run `node scripts/sync-agents.mjs` and commit the regenerated pointers. CI fails when a pointer is out of date.
 - An agent's frontmatter holds tool-neutral fields (`name`, `description`) and one block per tool. The `copilot:` block holds the Copilot `tools`, `agents`, and `handoffs`, indented two spaces; the generator copies it into the pointer's frontmatter. The generator checks each block for valid YAML without a YAML parser, so it accepts only the forms agents use: mappings, `- ` lists, plain or quoted one-line values, one-line `[...]` lists, and `>` or `|` for longer text. Quote a value that contains `: `.
 - The generator can also write Claude Code subagents to `.claude/agents/` from a `claude:` block (for example `tools: Read, Grep, Glob, Edit`). No agent uses it yet, because VS Code Copilot also loads `.claude/agents/` and would list each agent twice. Claude Code reaches the agent definitions through `AGENTS.md`.

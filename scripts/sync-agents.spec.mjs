@@ -1,7 +1,27 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { buildOutputs, checkBlock, diffOutputs, parseAgent, renderPointer } from "./sync-agents.mjs";
+import {
+  buildOutputs,
+  checkBlock,
+  diffOutputs,
+  parseAgent,
+  parseSkill,
+  renderPointer,
+  renderSkillPointer,
+} from "./sync-agents.mjs";
+
+const SKILL = [
+  "---",
+  "name: demo-skill",
+  "description: \"Runs demo work. WHEN TO USE: demos. WHEN NOT TO USE: anything else.\"",
+  "license: MIT",
+  "user-invocable: true",
+  "---",
+  "",
+  "# Demo Skill",
+  "",
+].join("\n");
 
 const SOURCE = [
   "---",
@@ -147,6 +167,45 @@ describe("buildOutputs", () => {
     const outputs = buildOutputs({ "demo-agent.md": copilotOnly });
 
     assert.deepEqual([...outputs.keys()], [".github/agents/demo-agent.md"]);
+  });
+
+  test("writes a Claude Code skill pointer for every shared skill", () => {
+    const outputs = buildOutputs({}, { "demo-skill": SKILL });
+
+    assert.deepEqual([...outputs.keys()], [".claude/skills/demo-skill/SKILL.md"]);
+  });
+});
+
+describe("parseSkill", () => {
+  test("keeps name and description verbatim and drops the other keys", () => {
+    const skill = parseSkill(SKILL.replace(/\n/g, "\r\n"), "demo-skill");
+
+    assert.equal(skill.name, "demo-skill");
+    assert.deepEqual(skill.fields, [
+      "name: demo-skill",
+      "description: \"Runs demo work. WHEN TO USE: demos. WHEN NOT TO USE: anything else.\"",
+    ]);
+  });
+
+  test("rejects a name that does not match the folder", () => {
+    assert.throws(() => parseSkill(SKILL, "other-skill"), /must match the folder name/);
+  });
+
+  test("rejects a description that spans several lines", () => {
+    const text = SKILL.replace(/description: .*/, "description: >\n  Runs demo work.");
+
+    assert.throws(() => parseSkill(text, "demo-skill"), /single line/);
+  });
+});
+
+describe("renderSkillPointer", () => {
+  test("links the shared skill and says where its relative links resolve from", () => {
+    const pointer = renderSkillPointer(parseSkill(SKILL, "demo-skill"));
+
+    assert.match(pointer, /^---\nname: demo-skill\ndescription: "Runs demo work\.[^\n]*"\n---\n/);
+    assert.doesNotMatch(pointer, /license:|user-invocable:/);
+    assert.match(pointer, /\[`\.agents\/skills\/demo-skill\/SKILL\.md`\]\(\.\.\/\.\.\/\.\.\/\.agents\/skills\/demo-skill\/SKILL\.md\)/);
+    assert.match(pointer, /relative links in that file from its own folder, `\.agents\/skills\/demo-skill\/`/);
   });
 });
 
