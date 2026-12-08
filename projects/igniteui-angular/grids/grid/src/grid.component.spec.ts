@@ -692,6 +692,20 @@ describe('IgxGrid Component Tests #grid', () => {
             expect(loadingIndicator.query(By.css('igx-circular-bar'))).toBeNull();
         });
 
+        it('should not show a backdrop when isLoading is turned off in the same task it is turned on', async () => {
+            const fixture = TestBed.createComponent(IgxGridTestComponent);
+            fixture.detectChanges();
+            await nextFrame();
+            const grid = fixture.componentInstance.grid;
+
+            grid.isLoading = true;
+            const wrapper = grid.loadingOverlay.element.closest('[class*="igx-overlay__wrapper"]');
+            grid.isLoading = false;
+            await nextFrame();
+
+            expect(wrapper.classList.contains('igx-overlay__wrapper--modal')).toBe(false);
+        });
+
         it('should render loading indicator when loading is enabled and autoGenerate is enabled', async () => {
             const fixture = TestBed.createComponent(IgxGridTestComponent);
             fixture.componentInstance.data = [];
