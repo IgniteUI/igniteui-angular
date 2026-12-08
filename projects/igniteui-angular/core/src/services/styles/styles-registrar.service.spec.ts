@@ -191,6 +191,21 @@ describe('IgxStylesRegistrar', () => {
                 expect(root.adoptedStyleSheets.length).toBe(0);
                 expect(root.querySelector('style')).toBeNull();
             });
+
+            it('should not look up the root of the host outside the browser', () => {
+                TestBed.configureTestingModule({
+                    providers: [{ provide: PlatformUtil, useValue: { isBrowser: false } }]
+                });
+                // The DOM of the server does not implement getRootNode.
+                const host = {} as Node;
+
+                expect(() => TestBed.inject(IgxStylesRegistrar)
+                    .register(Symbol('server-host'), '.igx-register-server-host { color: red; }', host)).not.toThrow();
+
+                Array.from(document.head.querySelectorAll('style'))
+                    .find(s => s.textContent?.includes('.igx-register-server-host'))
+                    ?.setAttribute('data-registrar-test', '');
+            });
         });
     });
 
