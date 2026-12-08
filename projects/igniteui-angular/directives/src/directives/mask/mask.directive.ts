@@ -265,17 +265,25 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public onPointerDown(): void {
         // A click moves the caret or changes the selection, so the next edit starts a new history step.
         this.history.endRun();
-        this._pointerDown = true;
+        // A disabled input gets the pointer events of a press, but no focus, click or blur to end the press.
+        this._pointerDown = !this.nativeElement.matches(':disabled');
         // A press that ended outside of the input sent no click, so its pending selection is dropped here.
         this._selectOnClick = false;
     }
 
     /** @hidden @internal */
+    @HostListener('pointercancel')
+    public onPointerCancel(): void {
+        // A touch that starts on the input and scrolls the page is canceled. It sends no focus and no click.
+        this.endPress();
+    }
+
+    /** @hidden @internal */
     @HostListener('click')
     public onClick(): void {
-        const selectMask = this._selectOnClick;
-        this._pointerDown = false;
-        this._selectOnClick = false;
+        // Text that the mask got during the press stays as it is.
+        const selectMask = this._selectOnClick && this.maskIsEmpty;
+        this.endPress();
 
         if (this.nativeElement.readOnly) {
             return;
@@ -455,7 +463,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
         this.history.resync(this.inputValue);
 
         // An empty mask is all selected, so that typing starts at the first position.
-        const empty = this.inputValue === this.maskParser.applyMask('', this.maskOptions);
+        const empty = this.maskIsEmpty;
         // The focus of a press leaves the selection of the mask to the click. WebKit moves the caret of a click
         // after the click event when the press lands on selected text, which drops a selection made here.
         this._selectOnClick = empty && this._pointerDown;
@@ -469,8 +477,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public onBlur(event: FocusEvent): void {
         const value = (event.target as HTMLInputElement).value;
         this._focused = false;
-        this._pointerDown = false;
-        this._selectOnClick = false;
+        this.endPress();
         this.showDisplayValue(value);
         this._onTouchedCallback();
     }
@@ -555,6 +562,22 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     /** @hidden */
     protected setSelectionRange(start: number, end: number = start): void {
         this.nativeElement.setSelectionRange(start, end);
+    }
+
+    /**
+     * Forgets the press on the input. A press that stays known makes the next focus the focus of a click,
+     * which does not select the mask.
+     *
+     * @hidden @internal
+     */
+    protected endPress(): void {
+        this._pointerDown = false;
+        this._selectOnClick = false;
+    }
+
+    /** The input shows the mask with no text in it. */
+    private get maskIsEmpty(): boolean {
+        return this.inputValue === this.maskParser.applyMask('', this.maskOptions);
     }
 
     /** Selects the whole text. Unlike `select()`, it does not move the focus to the input. */

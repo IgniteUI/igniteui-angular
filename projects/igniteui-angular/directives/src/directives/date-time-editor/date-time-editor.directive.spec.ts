@@ -598,6 +598,26 @@ describe('IgxDateTimeEditor', () => {
                 expect(input.value).toEqual('1_/__/____');
             });
 
+            it('should select the mask on focus after a press with no click, when it has a display value pipe', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yyyy';
+                dateTimeEditorDirective.displayValuePipe = { transform: (value: Date) => value ? value.toDateString() : '' };
+                fixture.detectChanges();
+                const input = inputElement.nativeElement as HTMLInputElement;
+
+                // The press brings the focus, but the pointer is released outside, so the editor gets no click
+                inputElement.triggerEventHandler('pointerdown', {});
+                input.focus();
+                expect(input.value).toEqual('__/__/____');
+                expect(input.selectionStart).toEqual(input.selectionEnd);
+
+                // With a display value pipe the blur of the editor does not reach the blur of the mask
+                input.blur();
+                input.focus();
+                expect(input.value).toEqual('__/__/____');
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+            });
+
             it('should correctly display input format during user input', () => {
                 fixture.componentInstance.dateTimeFormat = 'dd/MM/yy';
                 fixture.detectChanges();

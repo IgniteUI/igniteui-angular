@@ -630,6 +630,8 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
     /** @hidden @internal */
     public override onBlur(event: FocusEvent): void {
         this._focused = false;
+        // With a display value pipe the blur of the mask, which also does this, is not reached.
+        this.endPress();
         if (!this.inputIsComplete() && this.inputValue !== this.emptyMask) {
             this.updateValue(this.parseDate(this.inputValue));
         } else {

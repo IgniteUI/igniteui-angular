@@ -887,6 +887,50 @@ describe('igxMask', () => {
             expectSelection(element, 3);
         });
 
+        it('should select the empty mask on focus after a press that was canceled', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // A touch that starts on the input and scrolls the page is canceled. It sends no focus and no click
+            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('pointercancel', {});
+
+            element.focus();
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should select the empty mask on focus after a press while it was disabled', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // A disabled input gets the pointer events of a press, but no focus, no click and no blur
+            element.disabled = true;
+            input.triggerEventHandler('pointerdown', {});
+            element.disabled = false;
+
+            element.focus();
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should keep the caret on the click of a press when the mask got text during the press', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            input.triggerEventHandler('pointerdown', {});
+            element.focus();
+            expect(element.value).toEqual(EMPTY_MASK);
+
+            // The pointer is still down
+            element.setSelectionRange(1, 1);
+            await userEvent.keyboard('5');
+            expect(element.value).toEqual('(5__) ____-___');
+
+            input.triggerEventHandler('click', {});
+            expectSelection(element, 2);
+        });
+
         it('should place the caret on the next click inside the empty mask', async () => {
             const { element } = await setup();
 
