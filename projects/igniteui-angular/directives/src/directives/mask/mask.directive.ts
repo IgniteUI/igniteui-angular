@@ -451,11 +451,12 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
 
         // An empty mask is all selected, so that typing starts at the first position.
         const empty = this.inputValue === this.maskParser.applyMask('', this.maskOptions);
-        if (empty || selected) {
+        // The focus of a press leaves the selection of the mask to the click. WebKit moves the caret of a click
+        // after the click event when the press lands on selected text, which drops a selection made here.
+        this._selectOnClick = empty && this._pointerDown;
+        if ((empty && !this._selectOnClick) || selected) {
             this.selectAll();
         }
-        // A browser that places the caret of a click after the focus drops the selection of the mask.
-        this._selectOnClick = empty && this._pointerDown;
     }
 
     /** @hidden */

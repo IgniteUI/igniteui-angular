@@ -857,14 +857,17 @@ describe('igxMask', () => {
             expectSelection(element, 0, EMPTY_MASK.length);
         });
 
-        it('should select the empty mask on a click in a browser that places the caret after the focus', async () => {
+        it('should leave the selection of the empty mask to the click when a press brings the focus', async () => {
             const { fixture, element } = await setup();
             const input = fixture.debugElement.query(By.css('input'));
 
+            // WebKit moves the caret of a click after the click event when the press lands on selected text,
+            // so the focus of a press selects nothing
             input.triggerEventHandler('pointerdown', {});
             input.triggerEventHandler('focus', {});
             expect(element.value).toEqual(EMPTY_MASK);
-            // The caret of the click drops the selection that the focus made
+            expect(element.selectionStart).toEqual(element.selectionEnd);
+
             element.setSelectionRange(3, 3);
             input.triggerEventHandler('click', {});
             expectSelection(element, 0, EMPTY_MASK.length);
@@ -877,7 +880,6 @@ describe('igxMask', () => {
             // The press brings the focus, but the pointer is released outside, so the input gets no click
             input.triggerEventHandler('pointerdown', {});
             input.triggerEventHandler('focus', {});
-            expectSelection(element, 0, EMPTY_MASK.length);
 
             element.setSelectionRange(3, 3);
             input.triggerEventHandler('pointerdown', {});
