@@ -82,7 +82,7 @@ See the [web component Chat specification](https://github.com/IgniteUI/igniteui-
 </ng-template>
 ```
 
-Content projected into `igx-chat` is passed to `igc-chat`, so the web component slots can be used. The `IgxChatOptions` type is `IgcChatOptions` without `renderers`: renderers are set through `templates`. `templates` supports every `ChatRenderers` key.
+Content projected into `igx-chat` is passed to `igc-chat`, so the web component slots can be used. The `IgxChatOptions` type is `IgcChatOptions` without `renderers`: renderers are set through `templates`. `templates` supports every `ChatRenderers` key except `typingIndicator`.
 
 ### Localization
 
