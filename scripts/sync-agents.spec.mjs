@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 
 import {
   buildOutputs,
+  checkBlock,
   diffOutputs,
   parseAgent,
   parseSkill,
@@ -91,6 +92,59 @@ describe("parseAgent", () => {
     const text = "---\nname: demo-agent\ndescription: Does demo work.\n---\n";
 
     assert.throws(() => parseAgent(text, "demo-agent.md"), /at least one tool block/);
+  });
+
+  test("rejects a tool block that is not valid YAML", () => {
+    const text = SOURCE.replace("  tools:\n    - read/readFile", "  tools: [");
+
+    assert.throws(() => parseAgent(text, "demo-agent.md"), /"copilot:" block: unclosed "\[": "tools: \["/);
+  });
+});
+
+describe("checkBlock", () => {
+  test("accepts the YAML that agent frontmatter uses", () => {
+    const block = [
+      "# Copilot configuration",
+      "tools: [read/readFile, 'search/codebase'] # flow list",
+      "agents:",
+      "- other-agent",
+      "handoffs:",
+      "  - label: \"1. Next: \\\"quoted\\\"\"",
+      "    agent: other-agent",
+      "    prompt: >-",
+      "      First paragraph: with a colon.",
+      "",
+      "      Second paragraph.",
+      "    send: false",
+      "  -",
+      "    label: 'It''s next'",
+      "target: vscode",
+    ];
+
+    assert.equal(checkBlock(block), null);
+  });
+
+  for (const [problem, block, expected] of [
+    ["an unclosed flow list", ["tools: ["], /unclosed "\["/],
+    ["mismatched brackets", ["tools: [a}"], /unexpected "}"/],
+    ["an unclosed quote", ["handoffs:", "  - label: \"Next"], /unclosed "/],
+    ["text after a closing quote", ["label: \"Next\" now"], /text after the closing quote/],
+    ["a colon and space in a plain value", ["prompt: Read this: now"], /quote a value that contains ": "/],
+    ["an indentation that matches no level above", ["handoffs:", "    - label: a", "  agent: b"], /indentation/],
+    ["a plain value that spans two lines", ["prompt: one", "  two"], /keep a value on one line or use ">"/],
+    ["a list item among mapping keys", ["tools:", "  agents: a", "  - b"], /list item where a "key:" is expected/],
+    ["a key among list items", ["tools:", "  - a", "  b: c"], /expected a "- " list item/],
+    ["a key set twice", ["handoffs:", "  - label: a", "    label: b"], /"label" is set more than once/],
+    ["a tab in the indentation", ["tools:", "\t- a"], /tabs/],
+    ["an anchor", ["tools: &list"], /"&" is not supported/],
+  ]) {
+    test(`rejects ${problem}`, () => {
+      assert.match(checkBlock(block) ?? "", expected);
+    });
+  }
+
+  test("rejects a key that is already a neutral field", () => {
+    assert.match(checkBlock(["name: other"], ["name", "description"]) ?? "", /"name" is set more than once/);
   });
 });
 
