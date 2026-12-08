@@ -17,6 +17,7 @@ import {
     IgxGridRowClassesPipe,
     IgxGridRowPinningPipe,
     IgxGridRowStylesPipe,
+    IgxGridSearchService,
     IgxGridSelectionService,
     IgxGridSummaryService,
     IgxGridValidationService,
@@ -86,7 +87,8 @@ import { takeUntil } from 'rxjs';
         IgxFilteringService,
         IgxColumnResizingService,
         IgxForOfSyncService,
-        IgxForOfScrollSyncService
+        IgxForOfScrollSyncService,
+        IgxGridSearchService
     ],
     imports: [
         NgClass,
