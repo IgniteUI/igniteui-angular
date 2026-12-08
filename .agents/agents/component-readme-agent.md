@@ -3,11 +3,11 @@ name: component-readme-agent
 description: Updates component README.md files for igniteui-angular when public API or documented behavior changes.
 copilot:
   tools:
-    - search/codebase
-    - read/readFile
-    - edit/editFiles
-    - read/problems
+    - read
+    - search
+    - edit
     - web
+  include-custom-instructions: true
 ---
 
 # Component README Agent

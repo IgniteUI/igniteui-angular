@@ -28,7 +28,7 @@ const SOURCE = [
   "description: Does demo work.",
   "copilot:",
   "  tools:",
-  "    - read/readFile",
+  "    - read",
   "  handoffs:",
   "    - label: \"Next\"",
   "      agent: other-agent",
@@ -48,7 +48,7 @@ describe("parseAgent", () => {
     assert.deepEqual(agent.fields, ["name: demo-agent", "description: Does demo work."]);
     assert.deepEqual(agent.blocks.copilot, [
       "tools:",
-      "  - read/readFile",
+      "  - read",
       "handoffs:",
       "  - label: \"Next\"",
       "    agent: other-agent",
@@ -100,10 +100,16 @@ describe("renderPointer", () => {
     const copilot = renderPointer(agent, "copilot");
     const claude = renderPointer(agent, "claude");
 
-    assert.match(copilot, /^---\nname: demo-agent\ndescription: Does demo work\.\ntools:\n {2}- read\/readFile\nhandoffs:/);
+    assert.match(copilot, /^---\nname: demo-agent\ndescription: Does demo work\.\ntools:\n {2}- read\nhandoffs:/);
     assert.doesNotMatch(copilot, /Read, Grep/);
     assert.match(claude, /^---\nname: demo-agent\ndescription: Does demo work\.\ntools: Read, Grep\n---\n/);
     assert.match(claude, /\[`\.agents\/agents\/demo-agent\.md`\]\(\.\.\/\.\.\/\.agents\/agents\/demo-agent\.md\)/);
+  });
+
+  test("tells the agent to read AGENTS.md only when it is not already in its context", () => {
+    const copilot = renderPointer(parseAgent(SOURCE, "demo-agent.md"), "copilot");
+
+    assert.match(copilot, /read \[`AGENTS\.md`\]\(\.\.\/\.\.\/AGENTS\.md\) unless it is already in your context, then read \[`\.agents\/agents\/demo-agent\.md`\]/);
   });
 });
 

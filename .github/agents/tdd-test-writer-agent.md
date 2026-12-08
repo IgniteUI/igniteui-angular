@@ -2,14 +2,12 @@
 name: tdd-test-writer-agent
 description: Writes failing unit tests (RED phase of TDD) for igniteui-angular features and bug fixes. Creates tests before any production code exists.
 tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - execute/runTests
-  - read/problems
-  - read/terminalLastCommand
+  - read
+  - search
+  - edit
+  - execute
   - web
+include-custom-instructions: true
 ---
 
 <!--
@@ -20,4 +18,4 @@ tools:
 
 # tdd-test-writer-agent
 
-Before doing anything else, read [`.agents/agents/tdd-test-writer-agent.md`](../../.agents/agents/tdd-test-writer-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration (tools, subagents, and handoffs); all behavior, rules, and workflow are defined there.
+Before doing anything else, read [`AGENTS.md`](../../AGENTS.md) unless it is already in your context, then read [`.agents/agents/tdd-test-writer-agent.md`](../../.agents/agents/tdd-test-writer-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration; all behavior, rules, and workflow are defined there.

@@ -4,11 +4,10 @@ description: Orchestrates bug fixing for igniteui-angular. Discovers scope and r
 copilot:
   tools:
     - agent
-    - search/codebase
-    - read/readFile
-    - search/changes
-    - read/problems
+    - read
+    - search
     - web
+  include-custom-instructions: true
   agents:
     - tdd-test-writer-agent
     - bug-fixing-implementer-agent
@@ -53,5 +52,5 @@ You run the bug-fix workflow for **Ignite UI for Angular** as an orchestrator. Y
 
 The workflow is defined in the [`igniteui-angular-fix-bug`](../skills/igniteui-angular-fix-bug/SKILL.md) skill, so every tool follows the same steps. Read that skill before doing anything else and follow it as your complete instructions, with these orchestrator rules:
 
-- Always delegate the specialist steps to the subagents listed in your configuration. Never do a step yourself.
+- Always delegate each specialist step to the custom agent that the skill names for it. Delegate only to those specialist agents, never to built-in or general-purpose agents. Never do a step yourself.
 - When subagents are not available in the current environment, stop after the scope summary and tell the user which specialist agent to run next, with the delegation block from the skill.
