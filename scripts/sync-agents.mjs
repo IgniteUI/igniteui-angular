@@ -37,7 +37,7 @@ export const TARGETS = {
     dir: ".github/agents",
     product: "GitHub Copilot",
     why: "GitHub Copilot discovers custom agents only in .github/agents/.",
-    carries: "the Copilot configuration (tools, subagents, and handoffs)",
+    carries: "the Copilot configuration",
   },
   claude: {
     dir: ".claude/agents",
@@ -57,7 +57,7 @@ export const TARGETS = {
  *   tool's configuration lines, dedented to the top level.
  * @example
  * const agent = parseAgent(fs.readFileSync(file, "utf8"), "changelog-agent.md");
- * agent.blocks.copilot; // ["tools:", "  - read/readFile"]
+ * agent.blocks.copilot; // ["tools:", "  - read"]
  */
 export function parseAgent(text, fileName) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
@@ -419,6 +419,7 @@ export function renderPointer(agent, target) {
   const { dir, why, carries } = TARGETS[target];
   const source = `${SOURCE_DIR}/${agent.name}.md`;
   const link = path.posix.relative(dir, source);
+  const instructions = path.posix.relative(dir, "AGENTS.md");
 
   return [
     "---",
@@ -434,7 +435,7 @@ export function renderPointer(agent, target) {
     "",
     `# ${agent.name}`,
     "",
-    `Before doing anything else, read [\`${source}\`](${link}) and follow it as your complete instructions. This file only carries ${carries}; all behavior, rules, and workflow are defined there.`,
+    `Before doing anything else, read [\`AGENTS.md\`](${instructions}) unless it is already in your context, then read [\`${source}\`](${link}) and follow it as your complete instructions. This file only carries ${carries}; all behavior, rules, and workflow are defined there.`,
     "",
   ].join("\n");
 }

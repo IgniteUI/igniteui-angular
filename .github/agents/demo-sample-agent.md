@@ -2,13 +2,12 @@
 name: demo-sample-agent
 description: Updates existing demo/sample areas in src/app/ for explicit user-visible Ignite UI for Angular feature or bug-fix changes.
 tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - read/problems
-  - execute/runTests
-  - read/terminalLastCommand
+  - read
+  - search
+  - edit
+  - execute
   - web
+include-custom-instructions: true
 ---
 
 <!--
@@ -19,4 +18,4 @@ tools:
 
 # demo-sample-agent
 
-Before doing anything else, read [`.agents/agents/demo-sample-agent.md`](../../.agents/agents/demo-sample-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration (tools, subagents, and handoffs); all behavior, rules, and workflow are defined there.
+Before doing anything else, read [`AGENTS.md`](../../AGENTS.md) unless it is already in your context, then read [`.agents/agents/demo-sample-agent.md`](../../.agents/agents/demo-sample-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration; all behavior, rules, and workflow are defined there.

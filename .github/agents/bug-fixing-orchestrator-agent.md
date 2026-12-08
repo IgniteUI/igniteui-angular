@@ -3,11 +3,10 @@ name: bug-fixing-orchestrator-agent
 description: Orchestrates bug fixing for igniteui-angular. Discovers scope and root cause, routes work to specialist agents, verifies completeness. Handles edge cases, escalation, and multi-branch fixes.
 tools:
   - agent
-  - search/codebase
-  - read/readFile
-  - search/changes
-  - read/problems
+  - read
+  - search
   - web
+include-custom-instructions: true
 agents:
   - tdd-test-writer-agent
   - bug-fixing-implementer-agent
@@ -54,4 +53,4 @@ handoffs:
 
 # bug-fixing-orchestrator-agent
 
-Before doing anything else, read [`.agents/agents/bug-fixing-orchestrator-agent.md`](../../.agents/agents/bug-fixing-orchestrator-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration (tools, subagents, and handoffs); all behavior, rules, and workflow are defined there.
+Before doing anything else, read [`AGENTS.md`](../../AGENTS.md) unless it is already in your context, then read [`.agents/agents/bug-fixing-orchestrator-agent.md`](../../.agents/agents/bug-fixing-orchestrator-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration; all behavior, rules, and workflow are defined there.

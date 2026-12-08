@@ -19,6 +19,8 @@ Prefer an isolated subagent for each specialist step, so each step starts from t
 
 If you run as `bug-fixing-orchestrator-agent`, you only investigate and route: always delegate, and never write tests or production code yourself.
 
+If you cannot run commands or change GitHub, as `bug-fixing-orchestrator-agent` cannot, get test and lint results as Step 5 describes. Leave every other command or GitHub action the workflow calls for to the user, such as `npm start`, issue labels and comments, branches, cherry-picks, and pull requests, and list them in your report.
+
 ## What You Do NOT Do
 
 - Do not specify exact test cases, exact implementations, or exact file changes.
@@ -136,7 +138,7 @@ After all steps finish, check:
 - If a demo/sample was requested, was the existing demo structure updated appropriately?
 - If a demo/sample was not requested, was it correctly skipped?
 - Is multi-branch cherry-picking needed?
-- Run `npm run lint:lib` and verify it passes.
+- Confirm that the smallest relevant test suite and `npm run lint:lib` pass after the last code change. Run them yourself if you can run commands. Otherwise, take the results from the report of the last specialist that changed code and can run commands, and ask that specialist to run them if they are missing. If a check fails, re-run the specialist that owns the failing files with the failure output, then confirm the checks again.
 
 Report what was done and any remaining items.
 

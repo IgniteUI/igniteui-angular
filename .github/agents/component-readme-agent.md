@@ -2,11 +2,11 @@
 name: component-readme-agent
 description: Updates component README.md files for igniteui-angular when public API or documented behavior changes.
 tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - read/problems
+  - read
+  - search
+  - edit
   - web
+include-custom-instructions: true
 ---
 
 <!--
@@ -17,4 +17,4 @@ tools:
 
 # component-readme-agent
 
-Before doing anything else, read [`.agents/agents/component-readme-agent.md`](../../.agents/agents/component-readme-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration (tools, subagents, and handoffs); all behavior, rules, and workflow are defined there.
+Before doing anything else, read [`AGENTS.md`](../../AGENTS.md) unless it is already in your context, then read [`.agents/agents/component-readme-agent.md`](../../.agents/agents/component-readme-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration; all behavior, rules, and workflow are defined there.

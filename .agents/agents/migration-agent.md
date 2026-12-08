@@ -3,14 +3,12 @@ name: migration-agent
 description: Creates ng-update migration schematics for breaking changes in igniteui-angular. Handles the full migration lifecycle including schematic code, registration, and tests.
 copilot:
   tools:
-    - search/codebase
-    - read/readFile
-    - edit/editFiles
-    - edit/createFile
-    - execute/runTests
-    - read/problems
-    - read/terminalLastCommand
+    - read
+    - search
+    - edit
+    - execute
     - web
+  include-custom-instructions: true
 ---
 
 # Migration Schematic Agent

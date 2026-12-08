@@ -3,11 +3,10 @@ name: feature-orchestrator-agent
 description: Orchestrates feature implementation for igniteui-angular. Discovers scope and impact, routes work to specialist agents, verifies completeness.
 tools:
   - agent
-  - search/codebase
-  - read/readFile
-  - search/changes
-  - read/problems
+  - read
+  - search
   - web
+include-custom-instructions: true
 agents:
   - tdd-test-writer-agent
   - feature-implementer-agent
@@ -54,4 +53,4 @@ handoffs:
 
 # feature-orchestrator-agent
 
-Before doing anything else, read [`.agents/agents/feature-orchestrator-agent.md`](../../.agents/agents/feature-orchestrator-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration (tools, subagents, and handoffs); all behavior, rules, and workflow are defined there.
+Before doing anything else, read [`AGENTS.md`](../../AGENTS.md) unless it is already in your context, then read [`.agents/agents/feature-orchestrator-agent.md`](../../.agents/agents/feature-orchestrator-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration; all behavior, rules, and workflow are defined there.

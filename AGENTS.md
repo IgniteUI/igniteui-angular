@@ -230,8 +230,8 @@ To change an agent, edit `.agents/agents/<name>.md` and run `node scripts/sync-a
 
 | Agent | Role | File | Use it for |
 |---|---|---|---|
-| `feature-orchestrator-agent` | Orchestrator | `feature-orchestrator-agent.md` | Running the `igniteui-angular-implement-feature` skill in Copilot with handoff buttons: defining scope, deciding which specialists are needed, and routing the work. Does not implement code directly. |
-| `bug-fixing-orchestrator-agent` | Orchestrator | `bug-fixing-orchestrator-agent.md` | Running the `igniteui-angular-fix-bug` skill in Copilot with handoff buttons: confirming scope and root cause, deciding which specialists are needed, and routing the work. Does not implement code directly. |
+| `feature-orchestrator-agent` | Orchestrator | `feature-orchestrator-agent.md` | Running the `igniteui-angular-implement-feature` skill in Copilot, with handoff buttons in the VS Code Local harness: defining scope, deciding which specialists are needed, and routing the work. Does not implement code directly. |
+| `bug-fixing-orchestrator-agent` | Orchestrator | `bug-fixing-orchestrator-agent.md` | Running the `igniteui-angular-fix-bug` skill in Copilot, with handoff buttons in the VS Code Local harness: confirming scope and root cause, deciding which specialists are needed, and routing the work. Does not implement code directly. |
 | `tdd-test-writer-agent` | Specialist | `tdd-test-writer-agent.md` | Writing small failing tests before production code for features and bug fixes |
 | `feature-implementer-agent` | Specialist | `feature-implementer-agent.md` | Implementing a feature or feature-side refactor after scope and tests are clear |
 | `bug-fixing-implementer-agent` | Specialist | `bug-fixing-implementer-agent.md` | Implementing the minimum safe bug fix once reproduction and root cause are known |

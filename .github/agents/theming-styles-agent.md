@@ -2,14 +2,12 @@
 name: theming-styles-agent
 description: Implements component theming and style changes for igniteui-angular, including in-repo SCSS, theme wiring, and style validation.
 tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - execute/runTests
-  - read/problems
-  - read/terminalLastCommand
+  - read
+  - search
+  - edit
+  - execute
   - web
+include-custom-instructions: true
 ---
 
 <!--
@@ -20,4 +18,4 @@ tools:
 
 # theming-styles-agent
 
-Before doing anything else, read [`.agents/agents/theming-styles-agent.md`](../../.agents/agents/theming-styles-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration (tools, subagents, and handoffs); all behavior, rules, and workflow are defined there.
+Before doing anything else, read [`AGENTS.md`](../../AGENTS.md) unless it is already in your context, then read [`.agents/agents/theming-styles-agent.md`](../../.agents/agents/theming-styles-agent.md) and follow it as your complete instructions. This file only carries the Copilot configuration; all behavior, rules, and workflow are defined there.
