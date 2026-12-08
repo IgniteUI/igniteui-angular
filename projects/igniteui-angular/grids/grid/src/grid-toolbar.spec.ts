@@ -350,23 +350,23 @@ describe('IgxGrid - Grid Toolbar #grid - ', () => {
             fixture.detectChanges();
         });
 
-        it('should enable the export button and hide the progress bar when the export ends (#17853)', () => {
+        it('should enable the export button and hide the progress bar when the export ends (#17853)', async () => {
             const excelExporter = TestBed.inject(IgxExcelExporterService);
             vi.spyOn(excelExporter, 'export').mockImplementation(() => {});
 
             const exporterButton = $(TOOLBAR_EXPORTER_TAG).querySelector('button');
             exporterButton.click();
-            fixture.detectChanges();
+            await fixture.whenStable();
             $('#btnExportExcel').click();
-            fixture.detectChanges();
+            await fixture.whenStable();
 
             expect(excelExporter.export).toHaveBeenCalledTimes(1);
             expect(exporterButton.disabled).toBe(true);
             expect($('igx-linear-bar')).toBeInstanceOf(HTMLElement);
 
-            // The export ends asynchronously, outside of any template event handler.
+            // The export ends outside of any template event handler.
             excelExporter.exportEnded.emit({ xlsx: null });
-            fixture.detectChanges();
+            await fixture.whenStable();
 
             expect(exporterButton.disabled).toBe(false);
             expect($('igx-linear-bar')).toBeNull();
