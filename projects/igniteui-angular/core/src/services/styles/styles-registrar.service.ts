@@ -85,9 +85,15 @@ export class IgxStylesRegistrar {
         }
 
         const sheet = registry.get(id);
-        const root = host?.getRootNode();
 
-        if (sheet && root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(sheet)) {
+        // Only the browser has a stylesheet to adopt. The DOM of the server does not implement `getRootNode`.
+        if (!sheet || !host) {
+            return;
+        }
+
+        const root = host.getRootNode();
+
+        if (root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(sheet)) {
             root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
         }
     }
