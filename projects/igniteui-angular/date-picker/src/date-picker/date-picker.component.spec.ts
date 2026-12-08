@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormControl, UntypedFormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormField, disabled, form as signalForm, required } from '@angular/forms/signals';
 import { NoopAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
-import { UIInteractions } from '../../../test-utils/ui-interactions.spec';
+import { nextFrame, UIInteractions } from '../../../test-utils/ui-interactions.spec';
 import { IgxHintDirective, IgxInputGroupComponent, IgxInputState, IgxLabelDirective, IgxPrefixDirective, IgxSuffixDirective } from '../../../input-group/src/public_api';
 import { IgxCalendarComponent } from '../../../calendar/src/public_api';
 import { IgxCalendarContainerComponent } from './calendar-container/calendar-container.component';
@@ -21,6 +21,7 @@ import localeES from "@angular/common/locales/es";
 import localeBg from "@angular/common/locales/bg";
 import { IgxDateTimeEditorDirective } from '../../../directives/src/directives/date-time-editor/date-time-editor.directive';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 const DATE_PICKER_TOGGLE_ICON = 'calendar_today';
 const DATE_PICKER_CLEAR_ICON = 'clear';
@@ -45,6 +46,26 @@ describe('IgxDatePicker', () => {
                     IgxDatePickerReactiveFormComponent
                 ]
             }).compileComponents();
+        });
+
+        it('should select the mask of an empty input on the click that brings the focus', async () => {
+            const fixture = TestBed.createComponent(IgxDatePickerTestComponent);
+            fixture.componentInstance.date = null;
+            fixture.detectChanges();
+            const input = fixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
+
+            // The click lands inside the mask, not after it
+            const x = parseFloat(getComputedStyle(input).paddingLeft) + 20;
+            await userEvent.click(input, { position: { x, y: input.clientHeight / 2 } });
+            // The input also selects its text in the frame after the focus, see IgxTextSelectionDirective
+            await nextFrame();
+            await nextFrame();
+            expect(input.value).toEqual('__/__/____');
+            expect(input.selectionStart).toEqual(0);
+            expect(input.selectionEnd).toEqual(input.value.length);
+
+            await userEvent.keyboard('1');
+            expect(input.value).toEqual('1_/__/____');
         });
 
         describe('Rendering', () => {
