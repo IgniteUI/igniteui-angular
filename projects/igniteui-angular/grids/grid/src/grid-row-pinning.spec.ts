@@ -421,14 +421,14 @@ describe('Row Pinning #grid', () => {
             expect(rowType.disabled).toBeTruthy();
         });
 
-        it('should search in both pinned and unpinned rows.', () => {
+        it('should search in both pinned and unpinned rows.', async () => {
             // pin 1st row
             let row = grid.gridAPI.get_row_by_index(0);
             row.pinned = true;
             fix.detectChanges();
             expect(grid.pinnedRows.length).toBe(1);
 
-            let finds = grid.findNext('mari');
+            let finds = (await grid.findNext('mari')).matchCount;
             fix.detectChanges();
 
             const fixNativeElement = fix.debugElement.nativeElement;
@@ -436,7 +436,7 @@ describe('Row Pinning #grid', () => {
             expect(spans.length).toBe(2);
             expect(finds).toEqual(3);
 
-            finds = grid.findNext('antonio');
+            finds = (await grid.findNext('antonio')).matchCount;
             fix.detectChanges();
 
             spans = fixNativeElement.querySelectorAll('.igx-highlight');
@@ -449,7 +449,7 @@ describe('Row Pinning #grid', () => {
             fix.detectChanges();
             expect(grid.pinnedRows.length).toBe(2);
 
-            finds = grid.findNext('antonio');
+            finds = (await grid.findNext('antonio')).matchCount;
             fix.detectChanges();
 
             spans = fixNativeElement.querySelectorAll('.igx-highlight');

@@ -254,6 +254,7 @@ A list of the events emitted by the **igx-grid**:
 | `rowToggle` | Emitted when the expanded state of a row gets changed. |
 | `rowPinning` | Emitted when the pinned state of a row is changed. |
 | `rangeSelected` |  Emitted when making a range selection. |
+| `searchProgress` | Emitted while a search runs, with the matches found so far (`ISearchProgressEventArgs`), and once more with `complete: true` when all records have been searched. |
 
 
 Defining handlers for these event emitters is done using declarative event binding:
@@ -297,10 +298,10 @@ Here is a list of all public methods exposed by **igx-grid**:
 |`deselectColumns(columns: string[] | IgxColumnComponent[])`|Removes the specified columns from the grid's selection in the `selectionAPI`.|
 |`deselectAllColumns()`|Sets the grid's column selection in the `selectionAPI` to `[]`.|
 |`getSelectedColumnsData()`|Gets the the data form current selected columns.|
-|`findNext(text: string, caseSensitive?: boolean, exactMatch?: boolean)`|Highlights all occurrences of the specified text and marks the next occurrence as active.|
-|`findPrev(text: string, caseSensitive?: boolean, exactMatch?: boolean)`|Highlights all occurrences of the specified text and marks the previous occurrence as active.|
-|`clearSearch(text: string, caseSensitive?: boolean)`|Removes all search highlights from the grid.|
-|`refreshSearch()`|Refreshes the current search.|
+|`findNext(text: string, caseSensitive?: boolean, exactMatch?: boolean)`|Highlights all occurrences of the specified text and marks the next occurrence as active. Returns a `Promise<IGridSearchResult>` that resolves when all records have been searched (see [Search](#search)).|
+|`findPrev(text: string, caseSensitive?: boolean, exactMatch?: boolean)`|Highlights all occurrences of the specified text and marks the previous occurrence as active. Returns a `Promise<IGridSearchResult>` that resolves when all records have been searched.|
+|`clearSearch()`|Removes all search highlights from the grid and stops a running search; its promises resolve with `cancelled: true`.|
+|`refreshSearch(updateActiveInfo?: boolean, endEdit?: boolean)`|Searches all records again, for example after the data was changed in place. Returns a `Promise<IGridSearchResult>` that resolves when all records have been searched.|
 |`groupBy(expression: IGroupingExpression)`| Groups by a new column based on the provided expression or modifies an existing one.
 |`groupBy(expressions: Array<IGroupingExpression>)`| Groups columns based on the provided array of grouping expressions.
 |`clearGrouping()`| Clears all grouping in the grid.
@@ -313,6 +314,24 @@ Here is a list of all public methods exposed by **igx-grid**:
 |`openAdvancedFilteringDialog()`| Opens the advanced filtering dialog.
 |`closeAdvancedFilteringDialog(applyChanges: boolean)`| Closes the advanced filtering dialog.
 
+
+### Search
+
+`findNext`, `findPrev` and `refreshSearch` search the records in short slices, between frames, so that a search over a large data set does not block the page. The matches in the rendered cells are highlighted and the first match is activated right away, inside the call. The returned promise resolves when all records have been searched, with an `IGridSearchResult`:
+
+```typescript
+const { matchCount, activeMatchIndex, cancelled } = await this.grid.findNext('financial');
+if (!cancelled) {
+    this.status = `${activeMatchIndex + 1} of ${matchCount}`;
+}
+```
+
+- The promise never rejects. When another search, `clearSearch()` or the destruction of the grid stops the search, it resolves with `cancelled: true` and the count found so far.
+- While the search runs, `lastSearchInfo.matchCount` and `lastSearchInfo.matchInfoCache` hold the matches found so far, and `lastSearchInfo.complete` is `false`.
+- `findNext` and `findPrev` with the same text and options move through the matches found so far. A match that is not found yet, for example the last match with `findPrev` from the first one, is activated and scrolled to as soon as it is found.
+- `searchProgress` reports the count while the search runs (throttled), when a requested match is activated, and with `complete: true` at the end. It is never emitted synchronously, inside the call that started the search.
+- Filtering, sorting, paging, pinning and editing restart a running search with the same text; its promises resolve when the restarted search completes. Data changed in place (the same array, changed by the application) is not searched again until `refreshSearch()` is called.
+- If the data changes more often than a full search takes (live data), every change restarts the search, so its promises resolve only when the updates pause.
 
 ## IgxColumnComponent
 

@@ -1670,14 +1670,14 @@ describe('IgxTreeGrid - Integration #tGrid', () => {
             expect(rows.length).toBe(11);
         });
 
-        it('should search in both pinned and unpinned rows', () => {
-            let searchResultsCount = treeGrid.findNext('John');
+        it('should search in both pinned and unpinned rows', async () => {
+            let searchResultsCount = (await treeGrid.findNext('John')).matchCount;
             expect(searchResultsCount).toBe(1);
 
             const rowToPin = treeGrid.getRowByIndex(0);
             rowToPin.pin();
 
-            searchResultsCount = treeGrid.findNext('John');
+            searchResultsCount = (await treeGrid.findNext('John')).matchCount;
             expect(searchResultsCount).toBe(2);
         });
 

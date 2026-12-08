@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { INPUT_DEBOUNCE_TIME } from 'igniteui-angular/grids/core';
 import { afterEach, beforeAll, beforeEach, expect, inject, vi } from 'vitest';
 import { SCROLL_THROTTLE_TIME_MULTIPLIER } from './grids/grid/src/grid-base.directive';
+import { IGX_GRID_SEARCH_HOOKS } from './grids/core/src/grid-search-hooks';
+import { ManualGridSearchHooks } from './test-utils/grid-search-hooks.spec';
 import { registerProbe } from './test-utils/perf-probe.spec';
 
 // No top-level await in this file: the unit-test builder loads zone.js, and esbuild cannot
@@ -43,11 +45,14 @@ beforeEach(() => {
 
 // Grid timing defaults for every spec: no filter-row input debounce and no scroll throttling, so specs can
 // wait a frame instead of the production delays. A spec that tests a delay provides its own value, which wins.
+// The grid search searches all records in its first slice, so specs that do not await it do not depend on timing.
+// The sliced search specs provide their own `ManualGridSearchHooks`.
 beforeEach(() => {
     TestBed.configureTestingModule({
         providers: [
             { provide: INPUT_DEBOUNCE_TIME, useValue: 0 },
-            { provide: SCROLL_THROTTLE_TIME_MULTIPLIER, useValue: 0 }
+            { provide: SCROLL_THROTTLE_TIME_MULTIPLIER, useValue: 0 },
+            { provide: IGX_GRID_SEARCH_HOOKS, useFactory: () => new ManualGridSearchHooks() }
         ]
     });
 });

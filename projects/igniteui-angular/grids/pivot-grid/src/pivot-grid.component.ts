@@ -64,6 +64,7 @@ import {
     IgxGridNavigationService,
     IgxGridRowClassesPipe,
     IgxGridRowStylesPipe,
+    IgxGridSearchService,
     IgxGridSelectionService,
     IgxGridSummaryService,
     IgxGridValidationService,
@@ -82,6 +83,7 @@ import {
     IPivotGridRecord,
     IPivotUISettings,
     IPivotValue,
+    IGridSearchResult,
     IRowDataCancelableEventArgs,
     IRowDataEventArgs,
     IRowDragEndEventArgs,
@@ -224,7 +226,8 @@ export interface IPivotRecordTemplateContext {
         IgxPivotGridNavigationService,
         IgxPivotColumnResizingService,
         IgxForOfSyncService,
-        IgxForOfScrollSyncService
+        IgxForOfScrollSyncService,
+        IgxGridSearchService
     ],
     imports: [
         NgClass,
@@ -1629,22 +1632,27 @@ export class IgxPivotGridComponent extends IgxGridBaseDirective implements OnIni
     /**
     * @hidden @internal
     */
-    public override refreshSearch(_updateActiveInfo?: boolean, _endEdit = true): number {
-        return 0;
+    public override refreshSearch(_updateActiveInfo?: boolean, _endEdit = true): Promise<IGridSearchResult> {
+        return Promise.resolve(this.noSearchResult(''));
     }
 
     /**
     * @hidden @internal
     */
-    public override findNext(_text: string, _caseSensitive?: boolean, _exactMatch?: boolean): number {
-        return 0;
+    public override findNext(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+        return Promise.resolve(this.noSearchResult(text, caseSensitive, exactMatch));
     }
 
     /**
     * @hidden @internal
     */
-    public override findPrev(_text: string, _caseSensitive?: boolean, _exactMatch?: boolean): number {
-        return 0;
+    public override findPrev(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+        return Promise.resolve(this.noSearchResult(text, caseSensitive, exactMatch));
+    }
+
+    /** The pivot grid does not support search. */
+    private noSearchResult(searchText: string, caseSensitive?: boolean, exactMatch?: boolean): IGridSearchResult {
+        return { searchText, caseSensitive: !!caseSensitive, exactMatch: !!exactMatch, matchCount: 0, activeMatchIndex: 0, cancelled: false };
     }
 
     /**

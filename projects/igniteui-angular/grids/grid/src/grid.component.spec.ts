@@ -3499,17 +3499,17 @@ describe('IgxGrid Component Tests #grid', () => {
             expect(args.target.column.field).toBe('col1');
         });
 
-        it('should clear the search highlights when findNext is called with an empty string', () => {
+        it('should clear the search highlights when findNext is called with an empty string', async () => {
             const fix = TestBed.createComponent(IgxGridDefaultRenderingComponent);
             fix.componentInstance.initColumnsRows(5, 3);
             fix.detectChanges();
             const grid = fix.componentInstance.grid;
 
-            expect(grid.findNext('2')).toBeGreaterThan(0);
+            expect((await grid.findNext('2')).matchCount).toBeGreaterThan(0);
             fix.detectChanges();
             expect(grid.lastSearchInfo.searchText).toBe('2');
 
-            expect(grid.findNext('')).toBe(0);
+            expect((await grid.findNext('')).matchCount).toBe(0);
             fix.detectChanges();
             expect(grid.lastSearchInfo.searchText).toBe('');
             expect(grid.lastSearchInfo.matchCount).toBe(0);

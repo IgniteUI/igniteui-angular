@@ -1036,13 +1036,13 @@ describe('IgxGrid Master Detail #grid', () => {
                 fix.detectChanges();
                 grid = fix.componentInstance.grid;
 
-                grid.findNext('Paolo');
+                await grid.findNext('Paolo');
                 await frames(2);
                 fix.detectChanges();
                 let row = grid.gridAPI.get_row_by_index(52);
                 expect(row).not.toBeNull();
                 GridFunctions.elementInGridView(grid, row.nativeElement);
-                grid.findPrev('Maria');
+                await grid.findPrev('Maria');
                 await frames(2);
                 fix.detectChanges();
 

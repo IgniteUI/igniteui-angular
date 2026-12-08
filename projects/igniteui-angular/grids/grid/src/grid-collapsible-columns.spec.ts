@@ -601,7 +601,7 @@ describe('IgxGrid - multi-column headers #grid', () => {
 
         it('Search: search when a group is expanded', async () => {
             const highlightClass = '.igx-highlight';
-            grid.findNext('Mexico');
+            await grid.findNext('Mexico');
             await wait(30);
             fixture.detectChanges();
 

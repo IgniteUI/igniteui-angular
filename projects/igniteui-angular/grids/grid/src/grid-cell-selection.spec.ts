@@ -2796,7 +2796,7 @@ describe('IgxGrid - Cell selection #grid', () => {
             expect(cell.selected).toEqual(true);
         });
 
-        it('Search: selection range should be preserved when perform search', () => {
+        it('Search: selection range should be preserved when perform search', async () => {
             const range = { rowStart: 2, rowEnd: 4, columnStart: 'ID', columnEnd: 'HireDate' };
             grid.selectRange(range);
             fix.detectChanges();
@@ -2810,7 +2810,7 @@ describe('IgxGrid - Cell selection #grid', () => {
             GridSelectionFunctions.verifyCellsRegionSelected(grid, 2, 4, 0, 3);
             expect(grid.getSelectedData()).toEqual(selectedData);
 
-            grid.findNext('re');
+            await grid.findNext('re');
             fix.detectChanges();
 
             GridSelectionFunctions.verifyCellsRegionSelected(grid, 2, 4, 0, 3);
@@ -2819,7 +2819,7 @@ describe('IgxGrid - Cell selection #grid', () => {
             const cell = grid.gridAPI.get_cell_by_index(3, 'Name');
             expect(cell.nativeElement.querySelector('.igx-highlight')).toBeDefined();
             expect(cell.nativeElement.classList.contains('igx-grid__td--selected')).toBeTruthy();
-            grid.findNext('re');
+            await grid.findNext('re');
             fix.detectChanges();
 
             GridSelectionFunctions.verifyCellsRegionSelected(grid, 2, 4, 0, 3);

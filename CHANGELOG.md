@@ -19,6 +19,26 @@ All notable changes for each version of this project will be documented in this 
     - The digits are converted in typed text, in pasted text and in a value set from code. Previously a value set from code was not converted, so a full-width digit in it left an empty position.
     - The `0`, `9`, `#`, `A` and `a` mask rules take any Unicode number. A number that has no digit 0-9, such as `²` or `½`, stays as it is. `IgxDateTimeEditorDirective` rejects such a number, because it reads the date parts as numbers.
     - A literal of the mask and the prompt character are not converted.
+- `IgxGrid`, `IgxTreeGrid`, `IgxHierarchicalGrid`
+    - The search no longer blocks the page. `findNext`, `findPrev` and `refreshSearch` search the records in short slices, between frames. The matches in the rendered cells are highlighted and the first match is activated inside the call, as before; the rest of the records are searched afterwards. Previously a search over 1,000,000 records blocked the page for about 3 seconds on every keystroke.
+    - Added the `searchProgress` output. It is emitted while a search runs, with the matches found so far (`ISearchProgressEventArgs`: `searchText`, `matchCount`, `activeMatchIndex` and `complete`), throttled to one event per 100 ms, when a requested match that was not found yet is activated, and once more with `complete: true` when all records have been searched. It is never emitted synchronously, inside the call that started the search.
+    - Added `IGridSearchResult`, the value the promises of `findNext`, `findPrev` and `refreshSearch` resolve with, and `ISearchInfo.complete`, which is `false` while a search runs.
+
+### Breaking Changes
+
+- `IgxGrid`, `IgxTreeGrid`, `IgxHierarchicalGrid`, `IgxPivotGrid`
+    - `findNext`, `findPrev` and `refreshSearch` return a `Promise<IGridSearchResult>` instead of the match count. The promise resolves when all records have been searched, with the final count. It never rejects: when another search, `clearSearch()` or the destruction of the grid stops the search, it resolves with `cancelled: true` and the count found so far.
+
+        ```typescript
+        // Before
+        const count = this.grid.findNext('financial');
+
+        // After
+        const { matchCount } = await this.grid.findNext('financial');
+        ```
+
+        Code that uses the returned value as a number no longer compiles (for example `const count: number = grid.findNext(...)`, or `if (grid.findNext(...))`, which is always true). Calls that ignore the returned value keep working.
+    - `lastSearchInfo.matchCount` and `lastSearchInfo.matchInfoCache` hold the matches found so far until `lastSearchInfo.complete` is `true`. This applies right after `findNext`, `findPrev` or `refreshSearch`, and right after filtering, sorting, paging, pinning or editing while a search is active, because these restart the search. Read the count from the resolved promise or from `searchProgress` instead.
 
 ### Behavioral Changes
 
@@ -45,6 +65,15 @@ All notable changes for each version of this project will be documented in this 
     - The arrow keys, `Home`, `End`, `Enter` and `Space` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move the focus between the tab headers or select a tab. The tab header ignores them, and the browser default runs. Previously the tab header ignored the modifiers and handled these keys as the plain keys.
 - `IgxTreeComponent`
     - The navigation keys combined with a modifier no longer move the focus, expand, collapse, select or activate nodes. The browser default runs. Previously the tree ignored most modifiers and handled these keys as the plain keys. `Ctrl` + `ArrowUp` / `ArrowDown` (move the focus without activating the node), `Shift` + `Space` (select a range) and `*` with or without `Shift` keep working.
+
+### Bug Fixes
+
+- `IgxGrid`, `IgxTreeGrid`, `IgxHierarchicalGrid`
+    - The grid no longer keeps the matches of a previous search in memory after `clearSearch()` or a new search. The cells kept them alive; after a search with millions of matches that was hundreds of MB.
+- `IgxGrid`
+    - With merged cells and paging, the search finds a merged value that the grid shows again at the top of the next page. Previously the search merged all records as one block, so it counted the value once and `findNext` never activated it on the next page.
+- `IgxTreeGrid`
+    - With merged cells, the search counts the values the tree grid displays. Previously the merge strategy compared the data records instead of the tree records, so the search treated all rows as one merged range and found only the matches in the first row.
 
 ## 22.3.3
 

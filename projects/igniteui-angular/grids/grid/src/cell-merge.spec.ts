@@ -1,7 +1,7 @@
 import { Component, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { ByLevelTreeGridMergeStrategy, DefaultMergeStrategy, DefaultSortingStrategy, GridColumnDataType, GridTypeBase, IgxStringFilteringOperand, ɵSize, SortingDirection } from 'igniteui-angular/core';
+import { ByLevelTreeGridMergeStrategy, DataUtil, DefaultMergeStrategy, DefaultSortingStrategy, GridColumnDataType, GridTypeBase, IgxStringFilteringOperand, ɵSize, SortingDirection } from 'igniteui-angular/core';
 import { IgxPaginatorComponent } from 'igniteui-angular/paginator';
 import { DataParent } from '../../../test-utils/sample-test-data.spec';
 import { GridFunctions, GridSelectionFunctions } from '../../../test-utils/grid-functions.spec';
@@ -897,12 +897,12 @@ describe('IgxGrid - Cell merging #grid', () => {
 
         describe('Searching', () => {
 
-            it('findNext \ findPrev should count merged cells as 1 result and navigate once through them.', () => {
+            it('findNext \ findPrev should count merged cells as 1 result and navigate once through them.', async () => {
                 const cell0 = grid.gridAPI.get_cell_by_index(0, 'ProductName').nativeElement;
                 const cell3 = grid.gridAPI.get_cell_by_index(3, 'ProductName').nativeElement;
                 const fixNativeElem = fix.debugElement.nativeElement;
 
-                let matches = grid.findNext('JavaScript');
+                let matches = (await grid.findNext('JavaScript')).matchCount;
                 fix.detectChanges();
 
                 expect(matches).toBe(2);
@@ -910,13 +910,13 @@ describe('IgxGrid - Cell merging #grid', () => {
                 let activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
                 expect(activeHighlight[0].closest("igx-grid-cell")).toBe(cell0);
 
-                matches = grid.findNext('JavaScript');
+                matches = (await grid.findNext('JavaScript')).matchCount;
                 fix.detectChanges();
 
                 activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
                 expect(activeHighlight[0].closest("igx-grid-cell")).toBe(cell3);
 
-                matches = grid.findPrev('JavaScript');
+                matches = (await grid.findPrev('JavaScript')).matchCount;
                 fix.detectChanges();
 
                 activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
@@ -924,7 +924,7 @@ describe('IgxGrid - Cell merging #grid', () => {
             });
 
             it('should update matches if a cell becomes unmerged.', async () => {
-                let matches = grid.findNext('JavaScript');
+                let matches = (await grid.findNext('JavaScript')).matchCount;
                 fix.detectChanges();
 
                 expect(matches).toBe(2);
@@ -933,7 +933,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 await wait(1);
                 fix.detectChanges();
 
-                matches = grid.findNext('JavaScript');
+                matches = (await grid.findNext('JavaScript')).matchCount;
                 fix.detectChanges();
                 expect(matches).toBe(3);
             });
@@ -1238,6 +1238,33 @@ describe('IgxGrid - Cell merging #grid', () => {
                     { value: false, span: 1 },
                     { value: true, span: 1 }
                 ]);
+            });
+
+            /** The `false` values the grid displays: the first cell of each merged range and the cells not merged. */
+            function displayedFalseCount() {
+                const records = grid.dataView;
+                const merged = DataUtil.merge(records, [grid.getColumnByName('OnPTO')], grid.mergeStrategy, [], grid);
+                return merged.filter(r => r.recordRef.data.OnPTO === false && !r.cellMergeMeta.get('OnPTO').root).length;
+            }
+
+            it('should count a merged range of the default strategy as one search result.', async () => {
+                expect(grid.dataView.length).toBe(grid.filteredSortedData.length);
+                const expected = displayedFalseCount();
+
+                const result = await grid.findNext('false', false, true);
+
+                expect(result.matchCount).toBe(expected);
+                expect(expected).toBeLessThan(grid.filteredSortedData.filter(r => r.OnPTO === false).length);
+            });
+
+            it('should count the cells that the ByLevelTreeGridMergeStrategy does not merge as separate search results.', async () => {
+                grid.mergeStrategy = new ByLevelTreeGridMergeStrategy();
+                fix.detectChanges();
+                const expected = displayedFalseCount();
+
+                const result = await grid.findNext('false', false, true);
+
+                expect(result.matchCount).toBe(expected);
             });
         });
     });
