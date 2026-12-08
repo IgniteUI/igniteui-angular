@@ -95,7 +95,7 @@ describe("parseAgent", () => {
   });
 
   test("rejects a tool block that is not valid YAML", () => {
-    const text = SOURCE.replace("  tools:\n    - read/readFile", "  tools: [");
+    const text = SOURCE.replace("  tools:\n    - read", "  tools: [");
 
     assert.throws(() => parseAgent(text, "demo-agent.md"), /"copilot:" block: unclosed "\[": "tools: \["/);
   });
