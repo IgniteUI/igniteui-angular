@@ -72,7 +72,14 @@ jobs:
       - name: Build Demos
         run: npm run build
       - name: Bundle Tree-Shake & SSR Test
-        run: npm run build:bundletest
+        run: |
+            set -o pipefail
+            npm run build:bundletest 2>&1 | tee "$RUNNER_TEMP/bundle-test.log"
+            # Angular logs an error that a component throws while a page is prerendered, and the build still succeeds.
+            if grep -E "^(ERROR|uncaughtException|unhandledRejection) " "$RUNNER_TEMP/bundle-test.log"; then
+                echo "Error: The bundle-test app logged the errors above while its pages were prerendered." >&2
+                exit 1
+            fi
       - name: Publish to coveralls.io
         uses: coverallsapp/github-action@v2
         with:

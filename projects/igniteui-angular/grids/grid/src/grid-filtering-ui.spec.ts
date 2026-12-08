@@ -32,7 +32,8 @@ import {
     IgxGridDatesFilteringComponent,
     LoadOnDemandFilterStrategy,
     IgxGridFilteringNumericComponent,
-    IgxGridConditionalFilteringComponent
+    IgxGridConditionalFilteringComponent,
+    IgxGridInShadowRootComponent
 } from '../../../test-utils/grid-samples.spec';
 import { GridSelectionMode, FilterMode } from 'igniteui-angular/grids/core';
 import { ControlsFunction } from '../../../test-utils/controls-functions.spec';
@@ -3246,6 +3247,32 @@ describe('IgxGrid - Filtering Row UI actions #grid', () => {
         it('should emit filteringDone after chip is close from filtering row - DateTime column type', fakeAsync(() => {
             closeChipFromFilteringUIRow(fix, grid, 'ReleaseTime', 4);
         }));
+    });
+
+    describe('in a shadow root', () => {
+        beforeEach(waitForAsync(() => {
+            TestBed.configureTestingModule({
+                imports: [IgxGridInShadowRootComponent],
+                providers: [{ provide: INPUT_DEBOUNCE_TIME, useValue: 0 }]
+            }).compileComponents();
+        }));
+
+        it('should filter by the value typed in the filter row', async () => {
+            const fix = TestBed.createComponent(IgxGridInShadowRootComponent);
+            fix.detectChanges();
+            const grid = fix.componentInstance.grid;
+            expect(grid.nativeElement.getRootNode()).toBe(fix.nativeElement.shadowRoot);
+
+            GridFunctions.clickFilterCellChip(fix, 'Col0');
+            // The filter row handles the input after a debounce. The browser clears the target of
+            // an event in a shadow tree when the dispatch ends.
+            GridFunctions.typeValueInFilterRowInput('r1c0', fix);
+            await wait(16);
+            fix.detectChanges();
+
+            expect(grid.dataView.length).toBe(1);
+            expect(grid.dataView[0].ID).toBe(1);
+        });
     });
 });
 
