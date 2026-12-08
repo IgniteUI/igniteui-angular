@@ -345,9 +345,11 @@ describe('IgxGrid - Grid Toolbar #grid - ', () => {
 
         const $ = (selector: string) => fixture.debugElement.nativeElement.querySelector(selector) as HTMLElement;
 
-        beforeEach(() => {
+        beforeEach(async () => {
             fixture = TestBed.createComponent(OnPushToolbarExporterComponent);
-            fixture.detectChanges();
+            // Render only when Angular is notified, as in an app, so the test cannot force a refresh.
+            fixture.autoDetectChanges();
+            await fixture.whenStable();
         });
 
         it('should enable the export button and hide the progress bar when the export ends (#17853)', async () => {
