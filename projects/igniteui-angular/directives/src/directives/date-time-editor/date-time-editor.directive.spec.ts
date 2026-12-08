@@ -16,6 +16,7 @@ import { DatePart } from 'igniteui-angular/core';
 import { MaskParsingService } from '../mask/mask-parsing.service';
 import { removeUnicodeSpaces } from 'igniteui-angular/test-utils/helper-utils.spec';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 describe('IgxDateTimeEditor', () => {
     let dateTimeEditor: IgxDateTimeEditorDirective;
@@ -579,6 +580,22 @@ describe('IgxDateTimeEditor', () => {
                 expect(input.value).toEqual('07/04/2003');
                 expect(input.selectionStart).toEqual(0);
                 expect(input.selectionEnd).toEqual(input.value.length);
+            });
+
+            it('should select the mask of an empty editor on the click that brings the focus', async () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yyyy';
+                fixture.detectChanges();
+                const input = inputElement.nativeElement as HTMLInputElement;
+
+                // The click lands inside the mask, not after it
+                const x = parseFloat(getComputedStyle(input).paddingLeft) + 20;
+                await userEvent.click(input, { position: { x, y: input.clientHeight / 2 } });
+                expect(input.value).toEqual('__/__/____');
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+
+                await userEvent.keyboard('1');
+                expect(input.value).toEqual('1_/__/____');
             });
 
             it('should correctly display input format during user input', () => {

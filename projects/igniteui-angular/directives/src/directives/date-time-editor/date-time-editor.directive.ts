@@ -620,7 +620,11 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
         this._onTouchedCallback();
         this.updateMask();
         super.onFocus();
-        this.nativeElement.select();
+        // The click that brought the focus to an empty editor selects its mask. A selection made here would
+        // make WebKit move the caret of that click after the click event, which leaves the mask not selected.
+        if (!this._selectOnClick) {
+            this.nativeElement.select();
+        }
     }
 
     /** @hidden @internal */

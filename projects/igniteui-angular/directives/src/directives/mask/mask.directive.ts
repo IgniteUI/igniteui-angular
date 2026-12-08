@@ -200,8 +200,13 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     private _compositionSelection: MaskSelection | null = null;
     /** A pointer is pressed on the input. A focus that comes then is the focus of a click. */
     private _pointerDown = false;
-    /** The pending click brought the focus to an empty mask, so it selects the mask. */
-    private _selectOnClick = false;
+    /**
+     * The pending click brought the focus to an empty mask, so it selects the mask.
+     * Until then the mask is not selected, see `onFocus`.
+     *
+     * @hidden @internal
+     */
+    protected _selectOnClick = false;
 
     /**
      * The last edit, when it changed no text and so was not recorded. A subclass whose value holds more
