@@ -144,9 +144,261 @@ export function parseAgent(text, fileName) {
     if (blockLines.length === 0) {
       throw new Error(`${fileName}: "${key}:" block is empty.`);
     }
+
+    const problem = checkBlock(blockLines, NEUTRAL_KEYS);
+
+    if (problem) {
+      throw new Error(`${fileName}: "${key}:" block: ${problem}`);
+    }
   }
 
   return { name: values.name, fields, blocks };
+}
+
+const MAP_ENTRY = /^([A-Za-z_][\w-]*):(?:\s+(.*))?$/;
+const BLOCK_SCALAR = /^[|>](?:[1-9][+-]?|[+-][1-9]?)?(?:\s+#.*)?$/;
+const LIST_ITEM = /^-(?:\s|$)/;
+
+/**
+ * Checks that a tool block is valid YAML before it is copied into a generated
+ * file, without a YAML dependency. Only the subset agent frontmatter uses is
+ * accepted: mappings with plain keys, block lists, plain and quoted values,
+ * one-line flow lists and maps, `>` and `|` block values, and comments.
+ * Anchors, aliases, tags, and plain or quoted values that span several lines
+ * are rejected even though YAML allows them.
+ * @param {string[]} lines - Block lines, dedented to the top level.
+ * @param {string[]} [reserved] - Top-level keys the generated frontmatter
+ *   already sets, such as `name`.
+ * @returns {string | null} The first problem with the offending line, or
+ *   `null` when the block is valid.
+ * @example
+ * checkBlock(["tools: ["]); // 'unclosed "[": "tools: ["'
+ */
+export function checkBlock(lines, reserved = []) {
+  // Open collections, innermost last.
+  const stack = [{ indent: 0, kind: "map", keys: new Set(reserved) }];
+  // Set by a key or list item without a value: the next line may open its content.
+  let opener = null;
+  // Set by a `>` or `|` value: lines indented deeper than this are its text.
+  let scalarIndent = null;
+
+  for (const line of lines) {
+    const text = line.trimStart();
+    const indent = line.length - text.length;
+    const fail = (problem) => `${problem}: "${line}"`;
+
+    if (scalarIndent !== null) {
+      if (text === "" || indent > scalarIndent) {
+        continue;
+      }
+
+      scalarIndent = null;
+    }
+
+    if (text === "" || text.startsWith("#")) {
+      continue;
+    }
+
+    if (/^ *\t/.test(line)) {
+      return fail("indent with spaces, not tabs");
+    }
+
+    const isItem = LIST_ITEM.test(text);
+
+    // YAML allows a list at the same indentation as the key that holds it.
+    if (opener && (indent > opener.indent || (indent === opener.indent && opener.isKey && isItem))) {
+      stack.push({ indent, kind: isItem ? "list" : "map", keys: new Set() });
+    }
+
+    opener = null;
+
+    while (stack.at(-1).indent > indent || (
+      stack.at(-1).kind === "list" && !isItem && stack.length > 1 && stack.at(-2).indent === indent
+    )) {
+      stack.pop();
+    }
+
+    let map = stack.at(-1);
+
+    if (map.indent < indent) {
+      return fail('unexpected indentation; keep a value on one line or use ">"');
+    }
+
+    if (map.indent > indent) {
+      return fail("indentation does not match the lines above");
+    }
+
+    let entry = text;
+    let entryIndent = indent;
+
+    if (map.kind === "list") {
+      if (!isItem) {
+        return fail('expected a "- " list item');
+      }
+
+      entry = text.slice(1).trimStart();
+      entryIndent = line.length - entry.length;
+
+      if (entry === "" || entry.startsWith("#")) {
+        opener = { indent, isKey: false };
+        continue;
+      }
+
+      if (!MAP_ENTRY.test(entry)) {
+        const problem = checkValue(entry);
+
+        if (problem) {
+          return fail(problem);
+        }
+
+        if (BLOCK_SCALAR.test(entry)) {
+          scalarIndent = indent;
+        }
+
+        continue;
+      }
+
+      map = { indent: entryIndent, kind: "map", keys: new Set() };
+      stack.push(map);
+    } else if (isItem) {
+      return fail('list item where a "key:" is expected');
+    }
+
+    const match = MAP_ENTRY.exec(entry);
+
+    if (!match) {
+      return fail('expected "key: value"');
+    }
+
+    const [, key, value = ""] = match;
+
+    if (map.keys.has(key)) {
+      return fail(`"${key}" is set more than once`);
+    }
+
+    map.keys.add(key);
+
+    if (value === "" || value.startsWith("#")) {
+      opener = { indent: entryIndent, isKey: true };
+    } else if (BLOCK_SCALAR.test(value)) {
+      scalarIndent = entryIndent;
+    } else {
+      const problem = checkValue(value);
+
+      if (problem) {
+        return fail(problem);
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Checks a one-line value for {@link checkBlock}.
+ * @param {string} value - The value, without leading whitespace.
+ * @returns {string | null} The problem, or `null` when the value is valid.
+ */
+function checkValue(value) {
+  const first = value[0];
+
+  if (first === '"' || first === "'") {
+    const end = findClosingQuote(value, 0);
+
+    return end === -1 ? `unclosed ${first}` : checkAfter(value.slice(end + 1), "the closing quote");
+  }
+
+  if (first === "[" || first === "{") {
+    return checkFlow(value);
+  }
+
+  if (BLOCK_SCALAR.test(value)) {
+    return null;
+  }
+
+  if ("&*!|>%@`".includes(first)) {
+    return `"${first}" is not supported at the start of a value; quote the value`;
+  }
+
+  if ("]},#".includes(first) || /^[-?:](?:\s|$)/.test(value)) {
+    return `a value cannot start with "${first}"; quote the value`;
+  }
+
+  const plain = value.replace(/\s+#.*$/, "");
+
+  if (/:(?:\s|$)/.test(plain)) {
+    return 'quote a value that contains ": " or ends with ":"';
+  }
+
+  return null;
+}
+
+/**
+ * Checks a one-line flow list or map such as `[a, "b"]` for balanced brackets
+ * and closed quotes.
+ * @param {string} value - The value, starting with `[` or `{`.
+ * @returns {string | null} The problem, or `null` when the value is valid.
+ */
+function checkFlow(value) {
+  const open = [];
+
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+
+    if (char === '"' || char === "'") {
+      i = findClosingQuote(value, i);
+
+      if (i === -1) {
+        return `unclosed ${char}`;
+      }
+    } else if (char === "[" || char === "{") {
+      open.push(char);
+    } else if (char === "]" || char === "}") {
+      if (open.pop() !== (char === "]" ? "[" : "{")) {
+        return `unexpected "${char}"`;
+      }
+
+      if (open.length === 0) {
+        return checkAfter(value.slice(i + 1), `the closing "${char}"`);
+      }
+    }
+  }
+
+  return `unclosed "${open.at(-1)}"`;
+}
+
+/**
+ * Finds the quote that closes the quoted value starting at `start`.
+ * @param {string} value - The text to search.
+ * @param {number} start - Index of the opening `"` or `'`.
+ * @returns {number} Index of the closing quote, or -1 when there is none.
+ */
+function findClosingQuote(value, start) {
+  const quote = value[start];
+
+  for (let i = start + 1; i < value.length; i++) {
+    if (quote === '"' && value[i] === "\\") {
+      i++;
+    } else if (value[i] === quote) {
+      if (quote === "'" && value[i + 1] === "'") {
+        i++;
+      } else {
+        return i;
+      }
+    }
+  }
+
+  return -1;
+}
+
+/**
+ * Checks that only whitespace or a comment follows a closed value.
+ * @param {string} rest - The text after the value.
+ * @param {string} what - What closed the value, for the message.
+ * @returns {string | null} The problem, or `null` when nothing else follows.
+ */
+function checkAfter(rest, what) {
+  return rest.trim() === "" || /^\s+#/.test(rest) ? null : `text after ${what}`;
 }
 
 /**
