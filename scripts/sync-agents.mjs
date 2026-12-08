@@ -73,6 +73,9 @@ export function parseAgent(text, fileName) {
 
   for (const line of lines.slice(1, end)) {
     if (line.trim() === "") {
+      if (block?.length) {
+        block.push(line.slice(2));
+      }
       continue;
     }
 
