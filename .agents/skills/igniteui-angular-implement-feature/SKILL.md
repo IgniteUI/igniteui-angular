@@ -30,7 +30,8 @@ If you run as `feature-orchestrator-agent`, you only route: always delegate, and
 
 When delegating, use only this structure:
 
-- **User request**: one short sentence
+- **Original request**: the user's request verbatim, or a link to the issue when the request is one. Never pass only a paraphrase: an isolated subagent cannot see the conversation, and each specialist reads the requirements itself.
+- **Summary**: one short sentence
 - **Affected files**: concise path list
 - **Impact notes**: only relevant flags such as breaking change, i18n, accessibility, styles/theming, changelog, README
 - **Test suite**: the smallest likely suite
@@ -74,6 +75,8 @@ projects/igniteui-angular/core/src/core/styles/   ← component SCSS themes
 
 If the request is missing information needed to discover scope safely, pause and ask for it before routing any work. Keep the follow-up short and specific.
 
+In a non-interactive session (a background, cloud, or CI agent with no one to answer), do not wait for an answer. Continue with the most reasonable reading of the request and list your assumptions in the scope summary. If the work cannot be scoped safely without the missing information, stop and report what is missing instead.
+
 ### Step 3 — Present a Scope Summary
 
 Present a brief scope summary to the user:
@@ -95,7 +98,7 @@ If the feature is user-visible, also ask:
 
 **`Do you want a demo/sample update for this feature?`**
 
-Wait for the user's answer before routing work.
+In an interactive session, wait for the user's answer before routing work. In a non-interactive session, do not wait: include the scope summary in your output, skip the demo/sample update unless the request asked for one, and continue.
 
 ### Step 4 — Route Work
 

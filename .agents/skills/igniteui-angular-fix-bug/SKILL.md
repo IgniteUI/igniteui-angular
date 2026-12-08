@@ -29,6 +29,7 @@ If you run as `bug-fixing-orchestrator-agent`, you only investigate and route: a
 
 Always include a **Bug Knowledge** block when delegating:
 
+- **Original report**: the bug report verbatim, or a link to the issue when the report is one. Never pass only a paraphrase: an isolated subagent cannot see the conversation, and each specialist reads the report itself.
 - **Bug report**: one short sentence summarizing expected vs. actual behavior
 - **Root cause**: one short sentence explaining why the bug occurs
 - **Affected files**: concise path list of source files relevant to the fix
@@ -77,6 +78,8 @@ Run `npm start` if the bug involves UI behavior or user interaction to visually 
 
 If the report is missing information needed to reproduce or scope the bug safely, pause and ask for it before routing any work. Keep the follow-up short and specific.
 
+In a non-interactive session (a background, cloud, or CI agent with no one to answer), do not wait for an answer. Continue with the most reasonable reading of the report and list your assumptions in the scope summary. If the bug cannot be reproduced or scoped safely without the missing information, follow the "Cannot reproduce" row in [Edge Cases and Escalation](#edge-cases-and-escalation) instead.
+
 ### Step 3 — Present a Scope Summary
 
 Present a brief scope summary to the user:
@@ -99,7 +102,7 @@ If the fix is user-visible, also ask:
 
 **`Do you want a demo/sample update for this feature?`**
 
-Wait for the user's answer before routing work.
+In an interactive session, wait for the user's answer before routing work. In a non-interactive session, do not wait: include the scope summary in your output, skip the demo/sample update unless the report asked for one, and continue.
 
 ### Step 4 — Route Work
 
@@ -166,14 +169,14 @@ After the fix is verified, create a minimal reproduction that demonstrates the b
 
 Do not commit the reproduction to the fix branch. Instead:
 
-1. Create a branch: `copilot/repro-<issue-number>-<short-description>` from the fix branch.
+1. Create a branch: `repro/<issue-number>-<short-description>` from the fix branch.
 2. Reference it in the PR description under a "Reproduction Sample" heading.
 
 Skip only if the bug is purely internal logic with no UI or interaction component. If skipping, explain why in the PR description.
 
 ## Commit
 
-Branch: `copilot/fix-<issue-number>-<short-description>`
+Branch: `fix/<issue-number>-<short-description>`. If your tool requires its own branch prefix (for example, Copilot cloud agent creates `copilot/` branches), use that prefix with the same `fix-<issue-number>-<short-description>` and `repro-<issue-number>-<short-description>` names.
 Use the conventional commit format: `fix(<component>): <short description> (#<issue>)`
 
 - `<component>` is the affected component/directive (e.g., `grid`, `combo`, `date-picker`). Use `*` if the scope spans multiple components.
