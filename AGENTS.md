@@ -19,7 +19,9 @@ Ignite UI for Angular is a comprehensive UI component library built on the Angul
   README.md                        ← agent system guide
   agents/                          ← custom agent definitions and handoff workflows
   skills/                          ← internal skills in the Agent Skills format (feature and bug-fix workflows, build, testing, linting)
-.claude/settings.json              ← Claude Code permission rules: no edits to dependency manifests or lock files, no reads of secrets
+.claude/
+  settings.json                    ← Claude Code permission rules: approval before dependency changes, no reads of secrets
+  skills/                          ← Claude Code pointer skills generated from `.agents/skills/` (do not edit)
 .github/                           ← contributing docs, templates, workflows, Copilot agents and path-specific instructions
   agents/                          ← Copilot pointer files generated from `.agents/agents/` (do not edit)
   instructions/                    ← path-specific Copilot instructions (`*.instructions.md`)
@@ -224,7 +226,7 @@ Domain-specific knowledge for AI assistants:
 
 The repository provides a set of agents in `.agents/agents/` (see [`.agents/README.md`](.agents/README.md) for the full guide). Orchestrators analyze requests, define scope, and route work to the right specialists; they do not implement code directly. Specialists handle focused implementation and follow-through tasks.
 
-To change an agent, edit `.agents/agents/<name>.md` and run `node scripts/sync-agents.mjs`. Never edit the generated pointer files in `.github/agents/`; CI fails when they are out of date.
+To change an agent, edit `.agents/agents/<name>.md` and run `node scripts/sync-agents.mjs`. Never edit the generated pointer files in `.github/agents/` or `.claude/skills/`; CI fails when they are out of date.
 
 | Agent | Role | File | Use it for |
 |---|---|---|---|

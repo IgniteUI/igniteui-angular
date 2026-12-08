@@ -456,21 +456,23 @@ CLAUDE.md                  ← imports AGENTS.md for Claude Code
   agents/                  ← custom agent definitions (this system)
   skills/                  ← internal skills (feature and bug-fix workflows, build, testing, linting)
 .github/agents/            ← Copilot pointer files, generated from .agents/agents/
-scripts/sync-agents.mjs    ← generates the pointer files; CI runs it with --check
+.claude/skills/            ← Claude Code pointer skills, generated from .agents/skills/
+scripts/sync-agents.mjs    ← generates the pointer files and skills; CI runs it with --check
 .claude/settings.json      ← Claude Code permission rules
 .github/workflows/dependency-changes.yml ← CI approval gate for manifest and lock file changes
 ```
 
 The "Never" rules in `AGENTS.md` are enforced where a tool allows it:
 
-- `.claude/settings.json` denies Claude Code edits to `package.json` files and lock files, denies reads of `.env`, `.npmrc`, and key files, and asks before `npm install <package>`, `npm uninstall`, `npm update`, `npm dedupe`, and `npm audit fix`.
+- `.claude/settings.json` makes Claude Code ask for approval before it edits a `package.json` or lock file, or runs `npm install <package>`, `npm uninstall`, `npm update`, `npm dedupe`, `npm audit fix`, `ng add`, or `ng update`. `ask` rules prompt in every permission mode, including auto and bypass, and are denied in non-interactive runs. It denies reads of `.env`, `.npmrc`, and key files.
 - The `Dependency changes` workflow fails a pull request that changes a `package.json` or lock file until a maintainer adds the `dependencies` label. Dependabot adds that label itself. This check covers every tool and every contributor.
 - Copilot has no file-level permission settings, so it relies on `AGENTS.md` and the CI check.
 
 - Put new agents in `.agents/agents/` and new internal (contributor-facing) skills in `.agents/skills/<skill-name>/SKILL.md`.
 - Public, user-facing skills that ship with the package stay in the root [`skills/`](../skills/) folder.
 - Repository coding standards live in [`AGENTS.md`](../AGENTS.md), the single source of shared instructions. `CLAUDE.md` only imports it (`@AGENTS.md`) so Claude Code loads the same instructions.
-- VS Code discovers `.agents/skills/` by default, but GitHub Copilot discovers custom agents only in `.github/agents/` (VS Code also reads `.claude/agents/`). Each agent therefore has a small pointer file at `.github/agents/<name>.md` that tells Copilot to read and follow `.agents/agents/<name>.md`.
+- Codex and VS Code Local sessions read skills from `.agents/skills/`. Claude Code reads project skills only from `.claude/skills/`, so the generator writes a pointer skill there for each shared skill, with the same `name` and `description`. Never edit those pointers; edit the shared skill and re-run the generator.
+- GitHub Copilot discovers custom agents only in `.github/agents/` (VS Code also reads `.claude/agents/`). Each agent therefore has a small pointer file at `.github/agents/<name>.md` that tells Copilot to read and follow `.agents/agents/<name>.md`.
 - Never edit a pointer file. Edit `.agents/agents/<name>.md`, then run `node scripts/sync-agents.mjs` and commit the regenerated pointers. CI fails when a pointer is out of date.
 - An agent's frontmatter holds tool-neutral fields (`name`, `description`) and one block per tool. The `copilot:` block holds the Copilot `tools`, `agents`, and `handoffs`, indented two spaces; the generator copies it into the pointer's frontmatter.
 - The generator can also write Claude Code subagents to `.claude/agents/` from a `claude:` block (for example `tools: Read, Grep, Glob, Edit`). No agent uses it yet, because VS Code Copilot also loads `.claude/agents/` and would list each agent twice. Claude Code reaches the agent definitions through `AGENTS.md`.
