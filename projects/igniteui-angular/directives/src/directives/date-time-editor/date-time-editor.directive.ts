@@ -551,6 +551,9 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
 
         const before = this.createHistoryState(this.inputValue, this.selectionStart, this.selectionEnd);
         edit();
+        // The value update rewrites the text and leaves a caret at the end of the selection.
+        // The selected text stays selected, so that the next spin is for the same part.
+        this.setSelectionRange(before.start, before.end);
 
         // A change in a part that the input format hides leaves the text the same.
         if (this.inputValue !== before.value || this.dateTime !== before.model) {

@@ -56,6 +56,12 @@ All notable changes for each version of this project will be documented in this 
     - `Tab` combined with `Ctrl` or `Meta` no longer moves the focus inside the focus trap. The browser default runs. Previously the focus trap ignored these modifiers and handled the keys as `Tab` or `Shift` + `Tab`. Browsers and operating systems usually use these combinations themselves, so they rarely reach the page. `Option` + `Tab`, which Safari uses to move the focus to links, is still trapped.
 - `IgxDragDirective`
     - The transitions of the dragged element are disabled only while it is dragged. Previously the directive set `transition-duration: 0s` on the element when it was initialized, which disabled its own transitions, such as a color change on hover, at all times.
+- `IgxMaskDirective`
+    - An empty input selects its whole mask when it takes the focus, from the keyboard, from a click or from code, so typing starts at the first position. Previously nothing was selected and the caret was usually after the prompt characters (#17814).
+    - A click that leaves the caret at the end of the text selects all of the text.
+    - The text stays selected when the focus comes from the keyboard and `focusedValuePipe` or `displayValuePipe` changes the text on focus. Previously the caret went to the end of the text.
+    - `IgxDateTimeEditorDirective` selects its text on each focus, as before. A click at the end of the text of a focused editor now selects all of it as well, so the arrow keys spin the first date or time part. Previously the caret stayed at the end and they spun the last part. A click inside the text places the caret in the part to spin. A spin keeps the selected text selected, so each next spin is for the same part. Previously it left a caret at the end of the selection, so with all of the text selected the first spin was for the first part and the next ones for the last part. The same applies to the inputs of `IgxDatePickerComponent`, `IgxTimePickerComponent` and `IgxDateRangePickerComponent` with two inputs.
+    - A readonly input is not affected.
 - `IgxQueryBuilderComponent`
     - While a condition is dragged with the keyboard, `ArrowUp`, `ArrowDown`, `Enter`, `Space` and `Escape` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move, drop or cancel it. The browser default runs. Previously the modifiers were ignored and the keys were handled as the plain keys. `Tab` and `Shift` + `Tab` still keep the focus on the drop location.
 - `IgxRadioComponent`

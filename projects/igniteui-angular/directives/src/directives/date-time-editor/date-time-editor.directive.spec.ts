@@ -557,6 +557,30 @@ describe('IgxDateTimeEditor', () => {
                 expect(inputElement.nativeElement.value).toEqual('15/04/03');
             });
 
+            it('should select the text on a click at the end of it, so that the first part is the one to spin', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yyyy';
+                dateTimeEditorDirective.value = new Date(2003, 3, 5);
+                fixture.detectChanges();
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+                const input = inputElement.nativeElement as HTMLInputElement;
+                expect(input.value).toEqual('05/04/2003');
+
+                input.setSelectionRange(input.value.length, input.value.length);
+                inputElement.triggerEventHandler('pointerdown', {});
+                inputElement.triggerEventHandler('click', {});
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+
+                // Each spin keeps the selection, so the next one is for the same part
+                UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
+                UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
+                fixture.detectChanges();
+                expect(input.value).toEqual('07/04/2003');
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+            });
+
             it('should correctly display input format during user input', () => {
                 fixture.componentInstance.dateTimeFormat = 'dd/MM/yy';
                 fixture.detectChanges();

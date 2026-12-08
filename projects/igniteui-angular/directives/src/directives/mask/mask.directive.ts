@@ -198,6 +198,10 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     private _historyCommandSelection: MaskSelection | null = null;
     /** The selection when an IME composition began. The composition replaces it. */
     private _compositionSelection: MaskSelection | null = null;
+    /** A pointer is pressed on the input. A focus that comes then is the focus of a click. */
+    private _pointerDown = false;
+    /** The pending click brought the focus to an empty mask, so it selects the mask. */
+    private _selectOnClick = false;
 
     /**
      * The last edit, when it changed no text and so was not recorded. A subclass whose value holds more
@@ -256,6 +260,31 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public onPointerDown(): void {
         // A click moves the caret or changes the selection, so the next edit starts a new history step.
         this.history.endRun();
+        this._pointerDown = true;
+    }
+
+    /** @hidden @internal */
+    @HostListener('click')
+    public onClick(): void {
+        const selectMask = this._selectOnClick;
+        this._pointerDown = false;
+        this._selectOnClick = false;
+
+        if (this.nativeElement.readOnly) {
+            return;
+        }
+
+        // A range that the user dragged stays as it is.
+        const { start, end } = this.nativeSelection;
+        if (start !== end) {
+            return;
+        }
+
+        // A click that leaves the caret at the end of the text selects all of it. So does the click that
+        // brings the focus to an empty mask, wherever it lands, so that typing starts at the first position.
+        if (selectMask || start === this.inputValue.length) {
+            this.selectAll();
+        }
     }
 
     /** @hidden @internal */
@@ -408,10 +437,23 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
         if (this.nativeElement.readOnly) {
             return;
         }
+        // The browser selects the text of a field that takes the focus from the keyboard.
+        // Showing the mask can rewrite the text, which drops that selection.
+        const { start, end } = this.nativeSelection;
+        const selected = !this._pointerDown && start === 0 && end > 0 && end === this.inputValue.length;
+
         this._focused = true;
         this.showMask(this.inputValue);
         // The history survives a blur as long as the focus brings the same text back.
         this.history.resync(this.inputValue);
+
+        // An empty mask is all selected, so that typing starts at the first position.
+        const empty = this.inputValue === this.maskParser.applyMask('', this.maskOptions);
+        if (empty || selected) {
+            this.selectAll();
+        }
+        // A browser that places the caret of a click after the focus drops the selection of the mask.
+        this._selectOnClick = empty && this._pointerDown;
     }
 
     /** @hidden */
@@ -419,6 +461,8 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public onBlur(event: FocusEvent): void {
         const value = (event.target as HTMLInputElement).value;
         this._focused = false;
+        this._pointerDown = false;
+        this._selectOnClick = false;
         this.showDisplayValue(value);
         this._onTouchedCallback();
     }
@@ -503,6 +547,11 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     /** @hidden */
     protected setSelectionRange(start: number, end: number = start): void {
         this.nativeElement.setSelectionRange(start, end);
+    }
+
+    /** Selects the whole text. Unlike `select()`, it does not move the focus to the input. */
+    private selectAll(): void {
+        this.setSelectionRange(0, this.inputValue.length);
     }
 
     /** @hidden */

@@ -93,6 +93,8 @@ public datePart: typeof DatePart = DatePart;
 | `CTRL/COMMAND` + `Z` | Undoes the last edit step. |
 | `CTRL` + `Y` or `CTRL/COMMAND` + `SHIFT` + `Z` | Redoes the last undone step. |
 
+The editor selects its text when it takes the focus. A click at the end of the text selects all of it, and a click inside the text places the caret in the date/time section to edit or spin. While all of the text is selected, `Up Arrow` and `Down Arrow` spin the first section, and the text stays selected after each spin.
+
 A run of typed characters is a single undo step, and so is a run of deletes in the same direction. Each spin of a date/time section, a paste and `CTRL` + `;` are separate steps. A restored step updates the value and emits `valueChange` and `validationFailed` the same way typing does. The history is dropped when the value is set from outside or when the input format changes, and is kept while the editor loses and regains the focus.
 
 ### API
