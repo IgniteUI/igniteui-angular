@@ -22,12 +22,7 @@ import { RoutingTestGuard } from '../../../../test-utils/routing-test-guard.spec
 import { RoutingView1Component, RoutingView2Component, RoutingView3Component, RoutingView4Component, RoutingView5Component } from '../../../../test-utils/routing-view-components.spec';
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 
-const KEY_RIGHT_EVENT = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
-const KEY_LEFT_EVENT = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true });
-const KEY_HOME_EVENT = new KeyboardEvent('keydown', { key: 'Home', bubbles: true });
-const KEY_END_EVENT = new KeyboardEvent('keydown', { key: 'End', bubbles: true });
-const KEY_ENTER_EVENT = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
-const KEY_SPACE_EVENT = new KeyboardEvent('keydown', { key: ' ', bubbles: true });
+const keydownEvent = (key: string) => new KeyboardEvent('keydown', { key, bubbles: true });
 
 const rectOf = (element: Element) => element.getBoundingClientRect();
 const isDisplayed = (element: HTMLElement) => getComputedStyle(element).display !== 'none';
@@ -324,27 +319,27 @@ describe('IgxTabs', () => {
             const headers = tabs.items.map(item => item.headerComponent.nativeElement);
 
             headers[0].focus();
-            headers[0].dispatchEvent(KEY_RIGHT_EVENT);
+            headers[0].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(1);
 
-            headers[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headers[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(2);
 
-            headers[2].dispatchEvent(KEY_RIGHT_EVENT);
+            headers[2].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(0);
 
-            headers[0].dispatchEvent(KEY_LEFT_EVENT);
+            headers[0].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(2);
 
-            headers[2].dispatchEvent(KEY_LEFT_EVENT);
+            headers[2].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(1);
@@ -356,12 +351,12 @@ describe('IgxTabs', () => {
             const headers = tabs.items.map(item => item.headerComponent.nativeElement);
 
             headers[0].focus();
-            headers[0].dispatchEvent(KEY_END_EVENT);
+            headers[0].dispatchEvent(keydownEvent('End'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(2);
 
-            headers[2].dispatchEvent(KEY_HOME_EVENT);
+            headers[2].dispatchEvent(keydownEvent('Home'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(0);
@@ -418,35 +413,54 @@ describe('IgxTabs', () => {
             const headerElements = tabs.items.map(item => item.headerComponent.nativeElement);
 
             headerElements[1].click();
-            headerElements[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(3);
 
-            headerElements[3].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[3].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(1);
 
-            headerElements[1].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(3);
 
-            headerElements[3].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[3].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(1);
 
-            headerElements[1].dispatchEvent(KEY_END_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('End'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(3);
 
-            headerElements[3].dispatchEvent(KEY_HOME_EVENT);
+            headerElements[3].dispatchEvent(keydownEvent('Home'));
             await wait();
             fixture.detectChanges();
             expect(tabs.selectedIndex).toBe(1);
+        });
+
+        it('should keep the selection and the focus when navigating with left/right/home/end and all tabs are disabled', async () => {
+            fixture = TestBed.createComponent(TabsDisabledTestComponent);
+            tabs = fixture.componentInstance.tabs;
+            await wait();
+            fixture.detectChanges();
+            tabs.items.forEach(item => item.disabled = true);
+            fixture.detectChanges();
+            const header = tabs.items.get(1).headerComponent.nativeElement;
+            header.focus();
+
+            for (const key of ['End', 'Home', 'ArrowRight', 'ArrowLeft']) {
+                header.dispatchEvent(keydownEvent(key));
+                await wait();
+                fixture.detectChanges();
+                expect(tabs.selectedIndex, key).toBe(1);
+                expect(document.activeElement, key).toBe(header);
+            }
         });
     });
 
@@ -722,31 +736,31 @@ describe('IgxTabs', () => {
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
 
-            headerElements[0].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[1]);
 
-            headerElements[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[2]);
 
-            headerElements[2].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[2].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[0]);
 
-            headerElements[0].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[2]);
 
-            headerElements[2].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[2].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
@@ -763,13 +777,13 @@ describe('IgxTabs', () => {
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
 
-            headerElements[0].dispatchEvent(KEY_END_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('End'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[2]);
 
-            headerElements[2].dispatchEvent(KEY_HOME_EVENT);
+            headerElements[2].dispatchEvent(keydownEvent('Home'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
@@ -786,25 +800,25 @@ describe('IgxTabs', () => {
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
 
-            headerElements[0].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[2]);
 
-            headerElements[2].dispatchEvent(KEY_ENTER_EVENT);
+            headerElements[2].dispatchEvent(keydownEvent('Enter'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(2);
             expect(document.activeElement).toBe(headerElements[2]);
 
-            headerElements[2].dispatchEvent(KEY_HOME_EVENT);
+            headerElements[2].dispatchEvent(keydownEvent('Home'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(2);
             expect(document.activeElement).toBe(headerElements[0]);
 
-            headerElements[0].dispatchEvent(KEY_SPACE_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent(' '));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
@@ -822,17 +836,17 @@ describe('IgxTabs', () => {
             await wait();
             fixture.detectChanges();
 
-            headerElements[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(document.activeElement).toBe(headerElements[3]);
 
-            headerElements[3].dispatchEvent(KEY_HOME_EVENT);
+            headerElements[3].dispatchEvent(keydownEvent('Home'));
             await wait();
             fixture.detectChanges();
             expect(document.activeElement).toBe(headerElements[1]);
 
-            headerElements[1].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(document.activeElement).toBe(headerElements[3]);
@@ -875,12 +889,12 @@ describe('IgxTabs', () => {
         it('should set auto activation mode by default and change selectedIndex on arrow keys', async () => {
             expect(tabsComp.activation).toBe('auto');
 
-            headerElements[0].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(1);
 
-            headerElements[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(2);
@@ -889,25 +903,25 @@ describe('IgxTabs', () => {
         it('should update focus and selectedIndex correctly in auto mode when navigating with arrow keys', async () => {
             expect(tabsComp.selectedIndex).toBe(-1);
 
-            headerElements[0].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(1);
             expect(document.activeElement).toBe(headerElements[1]);
 
-            headerElements[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(2);
             expect(document.activeElement).toBe(headerElements[2]);
 
-            headerElements[2].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[2].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(1);
             expect(document.activeElement).toBe(headerElements[1]);
 
-            headerElements[1].dispatchEvent(KEY_LEFT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
@@ -923,13 +937,13 @@ describe('IgxTabs', () => {
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
 
-            headerElements[0].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[1]);
 
-            headerElements[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
@@ -945,21 +959,21 @@ describe('IgxTabs', () => {
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
 
-            headerElements[0].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[0].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(0);
             expect(document.activeElement).toBe(headerElements[1]);
 
-            headerElements[1].dispatchEvent(KEY_ENTER_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('Enter'));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(1);
 
-            headerElements[1].dispatchEvent(KEY_RIGHT_EVENT);
+            headerElements[1].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fixture.detectChanges();
-            headerElements[2].dispatchEvent(KEY_SPACE_EVENT);
+            headerElements[2].dispatchEvent(keydownEvent(' '));
             await wait();
             fixture.detectChanges();
             expect(tabsComp.selectedIndex).toBe(2);
@@ -1096,7 +1110,7 @@ describe('IgxTabs', () => {
                 await wait();
 
                 headers[0].focus();
-                headers[0].dispatchEvent(KEY_RIGHT_EVENT);
+                headers[0].dispatchEvent(keydownEvent('ArrowRight'));
                 await wait();
                 fixture.detectChanges();
                 expect(tabs.selectedIndex).toBe(1);
@@ -1114,7 +1128,7 @@ describe('IgxTabs', () => {
                     newItem: tabItems[1]
                 });
 
-                headers[1].dispatchEvent(KEY_LEFT_EVENT);
+                headers[1].dispatchEvent(keydownEvent('ArrowLeft'));
                 await wait();
                 fixture.detectChanges();
                 expect(tabs.selectedIndex).toBe(0);
@@ -1137,7 +1151,7 @@ describe('IgxTabs', () => {
                 await wait();
 
                 headers[0].focus();
-                headers[0].dispatchEvent(KEY_END_EVENT);
+                headers[0].dispatchEvent(keydownEvent('End'));
                 await wait();
                 fixture.detectChanges();
                 expect(tabs.selectedIndex).toBe(2);
@@ -1155,7 +1169,7 @@ describe('IgxTabs', () => {
                 });
                 expect(indexChangeSpy).toHaveBeenCalledWith(2);
 
-                headers[2].dispatchEvent(KEY_HOME_EVENT);
+                headers[2].dispatchEvent(keydownEvent('Home'));
                 await wait();
                 fixture.detectChanges();
                 expect(tabs.selectedIndex).toBe(0);
@@ -1207,7 +1221,7 @@ describe('IgxTabs', () => {
                 expect(indexChangeSpy).not.toHaveBeenCalled();
                 expect(itemChangeSpy).not.toHaveBeenCalled();
 
-                headers[1].dispatchEvent(KEY_ENTER_EVENT);
+                headers[1].dispatchEvent(keydownEvent('Enter'));
                 await wait();
                 fixture.detectChanges();
 
@@ -1233,7 +1247,7 @@ describe('IgxTabs', () => {
                 await wait();
                 headers[0].focus();
 
-                headers[0].dispatchEvent(KEY_LEFT_EVENT);
+                headers[0].dispatchEvent(keydownEvent('ArrowLeft'));
                 await wait();
                 fixture.detectChanges();
 
@@ -1241,7 +1255,7 @@ describe('IgxTabs', () => {
                 expect(indexChangeSpy).not.toHaveBeenCalled();
                 expect(itemChangeSpy).not.toHaveBeenCalled();
 
-                headers[2].dispatchEvent(KEY_ENTER_EVENT);
+                headers[2].dispatchEvent(keydownEvent('Enter'));
                 await wait();
                 fixture.detectChanges();
 
@@ -1262,7 +1276,7 @@ describe('IgxTabs', () => {
                 expect(indexChangeSpy).toHaveBeenCalledTimes(1);
                 expect(itemChangeSpy).toHaveBeenCalledTimes(1);
 
-                headers[2].dispatchEvent(KEY_RIGHT_EVENT);
+                headers[2].dispatchEvent(keydownEvent('ArrowRight'));
                 await wait();
                 fixture.detectChanges();
 
@@ -1270,7 +1284,7 @@ describe('IgxTabs', () => {
                 expect(indexChangeSpy).toHaveBeenCalledTimes(1);
                 expect(itemChangeSpy).toHaveBeenCalledTimes(1);
 
-                headers[0].dispatchEvent(KEY_SPACE_EVENT);
+                headers[0].dispatchEvent(keydownEvent(' '));
                 await wait();
                 fixture.detectChanges();
 
@@ -1300,7 +1314,7 @@ describe('IgxTabs', () => {
                 await wait();
                 headers[0].focus();
 
-                headers[0].dispatchEvent(KEY_END_EVENT);
+                headers[0].dispatchEvent(keydownEvent('End'));
                 await wait();
                 fixture.detectChanges();
 
@@ -1308,7 +1322,7 @@ describe('IgxTabs', () => {
                 expect(indexChangeSpy).not.toHaveBeenCalled();
                 expect(itemChangeSpy).not.toHaveBeenCalled();
 
-                headers[2].dispatchEvent(KEY_ENTER_EVENT);
+                headers[2].dispatchEvent(keydownEvent('Enter'));
                 await wait();
                 fixture.detectChanges();
 
@@ -1329,7 +1343,7 @@ describe('IgxTabs', () => {
                 expect(indexChangeSpy).toHaveBeenCalledTimes(1);
                 expect(itemChangeSpy).toHaveBeenCalledTimes(1);
 
-                headers[2].dispatchEvent(KEY_HOME_EVENT);
+                headers[2].dispatchEvent(keydownEvent('Home'));
                 await wait();
                 fixture.detectChanges();
 
@@ -1337,7 +1351,7 @@ describe('IgxTabs', () => {
                 expect(indexChangeSpy).toHaveBeenCalledTimes(1);
                 expect(itemChangeSpy).toHaveBeenCalledTimes(1);
 
-                headers[0].dispatchEvent(KEY_SPACE_EVENT);
+                headers[0].dispatchEvent(keydownEvent(' '));
                 await wait();
                 fixture.detectChanges();
 
@@ -1671,27 +1685,27 @@ describe('IgxTabs', () => {
             headers = tabs.items.map(item => item.headerComponent.nativeElement);
 
             headers[0].focus();
-            headers[0].dispatchEvent(KEY_LEFT_EVENT);
+            headers[0].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fix.detectChanges();
             expect(tabs.selectedIndex).toBe(1);
 
-            headers[1].dispatchEvent(KEY_LEFT_EVENT);
+            headers[1].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fix.detectChanges();
             expect(tabs.selectedIndex).toBe(2);
 
-            headers[2].dispatchEvent(KEY_LEFT_EVENT);
+            headers[2].dispatchEvent(keydownEvent('ArrowLeft'));
             await wait();
             fix.detectChanges();
             expect(tabs.selectedIndex).toBe(3);
 
-            headers[0].dispatchEvent(KEY_RIGHT_EVENT);
+            headers[0].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fix.detectChanges();
             expect(tabs.selectedIndex).toBe(8);
 
-            headers[8].dispatchEvent(KEY_RIGHT_EVENT);
+            headers[8].dispatchEvent(keydownEvent('ArrowRight'));
             await wait();
             fix.detectChanges();
             expect(tabs.selectedIndex).toBe(7);
@@ -1718,8 +1732,8 @@ describe('IgxTabs', () => {
             await settle();
         };
 
-        const keyDown = (element: Element, key: string) => {
-            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        const keyDown = (element: Element, key: string, init?: KeyboardEventInit) => {
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
             element.dispatchEvent(event);
             fixture.detectChanges();
             return event;
@@ -1864,6 +1878,34 @@ describe('IgxTabs', () => {
                 expect(event.defaultPrevented, key).toBe(false);
                 expect(tabs.selectedIndex, key).toBe(0);
                 expect(document.activeElement, key).toBe(headers[0]);
+            }
+        });
+
+        it('should keep moving while an arrow key is held', async () => {
+            await createTabs();
+            const headers = headersOf(tabs);
+            headers[0].focus();
+
+            keyDown(headers[0], 'ArrowRight');
+            keyDown(document.activeElement, 'ArrowRight', { repeat: true });
+            keyDown(document.activeElement, 'ArrowRight', { repeat: true });
+
+            expect(tabs.selectedIndex).toBe(3);
+            expect(document.activeElement).toBe(headers[3]);
+        });
+
+        it('should ignore the navigation and activation keys pressed with a modifier', async () => {
+            await createTabs(component => component.activation.set('manual'));
+            const headers = headersOf(tabs);
+            headers[1].focus();
+
+            for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const) {
+                for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End', 'Enter', ' ']) {
+                    const event = keyDown(headers[1], key, { [modifier]: true });
+                    expect(event.defaultPrevented, `${modifier} + ${key}`).toBe(false);
+                    expect(document.activeElement, `${modifier} + ${key}`).toBe(headers[1]);
+                    expect(tabs.selectedIndex, `${modifier} + ${key}`).toBe(0);
+                }
             }
         });
 
@@ -2320,6 +2362,76 @@ describe('IgxTabs', () => {
             expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
             expectNear(rectOf(panel).height, 240);
             expectNear(rectOf(tabs.headerContainer.nativeElement).height, 240);
+        });
+
+        for (const [position, alignment] of [['top', 'start'], ['top', 'justify'], ['start', 'start']] as const) {
+            it(`should truncate a long header label within the bounds of the header (${position}, ${alignment})`, async () => {
+                await createTabs(component => {
+                    component.headerPosition.set(position);
+                    component.tabAlignment.set(alignment);
+                    component.items.set([
+                        { id: 1, label: `Long header ${'Supercalifragilisticexpialidocious'.repeat(4)} text` },
+                        { id: 2, label: 'Tab 2' }
+                    ]);
+                });
+                const header = headersOf(tabs)[0];
+                const label = header.querySelector<HTMLElement>('[igxTabHeaderLabel]');
+                const headerRect = rectOf(header);
+                const labelRect = rectOf(label);
+                const lineHeight = rectOf(headersOf(tabs)[1].querySelector('[igxTabHeaderLabel]')).height;
+
+                expect(headerRect.width).toBeLessThanOrEqual(360);
+                expect(labelRect.left).toBeGreaterThanOrEqual(headerRect.left);
+                expect(labelRect.right).toBeLessThanOrEqual(headerRect.right);
+                expect(labelRect.height).toBeLessThanOrEqual(lineHeight * 2 + 1);
+                expect(label.scrollHeight).toBeGreaterThan(label.clientHeight);
+            });
+        }
+
+        for (const label of [
+            'A long tab header label that does not fit on a single line of the header',
+            `Long header ${'Supercalifragilisticexpialidocious'.repeat(4)} text`
+        ]) {
+            it(`should not wrap the prefix and the suffix next to a long header label (${label.length} characters)`, async () => {
+                await createTabs(component => component.items.set([{ id: 1, label, prefix: 'Prefix', suffix: 'Suffix' }]));
+                const header = headersOf(tabs)[0];
+                const headerRect = rectOf(header);
+
+                for (const selector of ['[igxPrefix]', '[igxSuffix]']) {
+                    const range = document.createRange();
+                    range.selectNodeContents(header.querySelector(selector));
+                    expect(range.getClientRects().length, selector).toBe(1);
+                }
+                const labelRect = rectOf(header.querySelector('[igxTabHeaderLabel]'));
+                expect(labelRect.left).toBeGreaterThanOrEqual(headerRect.left);
+                expect(labelRect.right).toBeLessThanOrEqual(headerRect.right);
+            });
+        }
+
+        it('should keep a long prefix and suffix within the bounds of the header', async () => {
+            await createTabs(component => component.items.set([{
+                id: 1,
+                label: 'Tab 1',
+                prefix: `Pre${'f'.repeat(20)}ix`,
+                suffix: `Suf${'x'.repeat(40)}`
+            }]));
+            const header = headersOf(tabs)[0];
+            const headerRect = rectOf(header);
+
+            for (const selector of ['[igxPrefix]', '[igxTabHeaderLabel]', '[igxSuffix]']) {
+                const rect = rectOf(header.querySelector(selector));
+                expect(rect.left, selector).toBeGreaterThanOrEqual(headerRect.left);
+                expect(rect.right, selector).toBeLessThanOrEqual(headerRect.right);
+            }
+            const label = header.querySelector('[igxTabHeaderLabel]');
+            expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+        });
+
+        it('should keep the size of an icon suffix next to a short header label', async () => {
+            await createTabs(component => component.items.set([{ id: 1, label: 'A', suffixIcon: 'close' }]));
+            const icon = rectOf(headersOf(tabs)[0].querySelector('[igxSuffix]'));
+
+            expectNear(icon.width, icon.height);
         });
 
         it('should place the theme specific selection indicators and borders on the content side of the headers', async () => {

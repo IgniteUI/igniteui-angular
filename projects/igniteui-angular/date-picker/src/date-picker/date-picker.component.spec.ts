@@ -8,7 +8,7 @@ import { IgxCalendarComponent } from '../../../calendar/src/public_api';
 import { IgxCalendarContainerComponent } from './calendar-container/calendar-container.component';
 import { IgxDatePickerComponent } from './date-picker.component';
 import { IGX_DATE_PICKER_DIRECTIVES } from './public_api';
-import { IgxOverlayService, OverlayCancelableEventArgs, OverlayClosingEventArgs, OverlayEventArgs, OverlaySettings, WEEKDAYS } from 'igniteui-angular/core';
+import { IgxKeyBindingsService, IgxOverlayService, OverlayCancelableEventArgs, OverlayClosingEventArgs, OverlayEventArgs, OverlaySettings, WEEKDAYS } from 'igniteui-angular/core';
 import { ChangeDetectorRef, Component, DebugElement, ElementRef, EventEmitter, Injector, provideZonelessChangeDetection, QueryList, Renderer2, viewChild, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { PickerCalendarOrientation, PickerHeaderOrientation, PickerInteractionMode } from '../../../core/src/date-common/types';
@@ -21,8 +21,6 @@ import localeES from "@angular/common/locales/es";
 import localeBg from "@angular/common/locales/bg";
 import { IgxDateTimeEditorDirective } from '../../../directives/src/directives/date-time-editor/date-time-editor.directive';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-
-const CSS_CLASS_DATE_PICKER = 'igx-date-picker';
 
 const DATE_PICKER_TOGGLE_ICON = 'calendar_today';
 const DATE_PICKER_CLEAR_ICON = 'clear';
@@ -273,8 +271,8 @@ describe('IgxDatePicker', () => {
                 expect(datePicker.collapsed).toBeTruthy();
                 expect(datePicker.isFocused).toBe(false);
 
-                const picker = fixture.debugElement.query(By.css(CSS_CLASS_DATE_PICKER));
-                UIInteractions.triggerEventHandlerKeyDown('ArrowDown', picker, true);
+                const input = fixture.debugElement.query(By.css('.igx-input-group__input')).nativeElement;
+                UIInteractions.triggerKeyDownEvtUponElem('ArrowDown', input, true, true);
                 await vi.runAllTimersAsync();
                 detectChanges();
 
@@ -302,17 +300,77 @@ describe('IgxDatePicker', () => {
                 vi.spyOn(datePicker.opened, 'emit');
                 expect(datePicker.collapsed).toBeTruthy();
 
-                const picker = fixture.debugElement.query(By.css(CSS_CLASS_DATE_PICKER));
-                UIInteractions.triggerEventHandlerKeyDown(' ', picker);
+                const input = fixture.debugElement.query(By.css('.igx-input-group__input')).nativeElement;
+                const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+                input.dispatchEvent(space);
                 await vi.runAllTimersAsync();
                 detectChanges();
 
                 expect(datePicker.collapsed).toBeFalsy();
                 expect(datePicker.opening.emit).toHaveBeenCalledTimes(1);
                 expect(datePicker.opened.emit).toHaveBeenCalledTimes(1);
+                expect(space.defaultPrevented, 'Space should not be typed in the input').toBe(true);
 
                 // wait datepicker to get destroyed and test to cleanup
                 await fixture.whenStable();
+            });
+
+            it('should keep the default action of a held SPACE key prevented', async () => {
+                vi.spyOn(datePicker.opening, 'emit');
+
+                const input = fixture.debugElement.query(By.css('.igx-input-group__input')).nativeElement;
+                const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+                // Focus moves to the calendar when it has opened, so the repeats reach the input meanwhile.
+                const repeatedSpace = new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true });
+                input.dispatchEvent(space);
+                input.dispatchEvent(repeatedSpace);
+                await vi.runAllTimersAsync();
+                detectChanges();
+
+                expect(datePicker.collapsed).toBeFalsy();
+                expect(datePicker.opening.emit).toHaveBeenCalledTimes(1);
+                expect(space.defaultPrevented).toBe(true);
+                expect(repeatedSpace.defaultPrevented, 'a held Space should not be typed in the input').toBe(true);
+
+                await fixture.whenStable();
+            });
+
+            it('should prevent the default action of ALT + DOWN/UP ARROW key', async () => {
+                const input = fixture.debugElement.query(By.css('.igx-input-group__input')).nativeElement;
+                const altArrowDown = new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true });
+                input.dispatchEvent(altArrowDown);
+                await vi.runAllTimersAsync();
+                detectChanges();
+
+                expect(datePicker.collapsed).toBeFalsy();
+                expect(altArrowDown.defaultPrevented, 'Alt+ArrowDown should be prevented').toBe(true);
+
+                const calendarWrapper = fixture.debugElement.query(By.css('.igx-calendar__wrapper')).nativeElement;
+                const altArrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true, cancelable: true });
+                calendarWrapper.dispatchEvent(altArrowUp);
+                await vi.runAllTimersAsync();
+                detectChanges();
+
+                expect(datePicker.collapsed).toBeTruthy();
+                expect(altArrowUp.defaultPrevented, 'Alt+ArrowUp should be prevented').toBe(true);
+            });
+
+            it('should not open the calendar with ALT + DOWN ARROW or SPACE key if readOnly is set to true', async () => {
+                datePicker.readOnly = true;
+                detectChanges();
+                vi.spyOn(datePicker.opening, 'emit');
+
+                const input = fixture.debugElement.query(By.css('.igx-input-group__input')).nativeElement;
+                const altArrowDown = new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true });
+                const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+                input.dispatchEvent(altArrowDown);
+                input.dispatchEvent(space);
+                await vi.runAllTimersAsync();
+                detectChanges();
+
+                expect(datePicker.collapsed).toBeTruthy();
+                expect(datePicker.opening.emit).not.toHaveBeenCalled();
+                expect(space.defaultPrevented, 'Space should not be typed in a read-only picker').toBe(true);
             });
 
             it('should close the calendar with ESC', async () => {
@@ -397,6 +455,35 @@ describe('IgxDatePicker', () => {
                 expect(datePicker['_calendar'].value).toEqual(expectedDate);
                 const wrapper = fixture.debugElement.query(By.css('.igx-calendar__wrapper')).nativeElement;
                 expect(wrapper.getAttribute('aria-activedescendant')).toEqual(activeDescendantDate);
+            });
+
+            it('should undo and redo typing in the input and keep the value in sync', async () => {
+                datePicker.value = new Date(2025, 0, 1);
+                detectChanges();
+
+                const input = fixture.debugElement.query(By.css('.igx-input-group__input'));
+                input.nativeElement.focus();
+                await vi.runAllTimersAsync();
+                detectChanges();
+
+                UIInteractions.simulateTyping('02/01/2025', input);
+                await vi.runAllTimersAsync();
+                detectChanges();
+                expect(datePicker.value).toEqual(new Date(2025, 0, 2));
+
+                // Ctrl + Z
+                UIInteractions.triggerEventHandlerKeyDown('z', input, false, false, true);
+                await vi.runAllTimersAsync();
+                detectChanges();
+                expect(input.nativeElement.value).toEqual('01/01/2025');
+                expect(datePicker.value).toEqual(new Date(2025, 0, 1));
+
+                // Ctrl + Y
+                UIInteractions.triggerEventHandlerKeyDown('y', input, false, false, true);
+                await vi.runAllTimersAsync();
+                detectChanges();
+                expect(input.nativeElement.value).toEqual('02/01/2025');
+                expect(datePicker.value).toEqual(new Date(2025, 0, 2));
             });
         });
 
@@ -966,7 +1053,8 @@ describe('IgxDatePicker', () => {
             nativeElement: {
                 blur: vi.fn(),
                 click: vi.fn(),
-                focus: vi.fn()
+                focus: vi.fn(),
+                addEventListener: vi.fn()
             }
         };
 
@@ -1030,7 +1118,8 @@ describe('IgxDatePicker', () => {
                     this.closed.emit(mockOverlayEventArgs);
                 }),
                 detach: vi.fn(),
-                attach: vi.fn().mockReturnValue(mockOverlayId)
+                attach: vi.fn().mockReturnValue(mockOverlayId),
+                getOverlayById: vi.fn().mockReturnValue({ id: mockOverlayId })
             } as any;
 
             mockDateEditor = {
@@ -1100,6 +1189,7 @@ describe('IgxDatePicker', () => {
                     { provide: Injector, useValue: mockInjector },
                     { provide: Renderer2, useValue: renderer2 },
                     { provide: ChangeDetectorRef, useValue: mockCdr },
+                    IgxKeyBindingsService,
                     IgxDatePickerComponent
                 ]
             });
@@ -1690,6 +1780,40 @@ describe('IgxDatePicker', () => {
         });
     });
 
+    describe('Destroy', () => {
+        let fixture: ComponentFixture<IgxDatePickerConditionalComponent>;
+
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [NoopAnimationsModule, IgxDatePickerConditionalComponent]
+            }).compileComponents();
+
+            fixture = TestBed.createComponent(IgxDatePickerConditionalComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+        });
+
+        it.each([PickerInteractionMode.DropDown, PickerInteractionMode.Dialog])(
+            'should not warn about a wrong overlay id when destroyed while open in %s mode - issue #17938', async (mode) => {
+                fixture.componentInstance.mode.set(mode);
+                fixture.detectChanges();
+                const warnSpy = vi.spyOn(console, 'warn');
+
+                fixture.componentInstance.datePicker()!.open();
+                await fixture.whenStable();
+                expect(fixture.componentInstance.datePicker()!.collapsed).toBe(false);
+                expect(document.querySelector('igx-calendar-container')).not.toBeNull();
+
+                fixture.componentInstance.showPicker.set(false);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(fixture.componentInstance.datePicker()).toBeUndefined();
+                expect(document.querySelector('igx-calendar-container')).toBeNull();
+                expect(warnSpy).not.toHaveBeenCalledWith('igxOverlay.detach was called with wrong id: ', expect.anything());
+            });
+    });
+
     describe('Zoneless', () => {
         let fixture: ComponentFixture<IgxDatePickerNgModelComponent>;
         let datePicker: IgxDatePickerComponent;
@@ -1795,6 +1919,19 @@ export class IgxDatePickerTestComponent {
     public date = new Date(2021, 24, 2, 11, 45, 0);
     public minValue: string | Date;
     public maxValue: string | Date;
+}
+
+@Component({
+    template: `
+    @if (showPicker()) {
+        <igx-date-picker [mode]="mode()"></igx-date-picker>
+    }`,
+    imports: [IgxDatePickerComponent]
+})
+export class IgxDatePickerConditionalComponent {
+    public datePicker = viewChild(IgxDatePickerComponent);
+    public showPicker = signal(true);
+    public mode = signal<PickerInteractionMode>(PickerInteractionMode.DropDown);
 }
 
 @Component({

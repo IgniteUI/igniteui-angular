@@ -8,6 +8,7 @@ import { UIInteractions, frames, nextFrame, wait } from '../../../../test-utils/
 import { advance, useFakeClock } from '../../../../test-utils/helper-utils.spec';
 
 import { IgxForOfScrollSyncService } from './for_of.sync.service';
+import { PlatformUtil } from 'igniteui-angular/core';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 
 /** Content resize throttle of igxFor (`throttleTime(40)` in for_of.directive.ts). */
@@ -309,6 +310,24 @@ describe('IgxForOf directive -', () => {
             displayContainer = null;
             verticalScroller = null;
             horizontalScroller = null;
+        });
+
+        it('should mark the display container as scrolling while the items scroll', async () => {
+            const SCROLLING_CLASS = 'igx-display-container--scrolling';
+            expect(displayContainer.classList.contains(SCROLLING_CLASS)).toBe(false);
+
+            fix.componentInstance.scrollTop(100);
+            fix.detectChanges();
+            expect(displayContainer.classList.contains(SCROLLING_CLASS)).toBe(true);
+
+            // The class is kept for the next scrolls of the gesture.
+            await wait(100);
+            fix.componentInstance.scrollTop(200);
+            fix.detectChanges();
+            await wait(100);
+            expect(displayContainer.classList.contains(SCROLLING_CLASS)).toBe(true);
+
+            await vi.waitFor(() => expect(displayContainer.classList.contains(SCROLLING_CLASS)).toBe(false));
         });
 
         it('should initialize directive with vertical virtualization', async () => {
@@ -1546,6 +1565,32 @@ describe('IgxForOf directive -', () => {
             expect(secondForOf.state.startIndex).toBe(0);
         });
     });
+
+    describe('server platform', () => {
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [HorizontalVirtualComponent],
+                providers: [{
+                    provide: PlatformUtil,
+                    useFactory: () => Object.assign(new PlatformUtil(), { isBrowser: false })
+                }]
+            }).compileComponents();
+        });
+
+        it('should render horizontally virtualized items without reading computed styles', () => {
+            // Computed styles are not available during server-side rendering
+            vi.spyOn(window, 'getComputedStyle').mockImplementation(() => {
+                throw new ReferenceError('window is not defined');
+            });
+            const fix = TestBed.createComponent(HorizontalVirtualComponent);
+            dg.generateData(300, 5, fix.componentInstance);
+            fix.detectChanges();
+
+            const rows = fix.nativeElement.querySelectorAll(DISPLAY_CONTAINER);
+            expect(rows.length).toBe(5);
+            expect(rows[1].children[1].textContent).toBe(fix.componentInstance.data[1]['1'].toString());
+        });
+    });
 });
 
 class DataGenerator {
@@ -1775,8 +1820,8 @@ export class VirtualComponent {
     public isHorizontalScrollbarVisible() {
         const horizontalScrollbar = this.container.element.nativeElement.querySelector('igx-horizontal-virtual-helper');
         /**
-         * The helper's height is automatically calculated from the native scrollbar size, which is 0 when the
-         * browser hides scrollbars (e.g. headless Playwright). Check if the content is wider than the helper instead.
+         * The element height is set explicitly via CSS, so it is always present.
+         * Visibility is determined by whether the virtual content is wider than the helper.
          */
         return horizontalScrollbar.clientWidth < horizontalScrollbar.children[0].offsetWidth;
     }

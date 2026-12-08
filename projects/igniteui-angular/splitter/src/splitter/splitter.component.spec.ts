@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, ViewChild, DebugElement, ChangeDetectionStrategy, provideZonelessChangeDetection } from '@angular/core';
+import { Component, ViewChild, DebugElement, ChangeDetectionStrategy, ViewEncapsulation, provideZonelessChangeDetection } from '@angular/core';
 import { SplitterType, IgxSplitterComponent, ISplitterBarResizeEventArgs } from './splitter.component';
 import { By } from '@angular/platform-browser';
 import { UIInteractions, wait } from '../../../test-utils/ui-interactions.spec';
@@ -189,19 +189,19 @@ describe('IgxSplitter', () => {
         const pane2_originalSize = pane2.element.offsetHeight;
         const splitterBarComponent: DebugElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS));
         splitterBarComponent.nativeElement.focus();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowUp', splitterBarComponent);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowUp', splitterBarComponent.nativeElement);
         fixture.detectChanges();
         expectSizeCloseTo(pane1.element.offsetHeight, pane1_originalSize - 10);
         expectSizeCloseTo(pane2.element.offsetHeight, pane2_originalSize + 10);
 
-        UIInteractions.triggerEventHandlerKeyDown('ArrowDown', splitterBarComponent);
-        UIInteractions.triggerEventHandlerKeyDown('ArrowDown', splitterBarComponent);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowDown', splitterBarComponent.nativeElement);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowDown', splitterBarComponent.nativeElement);
         fixture.detectChanges();
         expectSizeCloseTo(pane1.element.offsetHeight, pane1_originalSize + 10);
         expectSizeCloseTo(pane2.element.offsetHeight, pane2_originalSize - 10);
 
         pane2.resizable = false;
-        UIInteractions.triggerEventHandlerKeyDown('ArrowDown', splitterBarComponent);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowDown', splitterBarComponent.nativeElement);
         fixture.detectChanges();
         expectSizeCloseTo(pane1.element.offsetHeight, pane1_originalSize + 10);
         expectSizeCloseTo(pane2.element.offsetHeight, pane2_originalSize - 10);
@@ -218,19 +218,19 @@ describe('IgxSplitter', () => {
         const pane2_originalSize = pane2.element.offsetWidth;
         const splitterBarComponent: DebugElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS));
         splitterBarComponent.nativeElement.focus();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowLeft', splitterBarComponent);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowLeft', splitterBarComponent.nativeElement);
         fixture.detectChanges();
         expectSizeCloseTo(pane1.element.offsetWidth, pane1_originalSize - 10);
         expectSizeCloseTo(pane2.element.offsetWidth, pane2_originalSize + 10);
 
-        UIInteractions.triggerEventHandlerKeyDown('ArrowRight', splitterBarComponent);
-        UIInteractions.triggerEventHandlerKeyDown('ArrowRight', splitterBarComponent);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowRight', splitterBarComponent.nativeElement);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowRight', splitterBarComponent.nativeElement);
         fixture.detectChanges();
         expectSizeCloseTo(pane1.element.offsetWidth, pane1_originalSize + 10);
         expectSizeCloseTo(pane2.element.offsetWidth, pane2_originalSize - 10);
 
         pane1.resizable = false;
-        UIInteractions.triggerEventHandlerKeyDown('ArrowRight', splitterBarComponent);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowRight', splitterBarComponent.nativeElement);
         fixture.detectChanges();
         expectSizeCloseTo(pane1.element.offsetWidth, pane1_originalSize + 10);
         expectSizeCloseTo(pane2.element.offsetWidth, pane2_originalSize - 10);
@@ -299,16 +299,16 @@ describe('IgxSplitter', () => {
         expect(pane2.size).toBe('auto');
         const splitterBarComponent: DebugElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS));
         splitterBarComponent.nativeElement.focus();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowUp', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowUp', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane1.collapsed).toBeTruthy();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowDown', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowDown', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane1.collapsed).toBeFalsy();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowDown', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowDown', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane2.collapsed).toBeTruthy();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowUp', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowUp', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane2.collapsed).toBeFalsy();
     });
@@ -322,18 +322,92 @@ describe('IgxSplitter', () => {
         expect(pane2.size).toBe('auto');
         const splitterBarComponent: DebugElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS));
         splitterBarComponent.nativeElement.focus();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowLeft', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowLeft', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane1.collapsed).toBeTruthy();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowRight', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowRight', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane1.collapsed).toBeFalsy();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowRight', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowRight', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane2.collapsed).toBeTruthy();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowLeft', splitterBarComponent, false, false, true);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowLeft', splitterBarComponent.nativeElement, true, false, false, true);
         fixture.detectChanges();
         expect(pane2.collapsed).toBeFalsy();
+    });
+
+    it('should keep the splitter bar focused after a pane is collapsed with the keyboard', () => {
+        const pane1 = splitter.panes.toArray()[0];
+        const splitterBar: HTMLElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS)).nativeElement;
+        splitterBar.focus();
+
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowLeft', splitterBar, true, false, false, true);
+        fixture.detectChanges();
+
+        expect(pane1.collapsed).toBe(true);
+        expect(splitterBar.getAttribute('tabindex')).toBe('0');
+        expect(document.activeElement).toBe(splitterBar);
+    });
+
+    it('should keep the splitter bar in the tab order unless it can neither resize nor collapse the panes', () => {
+        const splitterBar: HTMLElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS)).nativeElement;
+        const cases = [
+            { nonCollapsible: false, resizable: true, collapsed: false, tabindex: '0' },
+            { nonCollapsible: false, resizable: false, collapsed: false, tabindex: '0' },
+            { nonCollapsible: true, resizable: true, collapsed: false, tabindex: '0' },
+            { nonCollapsible: true, resizable: false, collapsed: false, tabindex: null },
+            // A collapsed pane cannot be resized.
+            { nonCollapsible: true, resizable: true, collapsed: true, tabindex: null }
+        ];
+
+        for (const { nonCollapsible, resizable, collapsed, tabindex } of cases) {
+            splitter.nonCollapsible = nonCollapsible;
+            splitter.panes.first.resizable = resizable;
+            splitter.panes.first.collapsed = collapsed;
+            fixture.detectChanges();
+            expect(splitterBar.getAttribute('tabindex'), `nonCollapsible: ${nonCollapsible}, resizable: ${resizable}, collapsed: ${collapsed}`).toBe(tabindex);
+        }
+    });
+
+    it('should not collapse a pane with Ctrl + arrow keys when nonCollapsible is set', () => {
+        const pane1 = splitter.panes.toArray()[0];
+        const splitterBar: HTMLElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS)).nativeElement;
+        splitter.nonCollapsible = true;
+        fixture.detectChanges();
+
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowLeft', splitterBar, true, false, false, true);
+        fixture.detectChanges();
+
+        expect(pane1.collapsed).toBe(false);
+    });
+
+    it('should prevent the default action and stop the propagation of the arrow keys in either orientation', () => {
+        const splitterBar: HTMLElement = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS)).nativeElement;
+        const parentListener = vi.fn();
+        splitter.panes.first.element.parentElement.addEventListener('keydown', parentListener);
+
+        for (const ctrlKey of [false, true]) {
+            for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+                const event = new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true, cancelable: true });
+                splitterBar.dispatchEvent(event);
+                expect(event.defaultPrevented, `${ctrlKey ? 'Ctrl+' : ''}${key} should be prevented`).toBe(true);
+            }
+        }
+        expect(parentListener).not.toHaveBeenCalled();
+    });
+
+    it('should keep resizing the panes while an arrow key is held', () => {
+        const splitterBarDebug = fixture.debugElement.query(By.css(SPLITTERBAR_CLASS));
+        const splitterBar: HTMLElement = splitterBarDebug.nativeElement;
+        vi.spyOn(splitterBarDebug.componentInstance.moving, 'emit');
+
+        splitterBar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+        const repeated = new KeyboardEvent('keydown', { key: 'ArrowLeft', repeat: true, bubbles: true, cancelable: true });
+        splitterBar.dispatchEvent(repeated);
+
+        expect(splitterBarDebug.componentInstance.moving.emit).toHaveBeenCalledTimes(2);
+        expect(splitterBarDebug.componentInstance.moving.emit).toHaveBeenLastCalledWith(10);
+        expect(repeated.defaultPrevented).toBe(true);
     });
 
     it('should preserve horizontal pane sizes after collapse and expand', () => {
@@ -656,7 +730,7 @@ describe('IgxSplitter pane toggle', () => {
         expect(pane1.collapsed).toBeTruthy();
         expect(pane1.resizable).toBeTruthy();
         splitterBarComponentDebug.nativeElement.focus();
-        UIInteractions.triggerEventHandlerKeyDown('ArrowRight', splitterBarComponentDebug);
+        UIInteractions.triggerKeyDownEvtUponElem('ArrowRight', splitterBarComponentDebug.nativeElement);
         fixture.detectChanges();
         expect(pane1.size).toEqual(pane1_originalSize);
 
@@ -851,6 +925,187 @@ describe('IgxSplitter resizing with minSize and browser window is shrinked', () 
     });
 });
 
+describe('IgxSplitter sizing', () => {
+    const steps = [
+        { size: 'small', value: '1', bar: 6, handle: 4, expander: 4, radius: 2, space: 5 },
+        { size: 'medium', value: '2', bar: 12, handle: 6, expander: 5, radius: 8, space: 5 },
+        { size: 'large', value: '3', bar: 18, handle: 8, expander: 6, radius: 8, space: 6 }
+    ];
+    let fixture: ComponentFixture<SplitterSizingComponent>;
+
+    const measure = () => {
+        const host: HTMLElement = fixture.nativeElement;
+        // Finishes a bar transition that is still running.
+        document.getAnimations().forEach(animation => animation.finish());
+        // The bar of a horizontal splitter is a vertical line, so its thickness is its width.
+        const extent = fixture.componentInstance.type === SplitterType.Horizontal ? 'width' : 'height';
+        const length = extent === 'width' ? 'height' : 'width';
+        const rect = (selector: string) => host.querySelector(selector).getBoundingClientRect();
+        const bar = rect(SPLITTERBAR_DIV_CLASS);
+        const handle = rect('.igx-splitter-bar__handle');
+        const expander = rect('.igx-splitter-bar__expander--start');
+
+        return {
+            bar: bar[extent],
+            barLength: bar[length],
+            handle: handle[extent],
+            handleLength: handle[length],
+            handleRadius: getComputedStyle(host.querySelector('.igx-splitter-bar__handle')).borderRadius,
+            expander: expander[extent],
+            expanderBase: expander[length]
+        };
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({ imports: [SplitterSizingComponent] }).compileComponents();
+        fixture = TestBed.createComponent(SplitterSizingComponent);
+        fixture.detectChanges();
+    });
+
+    it('should render the small size without --ig-size', () => {
+        const { bar, handle, handleRadius, expander, expanderBase } = measure();
+
+        expect(bar).toBe(6);
+        expect(handle).toBe(4);
+        expect(handleRadius).toBe('2px');
+        expect(expander).toBe(4);
+        expect(expanderBase).toBe(8);
+    });
+
+    it('should size the bar, the handle and the expanders at medium and large', () => {
+        for (const step of steps.slice(1)) {
+            fixture.componentInstance.size = step.value;
+            fixture.detectChanges();
+
+            const { bar, handle, handleRadius, expander, expanderBase } = measure();
+
+            expect(bar, step.size).toBe(step.bar);
+            expect(handle, step.size).toBe(step.handle);
+            expect(handleRadius, step.size).toBe(`${step.radius}px`);
+            expect(expander, step.size).toBe(step.expander);
+            expect(expanderBase, step.size).toBe(step.expander * 2);
+        }
+    });
+
+    it('should add each step to an overridden --ig-splitter-size', () => {
+        fixture.componentInstance.baseSize = '10px';
+
+        for (const step of steps) {
+            fixture.componentInstance.size = step.value;
+            fixture.detectChanges();
+
+            const { bar, handle, expander } = measure();
+
+            // 6px more than the default 4px size at every step.
+            expect(bar, step.size).toBe(step.bar + 6);
+            expect(handle, step.size).toBe(step.handle + 6);
+            expect(expander, step.size).toBe(step.expander + 6);
+        }
+    });
+
+    const gaps = () => {
+        const host: HTMLElement = fixture.nativeElement;
+        document.getAnimations().forEach(animation => animation.finish());
+        const rect = (selector: string) => host.querySelector(selector).getBoundingClientRect();
+        const bar = rect(SPLITTERBAR_DIV_CLASS);
+        const handle = rect('.igx-splitter-bar__handle');
+        const start = rect('.igx-splitter-bar__expander--start');
+        const end = rect('.igx-splitter-bar__expander--end');
+
+        return {
+            handleGaps: [handle.top - start.bottom, end.top - handle.bottom],
+            inside: start.top >= bar.top && end.bottom <= bar.bottom
+        };
+    };
+
+    it('should keep 48px between the handle and the icon box of each expander at every size', () => {
+        for (const step of steps) {
+            fixture.componentInstance.size = step.value;
+            fixture.detectChanges();
+            document.getAnimations().forEach(animation => animation.finish());
+
+            const gap = 48 + step.space;
+            expect(gaps().handleGaps, step.size).toEqual([gap, gap]);
+        }
+    });
+
+    const hitboxes = () => {
+        const host: HTMLElement = fixture.nativeElement;
+        document.getAnimations().forEach(animation => animation.finish());
+
+        return ['start', 'end'].map(side => {
+            const expander = host.querySelector(`.igx-splitter-bar__expander--${side}`);
+            const border = getComputedStyle(expander);
+            const box = getComputedStyle(expander, '::before');
+            const px = (value: string) => parseFloat(value);
+            const width = px(box.width);
+            const height = px(box.height);
+
+            return {
+                width,
+                height,
+                // The offset of the center of the hitbox from the center of the triangle.
+                offsetX: px(box.left) + width / 2 - (px(border.borderRightWidth) - px(border.borderLeftWidth)) / 2,
+                offsetY: px(box.top) + height / 2 - (px(border.borderBottomWidth) - px(border.borderTopWidth)) / 2
+            };
+        });
+    };
+
+    it('should size the hitbox of each expander to the icon box and center it on the triangle', () => {
+        for (const type of [SplitterType.Horizontal, SplitterType.Vertical]) {
+            fixture.componentInstance.type = type;
+
+            for (const step of steps) {
+                fixture.componentInstance.size = step.value;
+                fixture.detectChanges();
+
+                const box = 2 * step.expander + 2 * step.space;
+                const centered = { width: box, height: box, offsetX: 0, offsetY: 0 };
+                expect(hitboxes(), `${step.size} ${type}`).toEqual([centered, centered]);
+            }
+        }
+    });
+
+    it('should keep the 48px margins around the handle with a collapsed pane', () => {
+        const panes = fixture.componentInstance.splitter.panes.toArray();
+        const handleTop = () => {
+            const host: HTMLElement = fixture.nativeElement;
+            document.getAnimations().forEach(animation => animation.finish());
+            return host.querySelector('.igx-splitter-bar__handle').getBoundingClientRect().top
+                - host.querySelector(SPLITTERBAR_DIV_CLASS).getBoundingClientRect().top;
+        };
+        // The handle, its two 48px margins and the 18px box of the one expander that is left, centered in the 400px bar.
+        const groupStart = (400 - (100 + 96 + 18)) / 2;
+
+        panes[0].toggle();
+        fixture.detectChanges();
+        expect(handleTop()).toBe(groupStart + 48);
+
+        panes[0].toggle();
+        panes[1].toggle();
+        fixture.detectChanges();
+        expect(handleTop()).toBe(groupStart + 18 + 48);
+    });
+
+    it('should keep the handle at 25% of a short bar and narrow the gaps at every size', () => {
+        fixture.componentInstance.height = '128px';
+
+        for (const step of steps) {
+            fixture.componentInstance.size = step.value;
+            fixture.detectChanges();
+
+            const { handleLength } = measure();
+            const { handleGaps, inside } = gaps();
+            // Half of what the bar leaves after the handle, less the triangle and the space on its far side.
+            const gap = (128 - 32) / 2 - step.expander * 2 - step.space;
+
+            expect(handleLength, step.size).toBe(32);
+            expect(handleGaps, step.size).toEqual([gap, gap]);
+            expect(inside, step.size).toBe(true);
+        }
+    });
+});
+
 describe('Zoneless IgxSplitter', () => {
     let fixture: ComponentFixture<SplitterTestComponent>;
     let splitter: IgxSplitterComponent;
@@ -1000,4 +1255,36 @@ export class SplitterCollapsedPaneComponent extends SplitterTestComponent {
 })
 export class SplitterForOfPanesComponent extends SplitterTestComponent {
     public numbers = [1, 2, 3];
+}
+
+@Component({
+    template: `
+    <div [style.--ig-splitter-size]="baseSize">
+        <igx-splitter [type]="type" [style.--ig-size]="size" [style.height]="height" style="width: 400px;">
+            <igx-splitter-pane>Pane 1</igx-splitter-pane>
+            <igx-splitter-pane>Pane 2</igx-splitter-pane>
+        </igx-splitter>
+    </div>
+    `,
+    // Mirrors the splitter tokens of igniteui-theming that the styles read, which a global theme emits on igx-splitter.
+    styles: [`
+        igx-splitter {
+            --default-size: 1;
+            --size: var(--ig-splitter-size, 4px);
+            --border-radius: var(--ig-splitter-border-radius, max(calc(var(--is-large, 1) * 8px), calc(var(--is-medium, 1) * 8px), calc(var(--is-small, 1) * 2px)));
+            --expander-color: gray;
+        }
+    `],
+    encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxSplitterComponent, IgxSplitterPaneComponent]
+})
+export class SplitterSizingComponent {
+    public type = SplitterType.Horizontal;
+    public size: string = null;
+    public baseSize: string = null;
+
+    @ViewChild(IgxSplitterComponent, { static: true })
+    public splitter: IgxSplitterComponent;
+    public height = '400px';
 }
