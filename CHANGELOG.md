@@ -8,6 +8,13 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxQueryBuilderComponent`
     - Dropping a condition dragged with the mouse on another condition no longer leaves a timer running, so the application becomes stable again (`ApplicationRef.isStable`, `fixture.whenStable()`). Destroying the query builder while a condition is dragged no longer throws `Cannot read properties of null (reading 'getBoundingClientRect')` (#17804).
+- `IgxForOfDirective`
+    - In Safari, the horizontal scrollbar of a horizontally virtualized `igxFor` is now visible and usable when the list first renders. Previously it was collapsed until change detection ran again.
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - **Behavioral Change** - `promptChar` rejects a mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), an emoji or another character that takes two UTF-16 code units, and an empty value. The previous prompt character, `_` by default, stays in effect. Previously, with the mask `00/00` and the prompt `0`, a typed `0` was taken for an empty position and was dropped from the value (#17817).
+    - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.
+- `IgxDateTimeEditorDirective`
+    - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 
 ## 21.2.28
 
@@ -18,19 +25,12 @@ All notable changes for each version of this project will be documented in this 
 - `IgxComboComponent`, `IgxSimpleComboComponent`
     - The default "Add item" button no longer takes the background or outline of a focused list item when it is reached with the keyboard. It shows the focus state of a flat button instead (#17992).
     - In `IgxSimpleComboComponent`, "Add item" no longer appears focused before it is reached with the keyboard, for example right after typing text that matches no item or when the list reopens (#17992).
-- `IgxForOfDirective`
-    - In Safari, the horizontal scrollbar of a horizontally virtualized `igxFor` is now visible and usable when the list first renders. Previously it was collapsed until change detection ran again.
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
     - Auto-sizing columns with `width="auto"` no longer throws when a column group is partly scrolled out of view and one of its child columns with a cell template has no rendered cells. Such a column is now measured when it is scrolled into view.
 - `provideIgniteIntl()`
     - The US time zone abbreviations `UT`, `EDT`, `CST`, `CDT`, `MDT`, `PST` and `PDT`, in any letter case, are formatted with fixed offsets, as with the Angular date pipe. This applies to date formatting such as `IColumnPipeArgs.timezone` and the date pipe. A format that shows the zone shows the offset, such as `GMT-8` for `PST`. Previously `UT`, `EDT`, `CDT`, `MDT` and `PDT` produced the unformatted date text, and `CST` and `PST` were shifted by daylight saving time. `EST` and `MST` are formatted as before (#18031).
 - `IgxMaskDirective`
     - No mask position accepts an emoji or another character that takes two UTF-16 code units. Previously such a character was written into one position, which made the masked text longer than the mask and left the caret in the middle of the character (#17818).
-- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
-    - **Behavioral Change** - `promptChar` rejects a mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), an emoji or another character that takes two UTF-16 code units, and an empty value. The previous prompt character, `_` by default, stays in effect. Previously, with the mask `00/00` and the prompt `0`, a typed `0` was taken for an empty position and was dropped from the value (#17817).
-    - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.
-- `IgxDateTimeEditorDirective`
-    - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 
 ## 21.2.27
 
