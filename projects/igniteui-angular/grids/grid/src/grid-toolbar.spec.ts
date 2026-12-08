@@ -345,28 +345,30 @@ describe('IgxGrid - Grid Toolbar #grid - ', () => {
 
         const $ = (selector: string) => fixture.debugElement.nativeElement.querySelector(selector) as HTMLElement;
 
-        beforeEach(() => {
+        beforeEach(async () => {
             fixture = TestBed.createComponent(OnPushToolbarExporterComponent);
-            fixture.detectChanges();
+            // Render only when Angular is notified, as in an app, so the test cannot force a refresh.
+            fixture.autoDetectChanges();
+            await fixture.whenStable();
         });
 
-        it('should enable the export button and hide the progress bar when the export ends (#17853)', () => {
+        it('should enable the export button and hide the progress bar when the export ends (#17853)', async () => {
             const excelExporter = TestBed.inject(IgxExcelExporterService);
             spyOn(excelExporter, 'export');
 
             const exporterButton = $(TOOLBAR_EXPORTER_TAG).querySelector('button');
             exporterButton.click();
-            fixture.detectChanges();
+            await fixture.whenStable();
             $('#btnExportExcel').click();
-            fixture.detectChanges();
+            await fixture.whenStable();
 
             expect(excelExporter.export).toHaveBeenCalledTimes(1);
             expect(exporterButton.disabled).toBeTrue();
             expect($('igx-linear-bar')).toBeInstanceOf(HTMLElement);
 
-            // The export ends asynchronously, outside of any template event handler.
+            // The export ends outside of any template event handler.
             excelExporter.exportEnded.emit({ xlsx: null });
-            fixture.detectChanges();
+            await fixture.whenStable();
 
             expect(exporterButton.disabled).toBeFalse();
             expect($('igx-linear-bar')).toBeNull();
