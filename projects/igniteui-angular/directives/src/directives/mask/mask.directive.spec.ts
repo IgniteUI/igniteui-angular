@@ -870,6 +870,21 @@ describe('igxMask', () => {
             expectSelection(element, 0, EMPTY_MASK.length);
         });
 
+        it('should place the caret on a click after a press that focused the empty mask and ended outside of it', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // The press brings the focus, but the pointer is released outside, so the input gets no click
+            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('focus', {});
+            expectSelection(element, 0, EMPTY_MASK.length);
+
+            element.setSelectionRange(3, 3);
+            input.triggerEventHandler('pointerdown', {});
+            input.triggerEventHandler('click', {});
+            expectSelection(element, 3);
+        });
+
         it('should place the caret on the next click inside the empty mask', async () => {
             const { element } = await setup();
 

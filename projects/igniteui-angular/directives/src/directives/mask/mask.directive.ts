@@ -261,6 +261,8 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
         // A click moves the caret or changes the selection, so the next edit starts a new history step.
         this.history.endRun();
         this._pointerDown = true;
+        // A press that ended outside of the input sent no click, so its pending selection is dropped here.
+        this._selectOnClick = false;
     }
 
     /** @hidden @internal */
