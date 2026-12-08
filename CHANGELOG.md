@@ -8,6 +8,8 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxQueryBuilderComponent`
     - Dropping a condition dragged with the mouse on another condition no longer leaves a timer running, so the application becomes stable again (`ApplicationRef.isStable`, `fixture.whenStable()`). Destroying the query builder while a condition is dragged no longer throws `Cannot read properties of null (reading 'getBoundingClientRect')` (#17804).
+- `IgxGridToolbarExporterComponent`
+    - When an export ends, the export button is enabled and the toolbar progress bar is hidden right away, also in zoneless apps and in OnPush views. Previously both stayed until the next change detection, such as a click on a grid cell (#17853).
 - `IgxForOfDirective`
     - In Safari, the horizontal scrollbar of a horizontally virtualized `igxFor` is now visible and usable when the list first renders. Previously it was collapsed until change detection ran again.
 - `IgxMaskDirective`, `IgxDateTimeEditorDirective`
