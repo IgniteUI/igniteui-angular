@@ -62,6 +62,21 @@ describe("parseAgent", () => {
     assert.deepEqual(agent.blocks.claude, ["tools: Read, Grep"]);
   });
 
+  test("keeps blank lines inside a block but drops the ones that end it", () => {
+    const text = SOURCE.replace(
+      "      agent: other-agent\n",
+      "      prompt: >\n        First paragraph.\n\n        Second paragraph.\n   \n\n",
+    );
+    const agent = parseAgent(text, "demo-agent.md");
+
+    assert.deepEqual(agent.blocks.copilot.slice(-4), [
+      "    prompt: >",
+      "      First paragraph.",
+      "",
+      "      Second paragraph.",
+    ]);
+  });
+
   test("rejects a top-level key that is neither neutral nor a tool block", () => {
     const text = SOURCE.replace("claude:", "tools:");
 

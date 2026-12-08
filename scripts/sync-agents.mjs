@@ -79,6 +79,11 @@ export function parseAgent(text, fileName) {
 
   for (const line of lines.slice(1, end)) {
     if (line.trim() === "") {
+      // Keep blank lines inside a block: they separate paragraphs in YAML
+      // block scalars such as `prompt: >`. Trailing ones are dropped below.
+      if (block?.length) {
+        block.push("");
+      }
       continue;
     }
 
@@ -138,6 +143,10 @@ export function parseAgent(text, fileName) {
   }
 
   for (const [key, blockLines] of Object.entries(blocks)) {
+    while (blockLines.at(-1) === "") {
+      blockLines.pop();
+    }
+
     if (blockLines.length === 0) {
       throw new Error(`${fileName}: "${key}:" block is empty.`);
     }
