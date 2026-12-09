@@ -17,6 +17,11 @@ All notable changes for each version of this project will be documented in this 
     - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 - `IgxExcelExporterService`
     - The export time of a grid with summaries grows in proportion to the number of rows. Previously it grew with the square of the row count, so a grid with 40,000 rows and summaries took about 2 minutes to export instead of a few seconds (#18114).
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
+    - A grid in a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element, now gets its structural styles. The grid adds its stylesheet to that shadow root as well as to the document. Previously only the document had the stylesheet, so the grid had no layout in a shadow root (#17859).
+    - In a shadow root, vertical scrolling and the filter row now work. Previously, in a grid that renders more than 100 cells, each scroll threw `Cannot read properties of null (reading 'scrollTop')` and the rows did not follow the scrollbar. Text typed in the filter row threw an error and did not filter the grid (#17860).
+- `IgxStylesRegistrar`
+    - `register()` takes an optional `host` element. When the host is in a shadow root, the stylesheet is added to that shadow root as well as to the document (#17859).
 
 ## 22.3.2
 
