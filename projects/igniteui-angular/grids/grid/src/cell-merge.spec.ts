@@ -955,6 +955,17 @@ describe('IgxGrid - Cell merging #grid', () => {
                 expect(activeCell()).toBe(grid.gridAPI.get_cell_by_index(3, 'ProductName').nativeElement);
             });
 
+            it('should count the values that group rows split as separate matches.', async () => {
+                grid.groupBy([
+                    { fieldName: 'ProductName', dir: SortingDirection.Desc, ignoreCase: false, strategy: DefaultSortingStrategy.instance() },
+                    { fieldName: 'ReleaseDate', dir: SortingDirection.Desc, ignoreCase: false, strategy: DefaultSortingStrategy.instance() }
+                ]);
+                fix.detectChanges();
+
+                // the grid shows the three 'Ignite UI for JavaScript' cells apart, one per ReleaseDate group
+                expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
+            });
+
         });
 
         describe('Multi-row layout', () => {

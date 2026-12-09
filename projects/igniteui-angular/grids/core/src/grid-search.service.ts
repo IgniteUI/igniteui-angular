@@ -1,5 +1,5 @@
 import { inject, Injectable, NgZone, OnDestroy } from '@angular/core';
-import { columnFieldPath, ColumnType, compareMaps, DataUtil, DefaultMergeStrategy, IGridMergeStrategy, PlatformUtil, resolveNestedPath } from 'igniteui-angular/core';
+import { columnFieldPath, ColumnType, compareMaps, DataUtil, DefaultMergeStrategy, IGridMergeStrategy, IGroupByRecord, PlatformUtil, resolveNestedPath } from 'igniteui-angular/core';
 import { IActiveHighlightInfo, IBaseSearchInfo, IgxTextHighlightService } from 'igniteui-angular/directives';
 import type { GridType } from './common/grid.interface';
 import { IGridSearchResult, ISearchInfo, ISearchProgressEventArgs } from './common/events';
@@ -64,9 +64,28 @@ function getMergeRecordMapper(grid: GridType): (record: any) => any {
     };
 }
 
+/** The first record of each group: a group row is displayed before it, which starts a new merge. */
+function getGroupStarts(grid: GridType): Set<any> | null {
+    if (!grid.groupingExpressions?.length || !grid.groupsRecords?.length) {
+        return null;
+    }
+    const starts = new Set<any>();
+    const visit = (groups: IGroupByRecord[]) => {
+        for (const group of groups) {
+            if (group.groups?.length) {
+                visit(group.groups);
+            } else if (group.records.length) {
+                starts.add(group.records[0]);
+            }
+        }
+    };
+    visit(grid.groupsRecords);
+    return starts;
+}
+
 /**
- * Which cells are hidden by merged ranges, merged as the grid displays them: pinned rows apart, per page, active
- * rows not merged. Rows must be visited in order.
+ * Which cells are hidden by merged ranges, merged as the grid displays them: pinned rows apart, per page, a new
+ * merge after group rows, active rows not merged. Rows must be visited in order.
  */
 class SearchMergeState {
     /** The fields hidden by a merge in the current row. */
@@ -74,6 +93,7 @@ class SearchMergeState {
     private readonly builtIn: boolean;
     private readonly active: Set<number>;
     private readonly pinnedLength: number;
+    private readonly groupStarts: Set<any> | null;
     private prev: any = null;
     private prevGhost = false;
     private prevBlock = NaN;
@@ -94,6 +114,7 @@ class SearchMergeState {
         this.active = new Set(activeRowIndexes);
         this.toMergeRecord = getMergeRecordMapper(grid);
         this.pinnedLength = this.getPinnedLength();
+        this.groupStarts = getGroupStarts(grid);
     }
 
     public advance(rowIndex: number) {
@@ -108,7 +129,7 @@ class SearchMergeState {
     /** The built-in strategy: compare with the previous record, without `merge()`. */
     private compareWithPrevious(rowIndex: number) {
         const block = this.getBlock(rowIndex);
-        if (block !== this.prevBlock) {
+        if (block !== this.prevBlock || this.startsMerge(rowIndex, block)) {
             this.prev = null;
             this.prevBlock = block;
         }
@@ -135,7 +156,7 @@ class SearchMergeState {
         if (!this.chunk || rowIndex < this.chunkStart || rowIndex >= this.chunkEnd) {
             const block = this.getBlock(rowIndex);
             let end = rowIndex + 1;
-            while (end < this.data.length && this.getBlock(end) === block) {
+            while (end < this.data.length && this.getBlock(end) === block && !this.startsMerge(end, block)) {
                 end++;
             }
             const records = [];
@@ -154,6 +175,11 @@ class SearchMergeState {
                 this.placeholders.add(col.field);
             }
         }
+    }
+
+    /** A group row is displayed before the row. */
+    private startsMerge(rowIndex: number, block: number) {
+        return block !== -1 && !!this.groupStarts?.has(this.data[rowIndex]);
     }
 
     /** -1 for pinned rows, otherwise the page (0 without paging). */
