@@ -14,7 +14,8 @@ Quick-reference card for the core test commands for the main igniteui-angular li
 - Run `npm install` at the repo root.
 - Install the Playwright browser once: `npx playwright install chromium` (CI runs `npx playwright install`). Vitest launches Playwright's own Chromium, so no system Chrome is needed. Leave `CHROME_BIN` unset (a Karma-era leftover): the unit-test builder passes it to Playwright as the Chromium executable when present.
 - Headless vs. headed: `test:lib` passes `--browsers=chromiumHeadless`; a plain `ng test` uses the `chromium` default from `angular.json` (headed locally, headless when `CI` is set). Add `--browsers=chromiumHeadless` on machines without a display.
-- The `test:lib*`, `test:extras*`, and `test:elements*` scripts run `npm run build:styles:components` first. When you call `ng test` directly, run that script once beforehand (and again after component SCSS changes).
+- The `test:lib*`, `test:extras*`, and `test:elements*` scripts run `npm run build:styles:components` first. When you call `ng test` directly, run that script once beforehand (and again after component SCSS changes). It compiles only the component styles whose Sass files changed since its last run, so a run with no changes takes well under a second; `node scripts/build-component-styles.mjs --force` compiles them all.
+- The `*:watch` scripts also run the style watcher, so a component SCSS change rebuilds its CSS and re-runs the affected specs.
 - Schematics tests normally run from source and do not require a build first. Only run `npm run build:schematics` and `npm run build:migrations` when you specifically want to validate the compiled schematics or migrations output.
 
 ## Test Runner
