@@ -9,15 +9,17 @@
  * ../*; at runtime we point at the compiled output under
  * <repo>/dist/igniteui-angular/* so the require resolves to the emitted .cjs.
  */
-const path = require("path");
-const tsConfigPaths = require("tsconfig-paths");
+const path = require("node:path");
+const { registerHooks } = require("node:module");
 
 const distRoot = path.resolve(__dirname, "../../../dist/igniteui-angular");
+const PREFIXES = ["igniteui-angular/", "@infragistics/igniteui-angular/"];
 
-tsConfigPaths.register({
-    baseUrl: distRoot,
-    paths: {
-        "igniteui-angular/*": ["./*"],
-        "@infragistics/igniteui-angular/*": ["./*"],
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        const prefix = PREFIXES.find((p) => specifier.startsWith(p));
+        return prefix
+            ? nextResolve(path.join(distRoot, specifier.slice(prefix.length)), context)
+            : nextResolve(specifier, context);
     },
 });

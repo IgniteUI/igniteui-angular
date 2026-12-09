@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { format } from 'prettier';
 import type { ComponentMetadata, ContentQuery, PropertyInfo } from './types';
-import { importContainsType } from './utils';
+import { importContainsType } from './utils.ts';
 
 
 export class AnalyzerPrinter {
@@ -17,7 +17,10 @@ export class AnalyzerPrinter {
     // TODO: Change to the default output path
     public out = 'elements.config.ts';
 
-    constructor(public config = 'projects/igniteui-angular-elements/src/analyzer/config.template.ts') {
+    public config: string;
+
+    constructor(config = 'projects/igniteui-angular-elements/src/analyzer/config.template.ts') {
+        this.config = config;
         this.configPath = path.join(process.cwd(), config);
         this.program = ts.createProgram([this.configPath], {});
         this.checker = this.program.getTypeChecker();

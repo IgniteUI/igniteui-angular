@@ -65,9 +65,9 @@ no `node_modules/igniteui-angular` (the library is the workspace itself), so
 the bare `igniteui-angular/migrations/common/import-helper.cjs` specifier
 would not resolve at runtime.
 
-[`tsconfig-paths-bootstrap.js`](./tsconfig-paths-bootstrap.js) fixes that. It
-is loaded before the specs run and installs a runtime path map (via the
-`tsconfig-paths` package) that points `igniteui-angular/*` at
+[`dist-paths-bootstrap.js`](./dist-paths-bootstrap.js) fixes that. It
+is loaded before the specs run and installs a module resolve hook (Node's
+`module.registerHooks`) that points `igniteui-angular/*` at
 `./dist/igniteui-angular/*`.
 
 The wiring lives in the `test:schematics` script in

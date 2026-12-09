@@ -1,12 +1,12 @@
 import * as sass from 'sass-embedded';
 import postcss from 'postcss';
 import autoprefixer from 'autoprefixer';
-import { globby } from 'globby';
 import path, { resolve } from 'node:path';
-import fsExtra from 'fs-extra';
+import { cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import report from './report.mjs';
+import { glob } from './glob.mjs';
 
 const SHARED_SASS_CONFIG = {
   style: 'compressed',
@@ -49,7 +49,7 @@ const BASE_STYLES = {
 
 const COMPONENT_STYLES = {
   SRC: 'projects/igniteui-angular/**/*.component.scss',
-  IGNORE: '!projects/igniteui-angular/core/src/core/styles/**/*.scss',
+  EXCLUDE: ['projects/igniteui-angular/core/src/core/styles/**/*.scss'],
   CONFIG: {
     ...SHARED_SASS_CONFIG,
     loadPaths: LOAD_PATHS,
@@ -58,7 +58,6 @@ const COMPONENT_STYLES = {
   },
 };
 
-const { copySync } = fsExtra;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEST_DIR = path.join.bind(null, resolve(__dirname, THEMES.DIST));
 
@@ -91,7 +90,7 @@ async function createFile(outputFile, content) {
 }
 
 async function buildThemePresets() {
-  const paths = await globby(`${THEMES.SRC}/**/*.scss`);
+  const paths = await glob(`${THEMES.SRC}/**/*.scss`);
   const compiler = await sass.initAsyncCompiler();
 
   try {
@@ -207,8 +206,8 @@ export function createStylesBuilder(compiler) {
   return {
     async build() {
       const [componentPaths, basePaths] = await Promise.all([
-        globby([COMPONENT_STYLES.SRC, COMPONENT_STYLES.IGNORE]),
-        globby(BASE_STYLES.SRC),
+        glob(COMPONENT_STYLES.SRC, { exclude: COMPONENT_STYLES.EXCLUDE }),
+        glob(BASE_STYLES.SRC),
       ]);
 
       depMap.clear();
@@ -309,7 +308,7 @@ export async function buildThemes() {
   const start = performance.now();
 
   // Move theming files
-  copySync(THEMES.THEMING.SRC, THEMES.THEMING.DIST, { recursive: true });
+  cpSync(THEMES.THEMING.SRC, THEMES.THEMING.DIST, { recursive: true });
   await copyCrossPackageDerivedThemes();
   await fixGeneratorsCrossPackageImports();
 

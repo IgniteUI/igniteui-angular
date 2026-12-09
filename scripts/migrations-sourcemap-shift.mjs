@@ -1,4 +1,4 @@
-import { globby } from 'globby';
+import { glob } from './glob.mjs';
 import { readFileSync, writeFileSync } from 'fs';
 
 /**
@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'fs';
  * Works for the simple "version":3 mappings produced where adding ; at the start shifts the mapped lines (ignores the extra unmapped source)
  */
 (async () => {
-    const paths = await globby('dist/igniteui-angular/migrations/**/*.js.map');
+    const paths = await glob('dist/igniteui-angular/migrations/**/*.js.map');
     for (const path of paths) {
         const extraLine = ';';
         const offset = 3;

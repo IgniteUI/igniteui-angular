@@ -1,0 +1,14 @@
+{
+  // `npm run elements:configure` runs these files with Node's TypeScript type stripping, so they import
+  // each other with `.ts` extensions and must use only syntax Node can erase.
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "files": ["analyzer.ts", "component.ts", "printer.ts", "types.ts", "utils.ts"]
+}

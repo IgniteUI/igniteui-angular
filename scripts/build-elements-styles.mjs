@@ -1,10 +1,10 @@
 import * as sass from "sass-embedded";
 import postcss from "postcss";
 import autoprefixer from "autoprefixer";
-import { globby } from "globby";
 import path from "path";
 import { mkdirSync as makeDir } from "fs";
 import { fileURLToPath } from "url";
+import { glob } from "./glob.mjs";
 import { writeFile } from "fs/promises";
 
 const report = {
@@ -54,7 +54,7 @@ async function createFile(fileName, content) {
 }
 
 async function buildThemes() {
-    const paths = await globby(`${STYLES.SRC}/**/*.scss`);
+    const paths = await glob(`${STYLES.SRC}/**/*.scss`);
     const compiler = await sass.initAsyncCompiler();
 
     try {
