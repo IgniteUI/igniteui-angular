@@ -1006,6 +1006,21 @@ describe('IgxGrid - Cell merging #grid', () => {
                 expect(grid.lastSearchInfo.matchCount).toBe(2);
             });
 
+            it('should count the pinned and the ghost rows as the grid merges them.', async () => {
+                const data = fix.componentInstance.data;
+                grid.pinRow(data[0]);
+                fix.detectChanges();
+
+                // pinned: JavaScript; unpinned: the ghost row and the next JavaScript row do not merge
+                expect((await grid.findNext('JavaScript')).matchCount).toBe(4);
+
+                grid.pinRow(data[1]);
+                fix.detectChanges();
+
+                // the two pinned rows merge, and so do their two ghost rows
+                expect((await grid.refreshSearch()).matchCount).toBe(3);
+            });
+
         });
 
         describe('Multi-row layout', () => {
