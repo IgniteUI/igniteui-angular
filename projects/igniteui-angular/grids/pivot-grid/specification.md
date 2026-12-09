@@ -386,7 +386,7 @@ Both directives are part of `IGX_PIVOT_GRID_DIRECTIVES` and `IgxPivotGridModule`
 
 ### Theming
 
-The pivot grid is styled with `grid-theme()`, the theme of `igx-grid`; the chips of the configuration areas use `chip-theme()` and the drop-downs `drop-down-theme()`. The host has the `igx-grid--pivot` class, and `igx-grid__pivot--super-compact` in super compact mode. The grid size (`--ig-size`) sets the row height and the size of the chips. As for `igx-grid`, the pivot grid has its structural styles also when it is in a shadow root.
+The pivot grid is styled with `grid-theme()`, the theme of `igx-grid`; the chips of the configuration areas use `chip-theme()` and the drop-downs `drop-down-theme()`. The host has the `igx-grid--pivot` class, and `igx-grid__pivot--super-compact` in super compact mode. The grid size (`--ig-size`) sets the row height and the size of the chips.
 
 ## Accessibility
 

@@ -571,8 +571,6 @@ Read-only properties (`IgxGridComponent` and `IgxGridBaseDirective`):
 
 The grid is styled with `grid-theme()`. The summaries, the toolbar, the Excel-style filter and the paginator have their own themes (`grid-summary-theme()`, `grid-toolbar-theme()`, `excel-filtering-theme()`, `paginator-theme()`), described in their specifications. The size of the grid (row height, cell padding, header height) follows the `--ig-size` custom property: `1` (small), `2` (medium) or `3` (large, the default). Changing the size at runtime makes the grid recalculate its rows.
 
-The grid has its structural styles in the document and also when it is in a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element. Scrolling and the filtering row also work in a shadow root.
-
 ## Accessibility
 
 ### ARIA support
