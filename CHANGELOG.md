@@ -91,6 +91,8 @@ All notable changes for each version of this project will be documented in this 
     - `opened` and `closed` are emitted when the drawer finishes opening or closing. Previously a transition of the drawer content that ended first, such as a color change of an item on hover, emitted them early.
 - `IgxSplitterComponent`
     - On a bar too short for the drag handle, the two expanders and the 48px gaps between them, the drag handle keeps 25% of the bar length and the gaps get narrower. Previously the gaps stayed 48px, so the handle shrank and the expanders touched the ends of the bar (#18013).
+- `IgxOverlayService`
+    - A modal overlay that is hidden in the same frame it is shown no longer shows its backdrop while it closes. Previously the backdrop appeared after the overlay was hidden and stayed until the close animation ended. In the grids, this left a grey backdrop over the rows after the loading indicator closed, when a grid with `autoGenerate`, such as a child grid of `IgxHierarchicalGridComponent` loaded on demand, got its data while `isLoading` was still `true` (#18008).
 
 ## 22.3.3
 
