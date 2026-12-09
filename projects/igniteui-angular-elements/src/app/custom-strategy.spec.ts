@@ -555,6 +555,107 @@ describe('Elements: ', () => {
             expect(pinnedCount()).toEqual('0');
         });
 
+        it('should apply an input set to the same value again after the component changed it itself', async () => {
+            testContainer.innerHTML = `
+            <igc-grid id="testGrid" auto-generate="true" primary-key="Id">
+                <igc-paginator per-page="10"></igc-paginator>
+            </igc-grid>`;
+
+            const gridEl = document.querySelector<IgcNgElement & InstanceType<typeof IgcGridComponent>>('#testGrid')!;
+            const paginatorEl = gridEl.querySelector<IgcNgElement & InstanceType<typeof IgcPaginatorComponent>>('igc-paginator')!;
+            gridEl.data = Array.from({ length: 100 }, (_, i) => ({ Id: i + 1, Name: `Item ${i + 1}` }));
+
+            await firstValueFrom(fromEvent(gridEl, "childrenResolved"));
+            await firstValueFrom(fromEvent(gridEl, "dataChanged"));
+
+            const pageChange = vi.fn();
+            paginatorEl.addEventListener('pageChange', pageChange);
+
+            for (let i = 0; i < 2; i++) {
+                // the paginator's own next page button
+                paginatorEl.querySelector<HTMLButtonElement>('igx-page-nav button:nth-of-type(3)')!.click();
+                await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+                expect(paginatorEl.page).toBe(1);
+                expect(gridEl.dataView[0].Id).toBe(11);
+
+                paginatorEl.page = 0;
+                await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+                expect(paginatorEl.page).toBe(0);
+                expect(gridEl.dataView[0].Id).toBe(1);
+            }
+
+            // setting the value the component already has still does nothing
+            pageChange.mockClear();
+            paginatorEl.page = 0;
+            expect(pageChange).not.toHaveBeenCalled();
+        });
+
+        it('should not apply the same array again when the input getter returns a new array with the same items', async () => {
+            testContainer.innerHTML = `
+            <igc-grid id="testGrid" primary-key="Id" row-selection="multiple">
+                <igc-column field="Id"></igc-column>
+                <igc-column field="Name"></igc-column>
+            </igc-grid>`;
+
+            const gridEl = document.querySelector<IgcNgElement & InstanceType<typeof IgcGridComponent>>('#testGrid')!;
+            gridEl.data = Array.from({ length: 10 }, (_, i) => ({ Id: i + 1, Name: `Item ${i + 1}` }));
+
+            await firstValueFrom(fromEvent(gridEl, "childrenResolved"));
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+
+            const selectedRowsChange = vi.fn();
+            gridEl.addEventListener('selectedRowsChange', selectedRowsChange);
+
+            const ids = [1, 2];
+            gridEl.selectedRows = ids;
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.selectedRows).toEqual([1, 2]);
+            expect(selectedRowsChange).toHaveBeenCalledTimes(1);
+
+            // the getter builds a new array on each read, the selection itself hasn't changed
+            gridEl.selectedRows = ids;
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(selectedRowsChange).toHaveBeenCalledTimes(1);
+
+            // the row selector of the 5th row
+            gridEl.querySelectorAll<HTMLElement>('igx-grid-row .igx-grid__cbx-selection')[4].click();
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.selectedRows).toEqual([1, 2, 5]);
+
+            gridEl.selectedRows = ids;
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.selectedRows).toEqual([1, 2]);
+        });
+
+        it('should apply an array input again after the component changed that array in place', async () => {
+            testContainer.innerHTML = `
+            <igc-grid id="testGrid" primary-key="Id">
+                <igc-column field="Id" sortable="true"></igc-column>
+                <igc-column field="Name" sortable="true"></igc-column>
+            </igc-grid>`;
+
+            const gridEl = document.querySelector<IgcNgElement & InstanceType<typeof IgcGridComponent>>('#testGrid')!;
+            gridEl.data = Array.from({ length: 10 }, (_, i) => ({ Id: i + 1, Name: `Item ${i + 1}` }));
+
+            await firstValueFrom(fromEvent(gridEl, "childrenResolved"));
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+
+            const expressions = [{ fieldName: 'Name', dir: SortingDirection.Desc, ignoreCase: true }];
+            gridEl.sortingExpressions = expressions;
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.sortingExpressions.length).toBe(1);
+
+            // `clearSort` splices the grid's sorting expressions array in place before setting it again
+            gridEl.clearSort('Name');
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.sortingExpressions.length).toBe(0);
+
+            gridEl.sortingExpressions = expressions;
+            await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 2));
+            expect(gridEl.sortingExpressions.length).toBe(1);
+            expect(gridEl.sortingExpressions[0].fieldName).toBe('Name');
+        });
+
         it('should update the UI correctly after invoking a method', async () => {
             // Regression coverage for UI updates after removing the zone.js dependency.
             const gridEl = document.createElement("igc-grid");
@@ -622,6 +723,31 @@ describe('Elements: ', () => {
             const selectionChanged = firstValueFrom(fromEvent<CustomEvent>(gridEl, 'selectedRowsChange'));
             gridEl.selectRows([1, 2]);
             expect((await selectionChanged).detail).toEqual([1, 2]);
+        });
+
+        describe('in a shadow root', () => {
+            let root: ShadowRoot;
+
+            beforeEach(() => {
+                root = testContainer.attachShadow({ mode: 'open' });
+            });
+
+            it('should adopt the structural styles of the grid into the shadow root', async () => {
+                const gridEl = document.createElement('igc-grid');
+                gridEl.autoGenerate = true;
+                gridEl.data = SampleTestData.foodProductData();
+                root.appendChild(gridEl);
+
+                let cell: HTMLElement | null = null;
+                for (let waited = 0; waited < 3000 && !cell; waited += 20) {
+                    await firstValueFrom(timer(20));
+                    cell = gridEl.querySelector('igx-grid-cell');
+                }
+
+                // The structural styles of the grid are an adopted stylesheet, which the document shares with the shadow root.
+                expect(root.adoptedStyleSheets.some(sheet => document.adoptedStyleSheets.includes(sheet))).toBe(true);
+                expect(getComputedStyle(cell!).display).toBe('flex');
+            });
         });
     });
 
