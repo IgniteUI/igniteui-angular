@@ -21,7 +21,6 @@
               "base": "dist/igniteui-dev-demos"
             },
             "index": "src/index.html",
-            "polyfills": ["zone.js"],
             "tsConfig": "src/tsconfig.app.json",
             "assets": ["src/favicon.ico", "src/assets", "src/web.config"],
             "styles": [
@@ -512,7 +511,6 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "projects/igniteui-angular-performance/src/main.ts",
-            "polyfills": ["zone.js"],
             "tsConfig": "projects/igniteui-angular-performance/tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": ["projects/igniteui-angular-performance/src/assets"],
