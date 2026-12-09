@@ -324,6 +324,7 @@ export abstract class IgxGridBaseDirective implements GridType,
     /** @hidden @internal */
     public i18nFormatter = inject(I18N_FORMATTER);
     private readonly THROTTLE_TIME_MULTIPLIER = inject(SCROLL_THROTTLE_TIME_MULTIPLIER);
+    private readonly _styles = inject(IgxStylesRegistrar);
     private throttleTime$ = new BehaviorSubject<number>(this.THROTTLE_TIME_MULTIPLIER);
     /** @hidden @internal */
     public throttleScheduler = animationFrameScheduler;
@@ -3622,9 +3623,7 @@ export abstract class IgxGridBaseDirective implements GridType,
     }
 
     constructor() {
-        const styles = inject(IgxStylesRegistrar);
-        styles.register(GRID_STYLES_ID, GRID_BASE_CSS);
-        styles.retain(
+        this._styles.retain(
             IgxBadgeComponent, IgxChipComponent, IgxCheckboxComponent,
             IgxInputGroupComponent, IgxDatePickerComponent, IgxCircularProgressBarComponent
         );
@@ -4029,6 +4028,8 @@ export abstract class IgxGridBaseDirective implements GridType,
      * @hidden
      */
     public ngOnInit() {
+        // Registered once the grid is attached, so that a grid in a shadow root gets the styles in that shadow root.
+        this._styles.register(GRID_STYLES_ID, GRID_BASE_CSS, this.nativeElement);
         this._setupServices();
         this._setupListeners();
         this.rowListDiffer = this.differs.find([]).create(null!);
