@@ -28,6 +28,10 @@
 !.vscode/launch.json
 !.vscode/extensions.json
 
+# Claude Code: personal settings and worktrees (.claude/settings.json is shared)
+.claude/settings.local.json
+.claude/worktrees/
+
 # misc
 /.angular/cache
 /.sass-cache

@@ -1,15 +1,14 @@
 ---
 name: feature-implementer-agent
 description: Implements features (GREEN phase) and refactors for quality in igniteui-angular. Satisfies the real feature contract, not just the literal failing tests. Does not own theming/style follow-through.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - read/problems
-  - execute/runTests
-  - read/terminalLastCommand
-  - web
+copilot:
+  tools:
+    - read
+    - search
+    - edit
+    - execute
+    - web
+  include-custom-instructions: true
 ---
 
 # Implementer — GREEN + REFACTOR Phases
