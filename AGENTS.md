@@ -195,7 +195,7 @@ Apply these conventions to new components, directives, and pipes:
 | Build i18n | `npm run build:i18n` |
 | All tests | `npm run test:lib` |
 | Subset of tests (one component, grid type, or spec file) | `ng test igniteui-angular --no-watch --include '<glob>'` (e.g. `'projects/igniteui-angular/grids/grid/**/*.spec.ts'`) |
-| Tests in watch mode | `npm run test:lib:watch` |
+| Tests in watch mode (fastest loop: 1-2 s per change after the first build) | `npm run test:lib:watch -- --include '<glob>'` |
 | Extras tests | `npm run test:extras` |
 | Elements tests | `npm run test:elements` |
 | Schematics tests | `npm run test:schematics` |

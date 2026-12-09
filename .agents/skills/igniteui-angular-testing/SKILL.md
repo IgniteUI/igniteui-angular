@@ -38,7 +38,7 @@ Every test suite runs on **Vitest**: browser mode for component tests, Node for 
 | **All library tests** (slow — runs everything) | `npm run test:lib` |
 | **One component or area** | `ng test igniteui-angular --no-watch --include '<glob>'` |
 | **Tests matching a name** | `ng test igniteui-angular --no-watch --filter '<regex>'` |
-| **Watch mode** (re-runs on file changes, for dev loop) | `npm run test:lib:watch` |
+| **Watch mode** (re-runs on file changes, for dev loop) | `npm run test:lib:watch -- --include '<glob>'` |
 | **Library coverage run** | `npm run test:coverage` |
 | **Extras package** | `npm run test:extras` |
 | **Elements package** | `npm run test:elements` |
@@ -72,7 +72,7 @@ Combine `--include` with `--filter '<regex>'` to narrow further by suite or test
 
 1. **Working on a grid component?** → Use `--include` with the matching grid glob.
 2. **Working on a non-grid component or directive?** → Use `--include` with that component's or directive's folder.
-3. **Iterating quickly during development?** → Use `test:lib:watch`, optionally with `-- --include '<glob>'`.
+3. **Iterating quickly during development?** → Use `npm run test:lib:watch -- --include '<glob>'`. Every `ng test` start compiles the code the included specs reach, about 13 seconds even for one small component; watch mode pays that once and then rebuilds in 1 to 2 seconds per change. A plain `ng test --include` is the better choice only for a one-off run.
 4. **Edited a migration or schematic?** → Use `test:schematics`. Build first only if you also need to validate compiled output.
 5. **Changed Sass theme logic?** → Use `test:styles`.
 6. **Changed i18n resource strings?** → Use `test:i18n`.
