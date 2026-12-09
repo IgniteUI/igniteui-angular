@@ -1719,7 +1719,7 @@
             // Color styles
             color: var-get($theme, 'filtering-row-text-color');
             background: var-get($theme, 'filtering-row-background');
-            box-shadow: 0 rem(4px) rem(10px) rgba(0, 0, 0, 0.12);
+            box-shadow: 0 rem(4px) rem(10px) rgb(0, 0, 0, 0.12);
 
             // Compound components overrides
             .igx-input-group {
@@ -1998,7 +1998,7 @@
             // Override summary component colors when in body context
             .igx-grid-summary {
                 --background-color: inherit !important;
-                --result-color: hsla(
+                --result-color: hsl(
                     from color(from var(--background-color) var(--y-contrast)) h
                         0 l / 1
                 ) !important;

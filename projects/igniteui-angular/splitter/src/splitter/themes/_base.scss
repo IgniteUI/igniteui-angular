@@ -22,7 +22,7 @@ $theme: digest-schema($light-splitter);
     $expander-box: calc(2 * #{$expander-size} + 2 * #{$expander-space});
     $hitbox-size: rem(4px);
     $debug-hitbox: false;
-    $hitbox-debug-color: rgba(coral, 0.24);
+    $hitbox-debug-color: rgb(coral, 0.24);
 
     @include b(igx-splitter) {
         @include sizable();

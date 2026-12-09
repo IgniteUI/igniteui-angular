@@ -89,6 +89,8 @@
         left: 0;
         margin: -1px;
         border: none;
+        // TODO: replace the deprecated clip with clip-path: inset(50%).
+        // stylelint-disable-next-line property-no-deprecated
         clip: rect(0, 0, 0, 0);
         outline: 0;
         pointer-events: none;
