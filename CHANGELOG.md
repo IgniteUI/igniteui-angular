@@ -111,6 +111,11 @@ All notable changes for each version of this project will be documented in this 
         - With remote virtualization (`totalItemCount`), the grid holds only the loaded records, so a data change does not cancel the drag.
         - Collapsing the parent row of a hierarchical grid child grid does not cancel the drag, because the dragged record is still in the data of the child grid.
     - `rowDragEnd` and the `dropped` event of a drop area carry the dragged record, and the `index` and `cells` of their drag data resolve to it. Previously, when a sort or a data change during the drag showed another record in the dragged row, they carried that record.
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
+    - A grid in a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element, now gets its structural styles. The grid adds its stylesheet to that shadow root as well as to the document. Previously only the document had the stylesheet, so the grid had no layout in a shadow root (#17859).
+    - In a shadow root, vertical scrolling and the filter row now work. Previously, in a grid that renders more than 100 cells, each scroll threw `Cannot read properties of null (reading 'scrollTop')` and the rows did not follow the scrollbar. Text typed in the filter row threw an error and did not filter the grid (#17860).
+- `IgxStylesRegistrar`
+    - `register()` takes an optional `host` element. When the host is in a shadow root, the stylesheet is added to that shadow root as well as to the document (#17859).
 
 ## 22.3.2
 
