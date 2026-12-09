@@ -79,6 +79,8 @@ All notable changes for each version of this project will be documented in this 
     - Setting `pinned` on a hidden column that has no `width` pins the column when it is shown. Previously, when every visible column had a `width` or was held at its `minWidth` or `maxWidth`, the grid `columnWidth` and the hidden column `width` returned `Infinitypx`, so the column was shown in the unpinned area while `pinned` was `true` (#18039).
     - A column that has no `width` and is held at its `maxWidth` shrinks again when the grid gets narrower. Previously it kept its `maxWidth`, the grid showed a horizontal scrollbar, and its `width` returned `Infinitypx`.
     - A row released outside a drop area animates back to its place until the end. Previously a transition in its drag ghost, such as a color change of a chip in a cell, ended the animation early.
+- `IgxExcelExporterService`
+    - The export time of a grid with summaries grows in proportion to the number of rows. Previously it grew with the square of the row count, so a grid with 40,000 rows and summaries took about 2 minutes to export instead of a few seconds (#18114).
 - `IgxDragDirective`
     - Only the end of the position transition that the directive started (`left`, `top` or `transform` of the dragged element itself) ends a drag or its return animation. Previously any `transitionend` event on the element, including a color transition on hover or one that bubbled up from a descendant, removed the ghost and emitted `transitioned` early.
     - A ghost with a margin stays under the pointer while the pointer is held at the edge of the viewport. Previously it moved away from the pointer by its margin on every auto-scroll step.
