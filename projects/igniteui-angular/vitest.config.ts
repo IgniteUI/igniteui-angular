@@ -1,10 +1,11 @@
 // projects/igniteui-angular/vitest.config.ts
 import { defineConfig, mergeConfig, type Plugin } from 'vitest/config';
-import type { BrowserCommand } from 'vitest/node';
+import { BaseSequencer, type BrowserCommand, type TestSpecification } from 'vitest/node';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assignShards } from '../../scripts/balance-shards.mjs';
 import { StyleCache } from '../../scripts/style-cache.mjs';
 import { perfProbeOptions } from './test-utils/perf-probe.node';
 
@@ -58,6 +59,25 @@ const moveMouseOffPage: BrowserCommand<[]> = async (context) => {
     await context.page.mouse.move(-1, -1);
 };
 
+// Vitest splits the spec files into shards by count, but a grid spec runs a hundred times longer than a pipe spec.
+// The CI shards (IGX_SHARD) are balanced by the run times in test-utils/spec-durations.json instead; a spec missing
+// there counts as the median. Refresh the file after big changes to the specs: run the suite with
+// `--reporters=json --output-file=<report>`, then `node scripts/balance-shards.mjs <report>`.
+const specDurationsFile = resolve(__dirname, 'test-utils/spec-durations.json');
+const specId = (spec: TestSpecification) => {
+    const path = spec.moduleId.replaceAll('\\', '/');
+    return path.slice(path.lastIndexOf('projects/igniteui-angular/'));
+};
+
+class DurationShardSequencer extends BaseSequencer {
+    public override async shard(files: TestSpecification[]): Promise<TestSpecification[]> {
+        const { index, count } = this.ctx.config.shard!;
+        const durations = JSON.parse(readFileSync(specDurationsFile, 'utf-8')) as Record<string, number>;
+        const mine = new Set(assignShards(files.map(specId), count, durations)[index - 1]);
+        return files.filter(file => mine.has(specId(file)));
+    }
+}
+
 // Since Angular nukes everything aside from `resolve, test, optimizeDeps and plugins` from the custom config,
 // we have to inject the theme scss file as a plugin instead of a `css` configuration.
 // This is not ideal but it is what it is.
@@ -86,7 +106,7 @@ const config = defineConfig({
     ...(process.env['CI'] ? {} : { maxWorkers: localWorkers }),
     // IGX_SHARD=<index>/<count> runs one part of the spec files; CI runs the library suite in parallel shards.
     // The unit-test builder has no --shard option, so the shard comes in through this config.
-    ...(process.env['IGX_SHARD'] ? { shard: process.env['IGX_SHARD'] } : {}),
+    ...(process.env['IGX_SHARD'] ? { shard: process.env['IGX_SHARD'], sequence: { sequencer: DurationShardSequencer } } : {}),
     // IGX_LONG_STACKS=1 keeps zone.js long stack traces (see test-setup.ts) for debugging async failures.
     provide: { longStacks: !!process.env['IGX_LONG_STACKS'] },
     restoreMocks: true,
