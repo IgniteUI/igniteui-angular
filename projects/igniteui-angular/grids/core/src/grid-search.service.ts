@@ -60,7 +60,7 @@ function getMergeRecordMapper(grid: GridType): (record: any) => any {
     }
     return record => {
         const id = grid.gridAPI.get_row_id(record);
-        return grid.processedRecords.get(id) ?? grid.records.get(id) ?? record;
+        return grid.processedRecords?.get(id) ?? grid.records?.get(id) ?? record;
     };
 }
 
@@ -220,7 +220,7 @@ function createCellSearchInfo(searchText = '', caseSensitive = false, exactMatch
 @Injectable()
 export class IgxGridSearchService implements OnDestroy {
     /** Set in the grid's `ngOnInit`. */
-    public grid: GridType;
+    public grid!: GridType;
 
     private zone = inject(NgZone);
     private textHighlightService = inject(IgxTextHighlightService);
