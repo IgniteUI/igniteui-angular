@@ -248,7 +248,7 @@ The other grid templates are described in the [Grid specification](../grid/speci
 
 ### Theming
 
-The hierarchical grid and its child grids are styled with `grid-theme()`. The highlight bar of the row that holds the grid with the active cell uses the `row-highlight` color of the theme. Child grids are indented by a size that depends on the grid size (`--ig-size`).
+The hierarchical grid and its child grids are styled with `grid-theme()`. The highlight bar of the row that holds the grid with the active cell uses the `row-highlight` color of the theme. Child grids are indented by a size that depends on the grid size (`--ig-size`). As for `igx-grid`, the structural styles are also adopted by a shadow root that holds the hierarchical grid.
 
 ## Accessibility
 

@@ -106,7 +106,7 @@ When `attach()` is called:
 - The `--component-size` or `--ig-size` value of the element is kept on the content element.
 - `contentAppended` is emitted, the scroll strategy is initialized and attached, and the outside click, window resize and `Escape` listeners are added.
 
-When `show(id, settings?)` is called, `opening` is emitted and can be canceled. The optional settings are merged into the overlay settings; a new scroll strategy replaces the old one. The wrapper is shown with `showPopover()`, the content is positioned, the modal class `igx-overlay__wrapper--modal` is added for a modal overlay, and the open animation plays. `opened` is emitted after the animation ends, or at once when there is no animation.
+When `show(id, settings?)` is called, `opening` is emitted and can be canceled. The optional settings are merged into the overlay settings; a new scroll strategy replaces the old one. The wrapper is shown with `showPopover()`, the content is positioned, the modal class `igx-overlay__wrapper--modal` is added for a modal overlay in the next animation frame, and the open animation plays. `opened` is emitted after the animation ends, or at once when there is no animation.
 
 When `hide(id)` is called, `closing` is emitted and can be canceled. The close animation plays, the wrapper is hidden with `hidePopover()`, and `closed` is emitted.
 
