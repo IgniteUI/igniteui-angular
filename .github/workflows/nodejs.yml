@@ -1,6 +1,3 @@
-# This workflow will do a clean install of node dependencies, build the source code and run tests across different versions of node
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-nodejs-with-github-actions
-
 name: Node.js CI
 permissions:
   contents: read
@@ -11,49 +8,77 @@ on:
   pull_request:
     branches: [ master, '[0-9]+.[0-9]+.x' ]
 
-jobs:
-  # A pull request that changes a dependency manifest or lock file waits for a
-  # maintainer to approve the run before any job installs packages, the same
-  # way runs from first-time contributors wait. The approval is the review of
-  # the `dependency-review` environment, which lists the required reviewers.
-  dependency-changes:
-    if: github.event_name == 'pull_request'
+# A new commit on a pull request cancels the run for the previous one. Pushes to master and the
+# release branches always finish, so every merged commit has a complete result and a coverage baseline.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+jobs:
+  # Classifies the files a pull request changes:
+  # - dependencies: a dependency manifest or lock file changed. Such a pull request waits for a
+  #   maintainer to approve the run before any job installs packages, the same way runs from
+  #   first-time contributors wait. The approval is the review of the `dependency-review`
+  #   environment, which lists the required reviewers.
+  # - code: anything besides documentation and agent files changed. When nothing else changed,
+  #   the builds and the browser tests are skipped; lint-test still runs.
+  # A push runs every job.
+  changes:
     runs-on: ubuntu-latest
 
     permissions:
       pull-requests: read
 
     outputs:
-      changed: ${{ steps.files.outputs.changed }}
+      dependencies: ${{ steps.files.outputs.dependencies }}
+      code: ${{ steps.files.outputs.code }}
 
     steps:
-      - name: Find dependency manifest and lock file changes
+      - name: Classify the changed files
         id: files
         shell: bash
         env:
             GH_TOKEN: ${{ github.token }}
+            EVENT: ${{ github.event_name }}
             REPO: ${{ github.repository }}
             PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-            # A failed API call stops the job here (bash -e), so it cannot pass as "no changes".
-            files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename')
-            # grep exits 1 when nothing matches; that is the only status ignored.
-            changed=$(printf '%s\n' "$files" \
-                | grep -E '(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$' || true)
-            if [ -z "$changed" ]; then
-                echo "No dependency manifest or lock file changes."
-                echo "changed=false" >> "$GITHUB_OUTPUT"
+            if [ "$EVENT" != "pull_request" ]; then
+                echo "A push runs every job."
+                echo "dependencies=false" >> "$GITHUB_OUTPUT"
+                echo "code=true" >> "$GITHUB_OUTPUT"
                 exit 0
             fi
-            echo "Changed dependency files:"
-            # Indent the file names so none can start a line with a workflow command.
-            printf '%s\n' "$changed" | sed 's/^/  - /'
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+
+            # A failed API call stops the job here (bash -e), so it cannot pass as "no changes".
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename')
+
+            # grep exits 1 when nothing matches; that is the only status ignored.
+            dependencies=$(printf '%s\n' "$files" \
+                | grep -E '(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$' || true)
+            if [ -z "$dependencies" ]; then
+                echo "No dependency manifest or lock file changes."
+                echo "dependencies=false" >> "$GITHUB_OUTPUT"
+            else
+                echo "Changed dependency files:"
+                # Indent the file names so none can start a line with a workflow command.
+                printf '%s\n' "$dependencies" | sed 's/^/  - /'
+                echo "dependencies=true" >> "$GITHUB_OUTPUT"
+            fi
+
+            # The files API lists at most 3000 files; a longer list may be cut off, so it counts as code.
+            code=$(printf '%s\n' "$files" \
+                | grep -v -E '\.md$|^\.agents/|^\.claude/|^skills/|^\.github/(agents|instructions)/' || true)
+            if [ -z "$code" ] && [ "$(printf '%s\n' "$files" | wc -l)" -lt 3000 ]; then
+                echo "Only documentation and agent files changed: the builds and browser tests are skipped."
+                echo "code=false" >> "$GITHUB_OUTPUT"
+            else
+                echo "code=true" >> "$GITHUB_OUTPUT"
+            fi
 
   dependency-approval:
-    needs: dependency-changes
-    if: needs.dependency-changes.outputs.changed == 'true'
+    needs: changes
+    if: needs.changes.outputs.dependencies == 'true'
 
     runs-on: ubuntu-latest
 
@@ -63,52 +88,72 @@ jobs:
       - name: Approved
         run: echo "A maintainer approved running CI with the dependency changes."
 
-  # Lint, builds and the Node-only tests. The browser suites run in the coverage job below, in parallel.
-  build-lint:
-    needs: [ dependency-changes, dependency-approval ]
+  # Lint, docs and the Node-only test suites.
+  lint-test:
+    needs: [ changes, dependency-approval ]
     # Runs after an approval, or when none is needed (no dependency changes, or a push).
     if: ${{ !cancelled() }}
 
     runs-on: ubuntu-latest
 
     steps:
-      # A skipped required check counts as passing, so a rejected or failed
-      # gate fails this job instead of skipping it.
+      # A skipped job counts as passing for ci-result only when it was meant to skip, so a
+      # rejected or failed gate fails this job instead of skipping it.
       - name: Require approval of dependency changes
-        if: needs.dependency-changes.result == 'failure' || needs.dependency-approval.result == 'failure'
+        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
         run: |
             echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
             exit 1
       - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Use Node.js 24
-        uses: actions/setup-node@v7.1.0
-        with:
-            node-version: 24.x
-            cache: 'npm'
-      - name: Install packages
-        run: npm ci
-      - name: Check generated agent files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js and packages
+        uses: ./.github/actions/setup
+      - name: Test the repository scripts and check generated agent files
         run: |
-            node --test scripts/sync-agents.spec.mjs
+            node --test scripts/*.spec.mjs
             node scripts/sync-agents.mjs --check
-      - name: Lint Lib
-        run: npm run lint:lib
+      - name: Lint
+        run: |
+            npm run lint:lib
+            npm run lint:i18n
+            npm run lint:manifests
         env:
             NODE_OPTIONS: --max_old_space_size=4096
-      - name: Lint i18n
-        run: npm run lint:i18n
+      - name: Build TypeDoc & SassDoc
+        run: npm run build:docs
+      - name: Test Styles, Schematics and i18n
+        run: |
+            npm run test:styles
+            npm run test:schematics
+            npm run test:i18n
+        env:
+            NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
+            TZ: America/New_York
+
+  # The library build and everything that reads it from dist, plus the other packages.
+  build:
+    needs: [ changes, dependency-approval ]
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require approval of dependency changes
+        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
+        run: |
+            echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
+            exit 1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js and packages
+        uses: ./.github/actions/setup
       - name: Build Lib
         run: npm run build:lib
-      - name: Build Extras
-        run: npm run build:extras
-      - name: Build Schematics
-        run: npm run build:schematics
-      - name: Build Migrations
-        run: npm run build:migrations
-      - name: Build TypeDoc & SassDoc
+      - name: Build Extras, Schematics and Migrations
         run: |
-            npm run build:docs
+            npm run build:extras
+            npm run build:schematics
+            npm run build:migrations
       - name: Build Elements
         run: npm run elements:configure && npm run build:elements
       - name: Check for Elements config changes
@@ -121,12 +166,8 @@ jobs:
         run: |
             npm run build:i18n
             npm run test:i18n:dist
-      - name: Test Styles, Schematics, i18n and SSR
-        run: |
-            npm run test:styles
-            npm run test:schematics
-            npm run test:i18n
-            npm run test:ssr
+      - name: Test SSR
+        run: npm run test:ssr
         env:
             NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
             TZ: America/New_York
@@ -141,34 +182,29 @@ jobs:
             fi
 
   # Browser suites, run once with coverage. They build the specs from source,
-  # so they don't wait for the builds above.
+  # so they don't wait for the build job.
   test-coverage:
-    needs: [ dependency-changes, dependency-approval ]
-    if: ${{ !cancelled() }}
+    needs: [ changes, dependency-approval ]
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
 
     runs-on: ubuntu-latest
 
     steps:
       - name: Require approval of dependency changes
-        if: needs.dependency-changes.result == 'failure' || needs.dependency-approval.result == 'failure'
+        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
         run: |
             echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
             exit 1
       - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Use Node.js 24
-        uses: actions/setup-node@v7.1.0
-        with:
-            node-version: 24.x
-            cache: 'npm'
-      - name: Install packages
-        run: npm ci
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js and packages
+        uses: ./.github/actions/setup
       - name: Get Playwright version
         id: playwright
         run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
             path: ~/.cache/ms-playwright
             key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -187,7 +223,7 @@ jobs:
             NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
             TZ: America/New_York
       - name: Publish to coveralls.io
-        uses: coverallsapp/github-action@v2
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
             github-token: ${{ github.token }}
             format: lcov
@@ -195,3 +231,41 @@ jobs:
                 coverage/igniteui-angular/lcov.info
                 coverage/igniteui-angular-extras/lcov.info
                 coverage/igniteui-angular-elements/lcov.info
+
+  # The only required status check. It fails unless every job passed, or was skipped because it was
+  # meant to: dependency-approval when no dependency changed, the builds and browser tests when only
+  # documentation changed. Renaming or adding jobs never touches branch protection.
+  ci-result:
+    needs: [ changes, dependency-approval, lint-test, build, test-coverage ]
+    if: ${{ always() }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check the job results
+        shell: bash
+        env:
+            RESULTS: ${{ toJSON(needs) }}
+            DEPENDENCIES_CHANGED: ${{ needs.changes.outputs.dependencies }}
+            CODE_CHANGED: ${{ needs.changes.outputs.code }}
+        run: |
+            failed=0
+            # check <job> <may it be skipped: true|false>
+            check() {
+                local result
+                result=$(jq -r --arg job "$1" '.[$job].result' <<< "$RESULTS")
+                if [ "$result" = "success" ] || { [ "$result" = "skipped" ] && [ "$2" = "true" ]; }; then
+                    echo "$1: $result"
+                else
+                    echo "::error::$1: $result"
+                    failed=1
+                fi
+            }
+            no_dependency_changes=$([ "$DEPENDENCIES_CHANGED" != "true" ] && echo true || echo false)
+            docs_only=$([ "$CODE_CHANGED" = "false" ] && echo true || echo false)
+            check changes false
+            check dependency-approval "$no_dependency_changes"
+            check lint-test false
+            check build "$docs_only"
+            check test-coverage "$docs_only"
+            exit "$failed"
