@@ -4538,6 +4538,8 @@ export abstract class IgxGridBaseDirective implements GridType,
     public set expansionStates(value) {
         this._expansionStates = new Map<any, boolean>(value);
         this.expansionStatesChange.emit(this._expansionStates);
+        // detail and child grid rows split merged cells, which the search counts as displayed
+        this.searchService.update(true, false, false);
         this.notifyChanges(true);
         if (this.gridAPI.grid) {
             this.cdr.detectChanges();

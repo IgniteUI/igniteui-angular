@@ -44,6 +44,8 @@ interface ISearchScan {
     columns: ISearchColumn[];
     signature: string;
     mergeStrategy: IGridMergeStrategy | null;
+    /** With merging: expanded rows are followed by a detail or child grid row, which starts a new merge. */
+    expansionStates: Map<any, boolean> | null;
     text: string;
     caseSensitive: boolean;
     exactMatch: boolean;
@@ -85,7 +87,7 @@ function getGroupStarts(grid: GridType): Set<any> | null {
 
 /**
  * Which cells are hidden by merged ranges, merged as the grid displays them: pinned rows apart, per page, a new
- * merge after group rows, active rows not merged. Rows must be visited in order.
+ * merge after group, detail and child grid rows, active rows not merged. Rows must be visited in order.
  */
 class SearchMergeState {
     /** The fields hidden by a merge in the current row. */
@@ -94,6 +96,8 @@ class SearchMergeState {
     private readonly active: Set<number>;
     private readonly pinnedLength: number;
     private readonly groupStarts: Set<any> | null;
+    /** Whether an expanded record is followed by a detail or child grid row. */
+    private readonly expandable: boolean;
     private prev: any = null;
     private prevGhost = false;
     private prevBlock = NaN;
@@ -115,6 +119,7 @@ class SearchMergeState {
         this.toMergeRecord = getMergeRecordMapper(grid);
         this.pinnedLength = this.getPinnedLength();
         this.groupStarts = getGroupStarts(grid);
+        this.expandable = grid.type === 'hierarchical' || (grid.type === 'flat' && grid.hasDetails);
     }
 
     public advance(rowIndex: number) {
@@ -177,9 +182,16 @@ class SearchMergeState {
         }
     }
 
-    /** A group row is displayed before the row. */
+    /** A group, detail or child grid row is displayed before the row. */
     private startsMerge(rowIndex: number, block: number) {
-        return block !== -1 && !!this.groupStarts?.has(this.data[rowIndex]);
+        if (block === -1) {
+            return false;
+        }
+        if (this.groupStarts?.has(this.data[rowIndex])) {
+            return true;
+        }
+        return this.expandable && rowIndex > 0 && this.getBlock(rowIndex - 1) === block &&
+            this.grid.gridAPI.get_row_expansion_state(this.data[rowIndex - 1]);
     }
 
     /** -1 for pinned rows, otherwise the page (0 without paging). */
@@ -438,6 +450,7 @@ export class IgxGridSearchService implements OnDestroy {
             columns,
             signature: this.getSignature(columns),
             mergeStrategy: grid.columnsToMerge.length ? grid.mergeStrategy : null,
+            expansionStates: grid.columnsToMerge.length ? grid.expansionStates : null,
             text: info.caseSensitive ? info.searchText : info.searchText.toLowerCase(),
             caseSensitive: info.caseSensitive,
             exactMatch: info.exactMatch,
@@ -744,6 +757,8 @@ export class IgxGridSearchService implements OnDestroy {
         const grid = this.grid;
         return scan.data === (grid.filteredSortedData ?? []) &&
             scan.mergeStrategy === (grid.columnsToMerge.length ? grid.mergeStrategy : null) &&
+            // the grid replaces the map on every change
+            scan.expansionStates === (grid.columnsToMerge.length ? grid.expansionStates : null) &&
             scan.signature === this.getSignature(this.getColumns());
     }
 

@@ -966,6 +966,32 @@ describe('IgxGrid - Cell merging #grid', () => {
                 expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
             });
 
+            it('should count the values that a detail row splits as separate matches.', async () => {
+                grid.detailTemplate = fix.componentInstance.detailTemplate;
+                fix.detectChanges();
+                GridFunctions.toggleMasterRow(fix, grid.rowList.first);
+                fix.detectChanges();
+
+                // the detail row of the first record splits the first two 'Ignite UI for JavaScript' cells
+                expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
+            });
+
+            it('should update the matches when a detail row is expanded or collapsed during a search.', async () => {
+                grid.detailTemplate = fix.componentInstance.detailTemplate;
+                fix.detectChanges();
+                expect((await grid.findNext('JavaScript')).matchCount).toBe(2);
+
+                GridFunctions.toggleMasterRow(fix, grid.rowList.first);
+                fix.detectChanges();
+                await wait();
+                expect(grid.lastSearchInfo.matchCount).toBe(3);
+
+                GridFunctions.toggleMasterRow(fix, grid.rowList.first);
+                fix.detectChanges();
+                await wait();
+                expect(grid.lastSearchInfo.matchCount).toBe(2);
+            });
+
         });
 
         describe('Multi-row layout', () => {
@@ -1060,6 +1086,24 @@ describe('IgxGrid - Cell merging #grid', () => {
                 const col = grid.getColumnByName('ProductName');
                 col.merge = true;
                 fix.detectChanges();
+            });
+
+            it('search should count the values that an expanded child grid splits as separate matches.', async () => {
+                const firstRow = grid.gridAPI.get_row_by_index(0) as IgxHierarchicalRowComponent;
+                firstRow.toggle();
+                fix.detectChanges();
+
+                // the child grid of the first record splits the two 'Product A' cells
+                expect((await grid.findNext('Product A')).matchCount).toBe(2);
+            });
+
+            it('search should update the matches when a child grid is expanded during a search.', async () => {
+                expect((await grid.findNext('Product A')).matchCount).toBe(1);
+
+                (grid.gridAPI.get_row_by_index(0) as IgxHierarchicalRowComponent).toggle();
+                fix.detectChanges();
+                await wait();
+                expect(grid.lastSearchInfo.matchCount).toBe(2);
             });
 
             it('search should merge per page with paging, as the grid does.', async () => {
