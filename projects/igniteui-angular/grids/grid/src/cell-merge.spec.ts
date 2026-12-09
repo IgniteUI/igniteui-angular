@@ -902,7 +902,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 const cell3 = grid.gridAPI.get_cell_by_index(3, 'ProductName').nativeElement;
                 const fixNativeElem = fix.debugElement.nativeElement;
 
-                let matches = (await grid.findNext('JavaScript')).matchCount;
+                const matches = (await grid.findNext('JavaScript')).matchCount;
                 fix.detectChanges();
 
                 expect(matches).toBe(2);
@@ -910,13 +910,13 @@ describe('IgxGrid - Cell merging #grid', () => {
                 let activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
                 expect(activeHighlight[0].closest("igx-grid-cell")).toBe(cell0);
 
-                matches = (await grid.findNext('JavaScript')).matchCount;
+                await grid.findNext('JavaScript');
                 fix.detectChanges();
 
                 activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
                 expect(activeHighlight[0].closest("igx-grid-cell")).toBe(cell3);
 
-                matches = (await grid.findPrev('JavaScript')).matchCount;
+                await grid.findPrev('JavaScript');
                 fix.detectChanges();
 
                 activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);

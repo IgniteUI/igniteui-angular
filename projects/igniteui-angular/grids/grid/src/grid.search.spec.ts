@@ -58,47 +58,47 @@ describe('IgxGrid - search API #grid', () => {
         });
 
         it('findNext highlights the correct cells', async () => {
-            let count = (await grid.findNext('developer')).matchCount;
+            const count = (await grid.findNext('developer')).matchCount;
             fix.detectChanges();
             const spans = getSpans();
             expect(spans.length).toBe(4);
             expect(count).toBe(4);
             verifyActiveSpan(0);
 
-            count = (await grid.findNext('developer')).matchCount;
+            await grid.findNext('developer');
             fix.detectChanges();
             verifyActiveSpan(1);
 
-            count = (await grid.findNext('developer')).matchCount;
+            await grid.findNext('developer');
             fix.detectChanges();
             verifyActiveSpan(2);
 
-            count = (await grid.findNext('developer')).matchCount;
+            await grid.findNext('developer');
             fix.detectChanges();
             verifyActiveSpan(3);
 
-            count = (await grid.findNext('developer')).matchCount;
+            await grid.findNext('developer');
             fix.detectChanges();
             verifyActiveSpan(0);
         });
 
         it('findPrev highlights the correct cells', async () => {
-            let count = (await grid.findNext('developer')).matchCount;
+            const count = (await grid.findNext('developer')).matchCount;
             const spans = getSpans();
             expect(spans.length).toBe(4);
             expect(count).toBe(4);
             verifyActiveSpan(0);
 
-            count = (await grid.findPrev('developer')).matchCount;
+            await grid.findPrev('developer');
             verifyActiveSpan(3);
 
-            count = (await grid.findPrev('developer')).matchCount;
+            await grid.findPrev('developer');
             verifyActiveSpan(2);
 
-            count = (await grid.findPrev('developer')).matchCount;
+            await grid.findPrev('developer');
             verifyActiveSpan(1);
 
-            count = (await grid.findPrev('developer')).matchCount;
+            await grid.findPrev('developer');
             verifyActiveSpan(0);
         });
 
