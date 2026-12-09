@@ -13,6 +13,8 @@ All notable changes for each version of this project will be documented in this 
 - Package dependencies
     - `@angular/platform-browser` and `rxjs` (`^7.8.0`) are now peer dependencies. The library already imported both, and every Angular app has them, so an install does not change.
     - `igniteui-theming` now requires 30.3.0 or later, the version the library is tested with. Previously the package accepted 30.2.x.
+- `ng update` migrations
+    - The package keeps only the migrations for 21.0.0 and later. To update a project from 20.x or older, run `ng update igniteui-angular@22.3` first, which still runs the older migrations, then `ng update igniteui-angular`.
 
 ### New Functionality
 

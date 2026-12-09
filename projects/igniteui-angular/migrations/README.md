@@ -9,6 +9,12 @@ implemented in `update-*/index.ts`. Shared helpers live in
 See [Wiki pages under Migrations & Schematics](https://github.com/IgniteUI/igniteui-angular/wiki#migrations--schematics)
 for authoring and testing guidance. 
 
+## Oldest version a project can update from
+
+The collection holds the migrations for 21.0.0 and later. A project on 20.x
+or older updates in two steps: `ng update igniteui-angular@22.3`, whose
+collection still has the older migrations, then `ng update igniteui-angular`.
+
 ## Encapsulation and external ESM like `@angular/compiler`
 The collection has `"encapsulation": true` so every
 migration is loaded in its own isolated VM context by the Angular
