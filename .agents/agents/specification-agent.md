@@ -1,14 +1,14 @@
 ---
 name: specification-agent
 description: Updates component and feature specification files (specification.md, <feature>.specification.md) for igniteui-angular when public API or behavior changes.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - read/problems
-  - execute/runInTerminal
-  - web
+copilot:
+  tools:
+    - read
+    - search
+    - edit
+    - execute
+    - web
+  include-custom-instructions: true
 ---
 
 # Specification Agent

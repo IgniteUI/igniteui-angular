@@ -1,6 +1,6 @@
 ---
 name: igniteui-angular-fix-bug
-description: "This skill runs the bug-fix workflow for Ignite UI for Angular contributors: investigation and root-cause analysis, the Bug Knowledge handoff block, the TDD-first order of specialist steps (reproduction test, minimal fix, theming, demo, README, migration, changelog), escalation for non-reproducible or by-design reports, and multi-branch fixes for supported versions. WHEN TO USE: investigating and fixing a bug report, regression, or incorrect behavior in this repository. WHEN NOT TO USE: adding new behavior or public API (use igniteui-angular-implement-feature), or only running builds, tests, or lint (use igniteui-angular-build, igniteui-angular-testing, or igniteui-angular-linting)."
+description: "This skill runs the bug-fix workflow for Ignite UI for Angular contributors: investigation and root-cause analysis, the Bug Knowledge handoff block, the TDD-first order of specialist steps (reproduction test, minimal fix, theming, demo, README, specification, migration, changelog), escalation for non-reproducible or by-design reports, and multi-branch fixes for supported versions. WHEN TO USE: investigating and fixing a bug report, regression, or incorrect behavior in this repository. WHEN NOT TO USE: adding new behavior or public API (use igniteui-angular-implement-feature), or only running builds, tests, or lint (use igniteui-angular-build, igniteui-angular-testing, or igniteui-angular-linting)."
 license: MIT
 user-invocable: true
 ---
@@ -36,7 +36,7 @@ Always include a **Bug Knowledge** block when delegating:
 - **Root cause**: one short sentence explaining why the bug occurs
 - **Affected files**: concise path list of source files relevant to the fix
 - **Failing test**: path and description of the reproduction test (once `tdd-test-writer-agent` has written it)
-- **Impact notes**: only relevant flags such as breaking change, i18n, accessibility, styles/theming, changelog, README, multi-branch
+- **Impact notes**: only relevant flags such as breaking change, i18n, accessibility, styles/theming, changelog, README, specification, multi-branch
 - **Test suite**: the smallest relevant test command
 
 Later steps, especially `bug-fixing-implementer-agent`, use this block to skip redundant investigation.
@@ -54,6 +54,7 @@ Do not add sections such as `Fix Requirements`, `Expected Test Coverage`, `What 
 projects/igniteui-angular/<component>/src/        ← source + tests
 projects/igniteui-angular/<component>/index.ts    ← public barrel
 projects/igniteui-angular/<component>/README.md   ← component documentation
+projects/igniteui-angular/**/specification.md     ← behavioral contract (also <feature>.specification.md)
 projects/igniteui-angular/test-utils/             ← shared test helpers
 projects/igniteui-angular/migrations/             ← migration schematics
 CHANGELOG.md                                      ← root changelog
@@ -66,7 +67,7 @@ projects/igniteui-angular/core/src/core/styles/   ← component SCSS themes
 ### Step 1 — Investigate and Root-Cause
 
 1. Read the bug report carefully.
-2. Identify reproduction steps and expected vs. actual behavior.
+2. Identify reproduction steps and expected vs. actual behavior. Read the specification of the affected component or feature (`specification.md` or `<feature>.specification.md` in the nearest folder that has one) to confirm the expected behavior. If the specification and the report disagree, say so in the scope summary: the fix may be "by design", or the specification may be wrong.
 3. Check for related issues or PRs that provide additional context.
 4. Search the repo to find relevant components, services, and files.
 5. Examine existing tests related to the behavior.
@@ -115,8 +116,9 @@ Run the specialist steps in this order, each with the Bug Knowledge block:
 3. **`theming-styles-agent`** — only when the fix needs SCSS, theme wiring, or style-test changes
 4. **`demo-sample-agent`** — only if the user explicitly wants a demo/sample update
 5. **`component-readme-agent`** — only if public API or documented behavior changed
-6. **`migration-agent`** — only if the fix introduces a breaking change
-7. **`changelog-agent`** — only if the fix warrants an entry under an existing `CHANGELOG.md` section; otherwise leave `CHANGELOG.md` unchanged
+6. **`specification-agent`** — only if public API or the behavior described in the specification changed, or the specification was wrong
+7. **`migration-agent`** — only if the fix introduces a breaking change
+8. **`changelog-agent`** — only if the fix warrants an entry under an existing `CHANGELOG.md` section; otherwise leave `CHANGELOG.md` unchanged
 
 Skip `demo-sample-agent` unless the user explicitly requested a demo/sample update.
 
@@ -133,11 +135,13 @@ After all steps finish, check:
 - Were public exports preserved or updated?
 - Were theming and style changes handled when SCSS or theme wiring was affected?
 - Was the component README updated if needed?
+- Were the affected specifications updated if needed, each with a revision history row?
 - Was `CHANGELOG.md` updated?
 - Do migrations exist for any breaking changes?
 - If a demo/sample was requested, was the existing demo structure updated appropriately?
 - If a demo/sample was not requested, was it correctly skipped?
 - Is multi-branch cherry-picking needed?
+- Run `node scripts/check-specifications.mjs --base origin/<target branch>` and verify it passes. Review its warnings: a warning for a change to behavior or API means the specification still needs updating; a warning for a change without behavior or API impact can stay, but say so in the PR description.
 - Confirm that the smallest relevant test suite and `npm run lint:lib` pass after the last code change. Run them yourself if you can run commands. Otherwise, take the results from the report of the last specialist that changed code and can run commands, and ask that specialist to run them if they are missing. If a check fails, re-run the specialist that owns the failing files with the failure output, then confirm the checks again.
 
 Report what was done and any remaining items.

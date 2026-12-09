@@ -1,6 +1,6 @@
 ---
 name: igniteui-angular-implement-feature
-description: "This skill runs the feature workflow for Ignite UI for Angular contributors: scope discovery, impact mapping, the TDD-first order of specialist steps (tests, implementation, theming, demo, README, migration, changelog), backtracking, and the completeness check. WHEN TO USE: adding or expanding a feature, enhancement, new public API, deprecation, or feature-driven refactor in this repository. WHEN NOT TO USE: fixing broken behavior or a regression (use igniteui-angular-fix-bug), or only running builds, tests, or lint (use igniteui-angular-build, igniteui-angular-testing, or igniteui-angular-linting)."
+description: "This skill runs the feature workflow for Ignite UI for Angular contributors: scope discovery, impact mapping, the TDD-first order of specialist steps (tests, implementation, theming, demo, README, specification, migration, changelog), backtracking, and the completeness check. WHEN TO USE: adding or expanding a feature, enhancement, new public API, deprecation, or feature-driven refactor in this repository. WHEN NOT TO USE: fixing broken behavior or a regression (use igniteui-angular-fix-bug), or only running builds, tests, or lint (use igniteui-angular-build, igniteui-angular-testing, or igniteui-angular-linting)."
 license: MIT
 user-invocable: true
 ---
@@ -33,7 +33,7 @@ When delegating, use only this structure:
 - **Original request**: the user's request verbatim, or a link to the issue when the request is one. Never pass only a paraphrase: an isolated subagent cannot see the conversation, and each specialist reads the requirements itself.
 - **Summary**: one short sentence
 - **Affected files**: concise path list
-- **Impact notes**: only relevant flags such as breaking change, i18n, accessibility, styles/theming, changelog, README
+- **Impact notes**: only relevant flags such as breaking change, i18n, accessibility, styles/theming, changelog, README, specification
 - **Test suite**: the smallest likely suite
 
 Do not add sections such as `Feature Requirements`, `Expected Test Coverage`, `What to Test`, scenario breakdowns, or step-by-step instructions.
@@ -49,6 +49,7 @@ Do not add sections such as `Feature Requirements`, `Expected Test Coverage`, `W
 projects/igniteui-angular/<component>/src/        ← source + tests
 projects/igniteui-angular/<component>/index.ts    ← public barrel
 projects/igniteui-angular/<component>/README.md   ← component documentation
+projects/igniteui-angular/**/specification.md     ← behavioral contract (also <feature>.specification.md)
 projects/igniteui-angular/test-utils/             ← shared test helpers
 projects/igniteui-angular/migrations/             ← migration schematics
 CHANGELOG.md                                      ← root changelog
@@ -62,9 +63,11 @@ projects/igniteui-angular/core/src/core/styles/   ← component SCSS themes
 
 1. Read the feature request.
 2. Search the repo to identify affected components, directives, services, and files.
-3. If the feature touches theming or styles, read `.github/themes-contributing.md` before planning the styling step.
-4. Determine:
+3. Read the specification of each affected component or feature (`specification.md` or `<feature>.specification.md` in the nearest folder that has one). It is the behavioral contract the feature must fit into.
+4. If the feature touches theming or styles, read `.github/themes-contributing.md` before planning the styling step.
+5. Determine:
    - Which components are affected and where they live
+   - Which specifications must be updated, or whether a new specification is needed
    - Whether this replaces, renames, or deprecates any existing API
    - Whether a migration schematic is needed
    - Whether i18n strings are affected
@@ -109,8 +112,9 @@ Run the specialist steps in this order:
 3. **`theming-styles-agent`** — only when the feature needs SCSS, theme wiring, or style-test changes
 4. **`demo-sample-agent`** — only if the user explicitly wants a demo/sample update
 5. **`component-readme-agent`** — updates affected component `README.md` files
-6. **`migration-agent`** — only if breaking changes exist
-7. **`changelog-agent`** — only if the change warrants an entry under the existing `CHANGELOG.md` structure
+6. **`specification-agent`** — updates the affected specifications, or creates one for a new component, directive, or grid feature. A feature changes public API or behavior, so this step is almost always needed.
+7. **`migration-agent`** — only if breaking changes exist
+8. **`changelog-agent`** — only if the change warrants an entry under the existing `CHANGELOG.md` structure
 
 Skip `demo-sample-agent` unless the user explicitly requested a demo/sample update.
 
@@ -128,6 +132,7 @@ The workflow is a **loop, not a strict pipeline**. If any step finds a problem w
 | The implementation shows the scope summary was wrong or incomplete | Go back to Step 1, update the scope summary, then re-run the affected steps in order. |
 | Theming work reveals a component structure change is needed | Re-run `feature-implementer-agent` with the structural gap, then re-run `theming-styles-agent`. |
 | The README update exposes missing or inconsistent behavior | Re-run `feature-implementer-agent` with the gap, then re-run `component-readme-agent`. |
+| The specification update exposes missing behavior or a conflict with the existing contract | Re-run `feature-implementer-agent` with the gap, then re-run `specification-agent`. |
 | Migration work reveals an unexpected breaking change | Re-run `feature-implementer-agent` to decide whether to avoid or keep the break, then continue with `migration-agent`. |
 | The changelog entry does not match the implementation | Re-run `feature-implementer-agent` if the code must change. Otherwise clarify the scope and re-run `changelog-agent`. |
 
@@ -145,10 +150,12 @@ After all steps finish **without any outstanding backtrack signals**, check:
 - Were public exports updated?
 - Were theming and style changes handled when SCSS or theme wiring was affected?
 - Was the component README updated if needed?
+- Were the affected specifications updated, each with a revision history row?
 - Was `CHANGELOG.md` updated if needed?
 - Do migrations exist for any breaking changes?
 - If a demo/sample was requested, was the existing demo structure updated appropriately?
 - If a demo/sample was not requested, was it correctly skipped?
+- Run `node scripts/check-specifications.mjs --base origin/master` (use the target branch) and verify it passes. A warning for a change to behavior or API means the specification still needs updating.
 - Confirm that the smallest relevant test suite and `npm run lint:lib` pass after the last code change. Run them yourself if you can run commands. Otherwise, take the results from the report of the last specialist that changed code and can run commands, and ask that specialist to run them if they are missing. If a check fails, re-run the specialist that owns the failing files with the failure output, then confirm the checks again.
 
 Report what was done and any remaining items.

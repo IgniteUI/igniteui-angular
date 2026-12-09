@@ -1,6 +1,6 @@
 ---
 name: igniteui-angular-implement-feature
-description: "This skill runs the feature workflow for Ignite UI for Angular contributors: scope discovery, impact mapping, the TDD-first order of specialist steps (tests, implementation, theming, demo, README, migration, changelog), backtracking, and the completeness check. WHEN TO USE: adding or expanding a feature, enhancement, new public API, deprecation, or feature-driven refactor in this repository. WHEN NOT TO USE: fixing broken behavior or a regression (use igniteui-angular-fix-bug), or only running builds, tests, or lint (use igniteui-angular-build, igniteui-angular-testing, or igniteui-angular-linting)."
+description: "This skill runs the feature workflow for Ignite UI for Angular contributors: scope discovery, impact mapping, the TDD-first order of specialist steps (tests, implementation, theming, demo, README, specification, migration, changelog), backtracking, and the completeness check. WHEN TO USE: adding or expanding a feature, enhancement, new public API, deprecation, or feature-driven refactor in this repository. WHEN NOT TO USE: fixing broken behavior or a regression (use igniteui-angular-fix-bug), or only running builds, tests, or lint (use igniteui-angular-build, igniteui-angular-testing, or igniteui-angular-linting)."
 ---
 
 <!--
