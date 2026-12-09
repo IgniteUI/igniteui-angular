@@ -1,5 +1,6 @@
 // projects/igniteui-angular/vitest.config.ts
 import { defineConfig, mergeConfig, type Plugin } from 'vitest/config';
+import type { BrowserCommand } from 'vitest/node';
 import { readFileSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';
 import { dirname, resolve } from 'node:path';
@@ -25,6 +26,14 @@ const fontStylesheets = [
 // slower than fewer workers. CI keeps Vitest's default; VITEST_MAX_WORKERS overrides both.
 const PAGE_MEMORY_BUDGET = 2.5 * 1024 ** 3;
 const localWorkers = Math.max(1, Math.min(availableParallelism() - 1, Math.floor(totalmem() / PAGE_MEMORY_BUDGET)));
+
+// The browser's mouse cursor starts at the top-left corner of the page, where the test fixtures render, so Chromium
+// sends them real hover events (isTrusted) whenever content appears under it. Those events arrive at moments that
+// depend on rendering time and race the hover simulated by the specs (a tooltip shown again after a click, for
+// example). test-setup.ts moves the cursor off the page before each spec file.
+const moveMouseOffPage: BrowserCommand<[]> = async (context) => {
+    await context.page.mouse.move(-1, -1);
+};
 
 // Since Angular nukes everything aside from `resolve, test, optimizeDeps and plugins` from the custom config,
 // we have to inject the theme scss file as a plugin instead of a `css` configuration.
@@ -62,7 +71,8 @@ const config = defineConfig({
     restoreMocks: true,
     browser: {
         viewport: { width: 1280, height: 720 },
-        screenshotFailures: false
+        screenshotFailures: false,
+        commands: { moveMouseOffPage }
     }
   }
 });

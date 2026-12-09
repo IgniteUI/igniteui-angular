@@ -2,7 +2,8 @@
 
 import { TestBed } from '@angular/core/testing';
 import { INPUT_DEBOUNCE_TIME } from 'igniteui-angular/grids/core';
-import { afterEach, beforeEach, expect, inject, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, inject, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 import { SCROLL_THROTTLE_TIME_MULTIPLIER } from './grids/grid/src/grid-base.directive';
 
 declare module 'vitest' {
@@ -10,6 +11,17 @@ declare module 'vitest' {
         longStacks: boolean;
     }
 }
+
+declare module 'vitest/browser' {
+    interface BrowserCommands {
+        moveMouseOffPage: () => Promise<void>;
+    }
+}
+
+// The mouse cursor starts at the top-left corner of the page, where the fixtures render, and a spec that moves it
+// (userEvent) leaves it where it stopped. Chromium then sends real hover events to whatever renders under it, at
+// moments that depend on rendering time. Start every spec file with the cursor off the page (see vitest.config.ts).
+beforeAll(() => commands.moveMouseOffPage());
 
 // The unit-test builder loads zone.js/testing (the library target has no polyfills), and dev-mode NgZone then
 // forks the long-stack-trace zone, which captures an Error stack for every async task (~12 % of the run time).
