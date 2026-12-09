@@ -66,6 +66,12 @@ function getMergeRecordMapper(grid: GridType): (record: any) => any {
     };
 }
 
+/** The records in the active rows, which the grid does not merge, by area. */
+interface IActiveRecords {
+    pinned: Set<any>;
+    body: Set<any>;
+}
+
 /** The first record of each group: a group row is displayed before it, which starts a new merge. */
 function getGroupStarts(grid: GridType): Set<any> | null {
     if (!grid.groupingExpressions?.length || !grid.groupsRecords?.length) {
@@ -93,7 +99,6 @@ class SearchMergeState {
     /** The fields hidden by a merge in the current row. */
     public readonly placeholders = new Set<string>();
     private readonly builtIn: boolean;
-    private readonly active: Set<number>;
     private readonly pinnedLength: number;
     private readonly groupStarts: Set<any> | null;
     /** Whether an expanded record is followed by a detail or child grid row. */
@@ -111,11 +116,10 @@ class SearchMergeState {
         private data: any[],
         private columns: ColumnType[],
         private strategy: IGridMergeStrategy,
-        activeRowIndexes: number[],
+        private active: IActiveRecords,
         private pageSize: number
     ) {
         this.builtIn = strategy.merge === DefaultMergeStrategy.prototype.merge;
-        this.active = new Set(activeRowIndexes);
         this.toMergeRecord = getMergeRecordMapper(grid);
         this.pinnedLength = this.getPinnedLength();
         this.groupStarts = getGroupStarts(grid);
@@ -138,7 +142,7 @@ class SearchMergeState {
             this.prev = null;
             this.prevBlock = block;
         }
-        if (this.active.has(rowIndex)) {
+        if (this.isActive(rowIndex, block)) {
             this.prev = null;
             return;
         }
@@ -169,7 +173,12 @@ class SearchMergeState {
                 const record = this.toMergeRecord(this.data[i]);
                 records.push(this.isGhost(i) ? { recordRef: record, ghostRecord: true } : record);
             }
-            const active = [...this.active].filter(i => i >= rowIndex && i < end).map(i => i - rowIndex);
+            const active: number[] = [];
+            for (let i = rowIndex; i < end; i++) {
+                if (this.isActive(i, block)) {
+                    active.push(i - rowIndex);
+                }
+            }
             this.chunk = DataUtil.merge(records, this.columns, this.strategy, active, this.grid);
             this.chunkStart = rowIndex;
             this.chunkEnd = end;
@@ -192,6 +201,10 @@ class SearchMergeState {
         }
         return this.expandable && rowIndex > 0 && this.getBlock(rowIndex - 1) === block &&
             this.grid.gridAPI.get_row_expansion_state(this.data[rowIndex - 1]);
+    }
+
+    private isActive(rowIndex: number, block: number) {
+        return (block === -1 ? this.active.pinned : this.active.body).has(this.data[rowIndex]);
     }
 
     /** -1 for pinned rows, otherwise the page (0 without paging). */
@@ -458,7 +471,7 @@ export class IgxGridSearchService implements OnDestroy {
             cursor: 0,
             done: false,
             merge: grid.columnsToMerge.length ?
-                new SearchMergeState(grid, data, grid.columnsToMerge, grid.mergeStrategy, this.getActiveRowIndexes(), this.getMergePageSize()) :
+                new SearchMergeState(grid, data, grid.columnsToMerge, grid.mergeStrategy, this.getActiveRecords(), this.getMergePageSize()) :
                 null
         };
         this.scan = scan;
@@ -736,11 +749,31 @@ export class IgxGridSearchService implements OnDestroy {
         });
     }
 
-    /** The active rows, which are not merged, as indexes in `filteredSortedData`. */
-    private getActiveRowIndexes(): number[] {
+    /**
+     * The records in the active rows, which are not merged. The active row indexes count the displayed rows of the
+     * page, group, detail and child grid rows included.
+     */
+    private getActiveRecords(): IActiveRecords {
         const grid = this.grid;
-        const offset = grid.page > 0 ? grid.perPage * grid.page : 0;
-        return grid.activeRowIndexes.map(x => x + offset).filter(x => typeof x === 'number' && !isNaN(x));
+        const view = grid.dataView;
+        const active: IActiveRecords = { pinned: new Set(), body: new Set() };
+        for (const index of grid.activeRowIndexes) {
+            const row = typeof index === 'number' ? view[index] : undefined;
+            if (!row) {
+                continue;
+            }
+            let record = grid.isRecordMerged(row) || grid.isGhostRecord(row) ? row.recordRef : row;
+            if (grid.isGroupByRecord(record) || grid.isDetailRecord(record) || grid.isChildGridRecord?.(record) ||
+                grid.isSummaryRow(record)) {
+                continue;
+            }
+            if (grid.type === 'tree') {
+                // the tree grid displays tree records; its filteredSortedData holds their data
+                record = record.data;
+            }
+            (grid.isRecordPinnedByViewIndex(index) ? active.pinned : active.body).add(record);
+        }
+        return active;
     }
 
     /** What besides the data changes the matches. */
@@ -748,7 +781,7 @@ export class IgxGridSearchService implements OnDestroy {
         const grid = this.grid;
         let signature = `${grid.pinnedRecordsCount}|${grid.isRowPinningToTop}|${grid.locale}|${columns.map(c => c.field).join(',')}`;
         if (grid.columnsToMerge.length) {
-            signature += `|${grid.columnsToMerge.map(c => c.field).join(',')}|${this.getActiveRowIndexes().join(',')}|${this.getMergePageSize()}`;
+            signature += `|${grid.columnsToMerge.map(c => c.field).join(',')}|${grid.page}:${grid.activeRowIndexes.join(',')}|${this.getMergePageSize()}`;
         }
         return signature;
     }

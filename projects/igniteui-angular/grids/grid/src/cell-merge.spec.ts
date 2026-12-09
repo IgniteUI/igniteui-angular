@@ -966,6 +966,20 @@ describe('IgxGrid - Cell merging #grid', () => {
                 expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
             });
 
+            it('should unmerge the active record in a grouped grid, as the grid does.', async () => {
+                grid.groupBy({ fieldName: 'ProductName', dir: SortingDirection.Desc, ignoreCase: false, strategy: DefaultSortingStrategy.instance() });
+                fix.detectChanges();
+                const jsRows = grid.rowList.filter(r => r.data?.ProductName === 'Ignite UI for JavaScript').sort((r1, r2) => r1.index - r2.index);
+                expect(jsRows.length).toBe(3);
+
+                UIInteractions.simulateClickAndSelectEvent(jsRows[1].cells.find(c => c.column.field === 'ID').nativeElement);
+                await wait(1);
+                fix.detectChanges();
+
+                // the active record is shown apart, which splits the merged range in 3
+                expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
+            });
+
             it('should count the values that a detail row splits as separate matches.', async () => {
                 grid.detailTemplate = fix.componentInstance.detailTemplate;
                 fix.detectChanges();
