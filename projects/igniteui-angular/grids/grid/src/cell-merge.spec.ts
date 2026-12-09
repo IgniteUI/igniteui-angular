@@ -11,7 +11,7 @@ import { advance, hasClass, setElementSize, useFakeClock } from '../../../test-u
 import { IgxTreeGridSelectionComponent } from '../../../test-utils/tree-grid-components.spec';
 import { IgxGridComponent } from './grid.component';
 import { IgxHierarchicalRowComponent } from '../../hierarchical-grid/src/hierarchical-row.component';
-import { IgxHierarchicalGridComponent } from 'igniteui-angular/grids/hierarchical-grid';
+import { IgxHierarchicalGridComponent, IgxRowIslandComponent } from 'igniteui-angular/grids/hierarchical-grid';
 import { GridCellMergeMode, IgxColumnComponent, IgxGridMRLNavigationService, IgxGridNavigationService } from 'igniteui-angular/grids/core';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
@@ -1051,6 +1051,19 @@ describe('IgxGrid - Cell merging #grid', () => {
                 fix.detectChanges();
             });
 
+            it('search should merge per page with paging, as the grid does.', async () => {
+                fix = TestBed.createComponent(PagedHierarchicalMergeGridComponent);
+                fix.detectChanges();
+                const hgrid = fix.componentInstance.hgrid;
+
+                GridFunctions.verifyColumnMergedState(hgrid, hgrid.getColumnByName('ProductName'), [
+                    { value: 'Product A', span: 1 },
+                    { value: 'Product B', span: 2 }
+                ]);
+                // 'Product B' is shown again at the top of the second page
+                expect((await hgrid.findNext('Product B')).matchCount).toBe(2);
+            });
+
             it('should allow configuring and merging cells on each level of hierarchy.', () => {
 
                 const col = grid.getColumnByName('ProductName');
@@ -1423,4 +1436,30 @@ class NoopMergeStrategy extends DefaultMergeStrategy {
     ) {
         return data;
     }
+}
+
+@Component({
+    template: `
+    <igx-hierarchical-grid #hierarchicalGrid [data]="data" [autoGenerate]="false" [height]="'400px'" [cellMergeMode]="'always'">
+        <igx-column field="ID"></igx-column>
+        <igx-column field="ProductName" [merge]="true"></igx-column>
+        <igx-row-island [key]="'childData'" [autoGenerate]="false">
+            <igx-column field="ID"></igx-column>
+            <igx-column field="ProductName"></igx-column>
+        </igx-row-island>
+        <igx-paginator [perPage]="3"></igx-paginator>
+    </igx-hierarchical-grid>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxHierarchicalGridComponent, IgxColumnComponent, IgxRowIslandComponent, IgxPaginatorComponent]
+})
+class PagedHierarchicalMergeGridComponent {
+    @ViewChild('hierarchicalGrid', { read: IgxHierarchicalGridComponent, static: true })
+    public hgrid: IgxHierarchicalGridComponent;
+    public data = [
+        { ID: 1, ProductName: 'Product A' },
+        { ID: 2, ProductName: 'Product B' },
+        { ID: 3, ProductName: 'Product B' },
+        { ID: 4, ProductName: 'Product B' },
+        { ID: 5, ProductName: 'Product C' }
+    ];
 }

@@ -7832,7 +7832,8 @@ export abstract class IgxGridBaseDirective implements GridType,
     /**
      * @hidden
      */
-    protected scrollTo(row: any | number, column: any | number, inCollection = this._filteredSortedUnpinnedData): void {
+    protected scrollTo(row: any | number, column: any | number,
+        inCollection: any[] = this.hasPinnedRecords ? this._filteredSortedUnpinnedData : this.filteredSortedData ?? []): void {
         let delayScrolling = false;
 
         if (this.paginator && typeof (row) !== 'number') {

@@ -722,12 +722,12 @@ export class IgxGridSearchService implements OnDestroy {
     }
 
     /**
-     * The flat grid merges per page. With grouping, or in the tree grid, pages do not line up with the records, so they
-     * merge as one block.
+     * The flat and the hierarchical grid merge per page. With grouping, or in the tree grid, pages count rows that are
+     * not records (group rows, child records), so they merge as one block.
      */
     private getMergePageSize() {
         const grid = this.grid;
-        const grouped = !!(grid as { groupingExpressions?: unknown[] }).groupingExpressions?.length;
-        return grid.paginator && grid.type === 'flat' && !grouped ? grid.perPage : 0;
+        const paged = grid.type === 'hierarchical' || (grid.type === 'flat' && !grid.groupingExpressions?.length);
+        return grid.paginator && paged ? grid.perPage : 0;
     }
 }
