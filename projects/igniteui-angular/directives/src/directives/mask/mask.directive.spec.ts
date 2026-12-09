@@ -22,6 +22,7 @@ describe('igxMask', () => {
                 DefMaskComponent,
                 DigitPlusMinusMaskComponent,
                 DigitSpaceMaskComponent,
+                DisplayPipeMaskComponent,
                 EventFiringComponent,
                 IncludeLiteralsComponent,
                 LetterSpaceMaskComponent,
@@ -777,6 +778,76 @@ describe('igxMask', () => {
         fixture.detectChanges();
 
         expect(input.value).toEqual('+1 (555) 123-4567');
+    });
+
+    it('should show the text with the mask on focus with a display pipe and no focused pipe', async () => {
+        const fixture = TestBed.createComponent(DisplayPipeMaskComponent);
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        expect(input.value).toEqual('12.30 %');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('12.30');
+
+        // the next edit saves the text of the input
+        UIInteractions.simulateTyping('5', inputElement, 4, 5);
+        fixture.detectChanges();
+        expect(input.value).toEqual('12.35');
+        expect(fixture.componentInstance.value).toEqual('1235');
+
+        inputElement.triggerEventHandler('blur', { target: input });
+        expect(input.value).toEqual('12.35 %');
+
+        // a readonly input keeps the text of the pipe, and the pipe does not get its own result
+        input.readOnly = true;
+        inputElement.triggerEventHandler('focus');
+        inputElement.triggerEventHandler('blur', { target: input });
+        expect(input.value).toEqual('12.35 %');
+
+        input.readOnly = false;
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('12.35');
+    });
+
+    it('should keep the positions of the value on focus when the display pipe hides the prompts', async () => {
+        const fixture = TestBed.createComponent(DisplayPipeMaskComponent);
+        fixture.componentInstance.mask = '(000) 000-0000';
+        fixture.componentInstance.value = '55512';
+        fixture.componentInstance.displayFormat = new HidePromptsPipe();
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        expect(input.value).toEqual('(555) 12');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('(555) 12_-____');
+
+        inputElement.triggerEventHandler('blur', { target: input });
+        expect(input.value).toEqual('(555) 12');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('(555) 12_-____');
+        expect(fixture.componentInstance.value).toEqual('55512');
+    });
+
+    it('should show the value in a new mask on focus with a display pipe', async () => {
+        const fixture = TestBed.createComponent(DisplayPipeMaskComponent);
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        fixture.componentInstance.mask = '000.0';
+        fixture.detectChanges();
+        expect(input.value).toEqual('12.30 %');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('123.0');
     });
 
     it('should handle deleteContentBackward input event after compositionend (line 209 branch)', async () => {
@@ -1583,6 +1654,38 @@ class PlaceholderMaskComponent {
 
     public mask = '(00) (00)';
     public value = null;
+}
+
+@Pipe({ name: 'percentDisplay', standalone: true })
+export class PercentDisplayPipe implements PipeTransform {
+    public transform(value: any): string {
+        return value ? `${value} %` : value;
+    }
+}
+
+/** Hides the prompts and the literals after the last character. */
+@Pipe({ name: 'hidePrompts', standalone: true })
+export class HidePromptsPipe implements PipeTransform {
+    public transform(value: any): string {
+        return value ? value.replace(/_/g, '').replace(/[-() ]+$/, '') : value;
+    }
+}
+
+@Component({
+    template: `
+    <igx-input-group>
+        <input type="text" igxInput
+            [displayValuePipe]="displayFormat"
+            [(ngModel)]="value"
+            [igxMask]="mask"/>
+    </igx-input-group>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [FormsModule, IgxInputGroupComponent, IgxInputDirective, IgxMaskDirective]
+})
+class DisplayPipeMaskComponent {
+    public mask = '00.00';
+    public value = '1230';
+    public displayFormat: PipeTransform = new PercentDisplayPipe();
 }
 
 @Component({
