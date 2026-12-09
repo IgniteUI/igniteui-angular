@@ -249,6 +249,9 @@ describe('IgxGrid - search API #grid', () => {
             grid.clearFilter('JobTitle');
             await wait(16);
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             activeHighlight = getActiveHighlight();
             highlights = getHighlights();
             expect(highlights.length).toBe(1);
@@ -416,6 +419,9 @@ describe('IgxGrid - search API #grid', () => {
 
             grid.columnList.get(1).hidden = true;
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             highlights = getHighlights();
             expect(highlights.length).toBe(1);
             verifyActiveHighlight(0);
@@ -472,6 +478,9 @@ describe('IgxGrid - search API #grid', () => {
 
             grid.filter('Name', 'Tanya', IgxStringFilteringOperand.instance().condition('contains'));
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             tanyaDirectorCell = grid.gridAPI.get_cell_by_index(0, 'JobTitle').nativeElement;
             activeHighlight = tanyaDirectorCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             highlights = tanyaDirectorCell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
@@ -526,6 +535,9 @@ describe('IgxGrid - search API #grid', () => {
 
             grid.deleteRow(4);
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             celiaSoftwareCell = grid.gridAPI.get_cell_by_index(3, 'JobTitle').nativeElement;
             activeHighlight = celiaSoftwareCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             highlights = celiaSoftwareCell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
@@ -574,6 +586,9 @@ describe('IgxGrid - search API #grid', () => {
             await grid.findNext('developer');
 
             grid.filter('JobTitle', 'Associate', IgxStringFilteringOperand.instance().condition('contains'));
+            fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
             fix.detectChanges();
             const highlights = getHighlights();
             expect(highlights.length).toBe(2);
@@ -855,6 +870,9 @@ describe('IgxGrid - search API #grid', () => {
             const inputElem: HTMLInputElement = rv.querySelector('input') as HTMLInputElement;
             inputElem.value = '';
             cell.update(inputElem.value);
+            fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
             fix.detectChanges();
             activeHighlight = rv.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             let highlights = rv.querySelectorAll(HIGHLIGHT_CSS_CLASS);

@@ -457,6 +457,17 @@ describe('Row Pinning #grid', () => {
             expect(finds).toEqual(2);
         });
 
+        it('should search with bottom row pinning and no pinned rows.', async () => {
+            const expected = (await grid.findNext('mari')).matchCount;
+            expect(expected).toBeGreaterThan(0);
+            grid.clearSearch();
+            fix.componentInstance.pinningConfig = { columns: ColumnPinningPosition.Start, rows: RowPinningPosition.Bottom };
+            fix.detectChanges();
+            expect(grid.pinnedRows.length).toBe(0);
+
+            expect((await grid.findNext('mari')).matchCount).toBe(expected);
+        });
+
         it('should allow pinning onInit', () => {
             expect(() => {
                 fix = TestBed.createComponent(GridRowPinningComponent);

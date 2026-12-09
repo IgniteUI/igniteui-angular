@@ -938,6 +938,23 @@ describe('IgxGrid - Cell merging #grid', () => {
                 expect(matches).toBe(3);
             });
 
+            it('should keep the active match on its cell when clicking a merged cell unmerges it.', async () => {
+                const fixNativeElem = fix.debugElement.nativeElement;
+                const activeCell = () => fixNativeElem.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS).closest('igx-grid-cell');
+                await grid.findNext('JavaScript');
+                await grid.findNext('JavaScript');
+                fix.detectChanges();
+                expect(activeCell()).toBe(grid.gridAPI.get_cell_by_index(3, 'ProductName').nativeElement);
+
+                UIInteractions.simulateClickAndSelectEvent(grid.gridAPI.get_cell_by_index(0, 'ProductName').nativeElement);
+                await wait(1);
+                fix.detectChanges();
+
+                expect(grid.lastSearchInfo.matchCount).toBe(3);
+                expect(grid.lastSearchInfo.activeMatchIndex).toBe(2);
+                expect(activeCell()).toBe(grid.gridAPI.get_cell_by_index(3, 'ProductName').nativeElement);
+            });
+
         });
 
         describe('Multi-row layout', () => {

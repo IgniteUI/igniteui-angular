@@ -234,6 +234,7 @@ export class IgxGridSearchService implements OnDestroy {
     private target: SearchTarget | null = null;
     private lastProgress = -Infinity;
     private destroyed = false;
+    private pendingRestart: { updateActiveInfo: boolean } | null = null;
 
     /** The public `lastSearchInfo`. */
     public get info(): ISearchInfo {
@@ -262,7 +263,13 @@ export class IgxGridSearchService implements OnDestroy {
         }
 
         const info = this._info;
-        if (info.searchText !== text || info.caseSensitive !== caseSensitiveResolved || info.exactMatch !== exactMatchResolved || !this.scan) {
+        const sameSearch = info.searchText === text && info.caseSensitive === caseSensitiveResolved && info.exactMatch === exactMatchResolved;
+        const pendingRestart = this.pendingRestart;
+        if (sameSearch && pendingRestart) {
+            // navigate over the current data, not the scan the grid's change replaces
+            this.restart(pendingRestart.updateActiveInfo);
+        }
+        if (!sameSearch || !this.scan) {
             this.cancel();
             this._info = createSearchInfo(text, caseSensitiveResolved, exactMatchResolved);
             this._cellInfo = createCellSearchInfo(text, caseSensitiveResolved, exactMatchResolved);
@@ -305,11 +312,12 @@ export class IgxGridSearchService implements OnDestroy {
             }
             return;
         }
-        this.restart(!!updateActiveInfo);
+        this.scheduleRestart(!!updateActiveInfo);
     }
 
     /** `clearSearch()`: its promises resolve as cancelled. */
     public clear() {
+        this.pendingRestart = null;
         this.cancel();
         this.scan = null;
         this.target = null;
@@ -353,6 +361,27 @@ export class IgxGridSearchService implements OnDestroy {
         }
     }
 
+    private scheduleRestart(updateActiveInfo: boolean) {
+        const pending = this.pendingRestart;
+        if (pending) {
+            // one restart for several changes: restore the active match by its cell if any change asks for it
+            pending.updateActiveInfo = pending.updateActiveInfo || updateActiveInfo;
+            return;
+        }
+        this.pendingRestart = { updateActiveInfo };
+        queueMicrotask(() => {
+            const restart = this.pendingRestart;
+            if (!restart || this.destroyed) {
+                return;
+            }
+            this.pendingRestart = null;
+            this.zone.run(() => {
+                this.restart(restart.updateActiveInfo);
+                this.grid.notifyChanges();
+            });
+        });
+    }
+
     /** Rescans, keeping the active match. */
     private restart(updateActiveInfo: boolean) {
         const target = this.target;
@@ -373,6 +402,7 @@ export class IgxGridSearchService implements OnDestroy {
     }
 
     private startScan(newSearch: boolean) {
+        this.pendingRestart = null;
         const info = this._info;
         const grid = this.grid;
         const data = grid.filteredSortedData ?? [];
@@ -420,7 +450,7 @@ export class IgxGridSearchService implements OnDestroy {
     }
 
     private onSlice(scan: ISearchScan) {
-        if (this.scan !== scan || this.destroyed) {
+        if (this.scan !== scan || this.destroyed || this.pendingRestart) {
             return;
         }
         this.runSlice(scan, false);
@@ -454,8 +484,8 @@ export class IgxGridSearchService implements OnDestroy {
 
     /** Its promises resolve as cancelled. */
     private cancel() {
+        this.session.cancelled = true;
         if (this.scan && !this.scan.done) {
-            this.session.cancelled = true;
             this.settle(true);
         }
         this.scan = null;

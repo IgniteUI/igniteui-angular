@@ -38,6 +38,8 @@ const searchData = () => [
 
 @Component({
     template: `
+        <!-- before the grid, so that a change made by the grid's pipes would throw NG0100 -->
+        <span class="search-info">{{ grid.lastSearchInfo.activeMatchIndex }} of {{ grid.lastSearchInfo.matchCount }}{{ grid.lastSearchInfo.complete ? '' : '+' }}</span>
         <igx-grid #grid [data]="data" primaryKey="ID" width="600px" height="300px" [cellMergeMode]="'always'"
             [mergeStrategy]="mergeStrategy" (searchProgress)="onSearchProgress($event)">
             <igx-column field="ID" dataType="number"></igx-column>
@@ -445,6 +447,27 @@ describe('IgxGrid - sliced search #grid', () => {
             expect(progress.filter(p => p.searchText === 'an')).toEqual([]);
             expect(progress.at(-1)).toMatchObject({ searchText: 'Tom', complete: true });
         });
+
+        it('should not emit progress after clearSearch for a search that completed', async () => {
+            hooks.recordsPerSlice = Infinity;
+            grid.findNext('an');
+            expect(grid.lastSearchInfo.complete).toBe(true);
+            grid.clearSearch();
+            await flush();
+
+            expect(fix.componentInstance.progress).toEqual([]);
+        });
+
+        it('should not emit progress for a completed search that a new text replaced', async () => {
+            hooks.recordsPerSlice = Infinity;
+            grid.findNext('an');
+            grid.findNext('Tom');
+            await flush();
+
+            const progress = fix.componentInstance.progress;
+            expect(progress.filter(p => p.searchText === 'an')).toEqual([]);
+            expect(progress.at(-1)).toMatchObject({ searchText: 'Tom', complete: true });
+        });
     });
 
     describe('Data and layout changes', () => {
@@ -457,11 +480,35 @@ describe('IgxGrid - sliced search #grid', () => {
 
             grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
             fix.detectChanges();
+            // the restart runs after change detection
+            await flush();
             hooks.runAllSlices();
             await flush();
 
             expect(activeMatch()).toBe('2/Name/0');
             expect(grid.lastSearchInfo.matchInfoCache[grid.lastSearchInfo.activeMatchIndex].row.ID).toBe(2);
+        });
+
+        it('should scroll after change detection when sorting restarts the search while a jump to a match is pending', async () => {
+            fix.destroy();
+            create(component => component.paging = true);
+            const scrollSpy = vi.spyOn(grid, 'scrollToSearchMatch');
+            grid.findNext('Tom');
+            expect(scrollSpy).not.toHaveBeenCalled();
+
+            // the restart searches all records in its first slice
+            hooks.recordsPerSlice = Infinity;
+            grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
+            // the sorting pipe requests the restart while the view is checked
+            expect(() => fix.detectChanges()).not.toThrow();
+            expect(scrollSpy).not.toHaveBeenCalled();
+
+            await flush();
+            fix.detectChanges();
+            expect(scrollSpy).toHaveBeenCalledTimes(1);
+            expect(activeMatch()).toBe('20/Name/0');
+            // Copenhagen is the 16th city in descending order
+            expect(grid.page).toBe(3);
         });
 
         it('should restart on filtering during the search and keep the active match', async () => {
@@ -470,6 +517,8 @@ describe('IgxGrid - sliced search #grid', () => {
 
             grid.filter('City', 'i', IgxStringFilteringOperand.instance().condition('contains'), true);
             fix.detectChanges();
+            // the restart runs after change detection
+            await flush();
             hooks.runAllSlices();
 
             const filtered = searchData().filter(r => /i/i.test(r.City));
@@ -484,6 +533,8 @@ describe('IgxGrid - sliced search #grid', () => {
 
             grid.getColumnByName('City').hidden = true;
             fix.detectChanges();
+            // the restart runs after change detection
+            await flush();
             hooks.runAllSlices();
 
             await expect(result).resolves.toMatchObject({ matchCount: searchData().filter(r => /an/i.test(r.Name)).length });
@@ -493,6 +544,8 @@ describe('IgxGrid - sliced search #grid', () => {
             const result = grid.findNext('Tom');
             grid.pinRow(20);
             fix.detectChanges();
+            // the restart runs after change detection
+            await flush();
             hooks.runAllSlices();
 
             // the pinned row is found in the pinned area and again in the unpinned rows
@@ -576,12 +629,13 @@ describe('IgxGrid - sliced search #grid', () => {
 
             const matches = grid.lastSearchInfo.matchInfoCache;
             grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
-            // the sorting pipe restarts the search during change detection
+            // the sorting pipe requests the restart during change detection, and it runs after it
             expect(() => fix.detectChanges()).not.toThrow();
-            expect(grid.lastSearchInfo.matchInfoCache).not.toBe(matches);
+            expect(grid.lastSearchInfo.matchInfoCache).toBe(matches);
             expect(fix.componentInstance.progress.length).toBe(1);
 
             await flush();
+            expect(grid.lastSearchInfo.matchInfoCache).not.toBe(matches);
             expect(fix.componentInstance.progress.length).toBe(2);
             hooks.runAllSlices();
         });

@@ -3762,8 +3762,8 @@ export abstract class IgxGridBaseDirective implements GridType,
      * @param rowIndex Index of the record in the `filteredSortedData` collection.
      */
     public isRecordPinnedByIndex(rowIndex: number): boolean {
-        return this.hasPinnedRecords && (this.isRowPinningToTop && rowIndex < this._filteredSortedPinnedData.length) ||
-            (!this.isRowPinningToTop && rowIndex >= this._filteredSortedUnpinnedData.length);
+        return this.hasPinnedRecords && (this.isRowPinningToTop ? rowIndex < this._filteredSortedPinnedData.length :
+            rowIndex >= this._filteredSortedUnpinnedData.length);
     }
 
     /**
@@ -4026,7 +4026,7 @@ export abstract class IgxGridBaseDirective implements GridType,
         ).subscribe(() => {
             this._activeRowIndexes = null;
             if (this.hasCellsToMerge) {
-                this.searchService.update(false, true, false);
+                this.searchService.update(true, true, false);
                 this.notifyChanges();
             }
         });
@@ -4034,7 +4034,7 @@ export abstract class IgxGridBaseDirective implements GridType,
         this.selectionService.selectedRangeChange.pipe(filter(() => !this._init), destructor).subscribe(() => {
             this._activeRowIndexes = null;
             if (this.hasCellsToMerge) {
-                this.searchService.update(false, true, false);
+                this.searchService.update(true, true, false);
             }
         });
     }
