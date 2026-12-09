@@ -5,7 +5,7 @@ import { IgxTreeGridSearchComponent, IgxTreeGridPrimaryForeignKeyComponent, IgxT
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { nextFrame } from '../../../test-utils/ui-interactions.spec';
 import { IgxStringFilteringOperand, SortingDirection } from 'igniteui-angular/core';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { IGX_GRID_SEARCH_HOOKS } from '../../core/src/grid-search-hooks';
 import { ManualGridSearchHooks } from '../../../test-utils/grid-search-hooks.spec';
 
@@ -37,6 +37,17 @@ describe('IgxTreeGrid - search API #tGrid', () => {
 
             treeGrid.getColumnByName('JobTitle').autosize();
             fix.detectChanges();
+        });
+
+        it('should not reset the expansion states when the matches are already shown', async () => {
+            // resetting them runs the grid's pipes again, which blocked findNext for seconds at 1M records
+            const changes = vi.fn();
+            treeGrid.expansionStatesChange.subscribe(changes);
+
+            await treeGrid.findNext('ev');
+            await treeGrid.findNext('ev');
+
+            expect(changes).not.toHaveBeenCalled();
         });
 
         it('Search highlights should work within tree cell', async () => {
@@ -353,6 +364,22 @@ describe('IgxTreeGrid - search API #tGrid', () => {
 
         const expectedValues = ['Andrew', 'Janet', 'Anne', 'Danielle', 'Callahan', 'Jonathan',
             'Nancy', 'Wang', 'Buchanan', 'Buchanan', 'Armand', 'Dane', 'Declan'];
+
+        it('should not restart the search with merged cells when it expands the parent of a match', async () => {
+            treeGrid.cellMergeMode = 'always';
+            treeGrid.getColumnByName('lastName').merge = true;
+            fix.detectChanges();
+            await treeGrid.findNext('an');
+            const matches = treeGrid.lastSearchInfo.matchInfoCache;
+
+            // the second match is in a collapsed row: the search expands its parent
+            await treeGrid.findNext('an');
+            await nextFrame();
+            fix.detectChanges();
+
+            verifyActiveCellValue(fixNativeElement, expectedValues[1]);
+            expect(treeGrid.lastSearchInfo.matchInfoCache).toBe(matches);
+        });
 
         it('findNext should navigate search highlights with collapsed rows', async () => {
             for (let i = 0; i < 14; i++) {

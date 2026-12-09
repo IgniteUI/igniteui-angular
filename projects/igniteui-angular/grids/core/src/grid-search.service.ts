@@ -72,6 +72,11 @@ interface IActiveRecords {
     body: Set<any>;
 }
 
+/** Whether an expanded record is followed by a detail or child grid row, which starts a new merge. */
+function hasRowsAfterExpanded(grid: GridType): boolean {
+    return grid.type === 'hierarchical' || (grid.type === 'flat' && grid.hasDetails);
+}
+
 /** The first record of each group: a group row is displayed before it, which starts a new merge. */
 function getGroupStarts(grid: GridType): Set<any> | null {
     if (!grid.groupingExpressions?.length || !grid.groupsRecords?.length) {
@@ -101,7 +106,6 @@ class SearchMergeState {
     private readonly builtIn: boolean;
     private readonly pinnedLength: number;
     private readonly groupStarts: Set<any> | null;
-    /** Whether an expanded record is followed by a detail or child grid row. */
     private readonly expandable: boolean;
     private prev: any = null;
     private prevGhost = false;
@@ -123,7 +127,7 @@ class SearchMergeState {
         this.toMergeRecord = getMergeRecordMapper(grid);
         this.pinnedLength = this.getPinnedLength();
         this.groupStarts = getGroupStarts(grid);
-        this.expandable = grid.type === 'hierarchical' || (grid.type === 'flat' && grid.hasDetails);
+        this.expandable = hasRowsAfterExpanded(grid);
     }
 
     public advance(rowIndex: number) {
@@ -463,7 +467,7 @@ export class IgxGridSearchService implements OnDestroy {
             columns,
             signature: this.getSignature(columns),
             mergeStrategy: grid.columnsToMerge.length ? grid.mergeStrategy : null,
-            expansionStates: grid.columnsToMerge.length ? grid.expansionStates : null,
+            expansionStates: this.getMergeExpansionStates(),
             text: info.caseSensitive ? info.searchText : info.searchText.toLowerCase(),
             caseSensitive: info.caseSensitive,
             exactMatch: info.exactMatch,
@@ -790,9 +794,17 @@ export class IgxGridSearchService implements OnDestroy {
         const grid = this.grid;
         return scan.data === (grid.filteredSortedData ?? []) &&
             scan.mergeStrategy === (grid.columnsToMerge.length ? grid.mergeStrategy : null) &&
-            // the grid replaces the map on every change
-            scan.expansionStates === (grid.columnsToMerge.length ? grid.expansionStates : null) &&
+            scan.expansionStates === this.getMergeExpansionStates() &&
             scan.signature === this.getSignature(this.getColumns());
+    }
+
+    /**
+     * The expansion states, when expanding a row splits merged cells. The grid replaces the map on every change, so
+     * a different map means the matches may have changed. The tree grid's expansion does not split them.
+     */
+    private getMergeExpansionStates() {
+        const grid = this.grid;
+        return grid.columnsToMerge.length && hasRowsAfterExpanded(grid) ? grid.expansionStates : null;
     }
 
     /**
