@@ -90,7 +90,10 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"],
+            "cache": true,
+            "cacheStrategy": "content",
+            "cacheLocation": "node_modules/.cache/eslint/igniteui-dev-demos/"
           }
         }
       }
@@ -180,7 +183,10 @@
               "projects/igniteui-angular/**/*.ts",
               "projects/igniteui-angular/**/*.html"
             ],
-            "eslintConfig": "projects/igniteui-angular/eslint.config.mjs"
+            "eslintConfig": "projects/igniteui-angular/eslint.config.mjs",
+            "cache": true,
+            "cacheStrategy": "content",
+            "cacheLocation": "node_modules/.cache/eslint/igniteui-angular/"
           }
         }
       }
@@ -244,7 +250,10 @@
               "projects/igniteui-angular-extras/**/*.ts",
               "projects/igniteui-angular-extras/**/*.html"
             ],
-            "eslintConfig": "projects/igniteui-angular/eslint.config.mjs"
+            "eslintConfig": "projects/igniteui-angular/eslint.config.mjs",
+            "cache": true,
+            "cacheStrategy": "content",
+            "cacheLocation": "node_modules/.cache/eslint/igniteui-angular-extras/"
           }
         }
       }

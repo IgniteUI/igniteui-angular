@@ -20,6 +20,9 @@ Quick-reference card for the core lint commands for the main library in this rep
 | `npm run lint:styles` | Stylelint only (Sass/SCSS files) |
 | `npm run lint` | `ng lint` — ESLint only (TypeScript + templates) |
 | `ng lint --fix` | Quick fix for tool identifiable fixes |
+| `npm run lint:manifests` | Checks that the published `package.json` ranges match the root `package.json` |
+
+Both linters cache their results in `node_modules/.cache/` by file content, so a second run checks only the files that changed: about 5 seconds instead of about 35 for `lint:lib`. A change to a lint config invalidates the cache. To force a full run, delete `node_modules/.cache/eslint` and `node_modules/.cache/stylelint`.
 
 ### `lint:lib` (recommended)
 
@@ -29,8 +32,8 @@ npm run lint:lib
 
 This is the combined command and the one agents should run before considering work complete. It executes:
 
-1. `ng lint` — ESLint on TypeScript source and Angular templates, using the config at `projects/igniteui-angular/eslint.config.mjs`.
-2. `npm run lint:styles` — Stylelint on Sass files under `projects/igniteui-angular/core/src/core/styles`.
+1. `ng lint` — ESLint on TypeScript source and Angular templates of the demo app, the library and extras. The library and extras use the config at `projects/igniteui-angular/eslint.config.mjs`.
+2. `npm run lint:styles` — Stylelint on the shared styles in `projects/igniteui-angular/core/src/core/styles`, every `themes` folder and every `*.component.scss` in the library.
 
 ### Lint Styles Only
 
@@ -38,7 +41,7 @@ This is the combined command and the one agents should run before considering wo
 npm run lint:styles
 ```
 
-Runs `stylelint "projects/igniteui-angular/core/src/core/styles"`. Use when you only changed SCSS/Sass and want a faster check.
+Runs Stylelint on the same Sass files as step 2 above. Use when you only changed SCSS/Sass and want a faster check.
 
 ## Configuration Files
 

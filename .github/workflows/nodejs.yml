@@ -98,8 +98,6 @@ jobs:
             NODE_OPTIONS: --max_old_space_size=4096
       - name: Lint i18n
         run: npm run lint:i18n
-      - name: Lint Extras
-        run: npm run lint:extras
       - name: Build Lib
         run: npm run build:lib
       - name: Build Extras

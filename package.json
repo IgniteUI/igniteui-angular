@@ -34,7 +34,7 @@
     "test:ssr": "node --test scripts/ssr/*.spec.mjs",
     "build:docs": "npm run build:typedoc:en:production && npm run build:sassdoc:en:production",
     "lint:lib": "ng lint && npm run lint:styles",
-    "lint:styles": "stylelint \"projects/igniteui-angular/core/src/core/styles\" \"projects/igniteui-angular/**/themes/**/*.scss\" \"projects/igniteui-angular/**/*.component.scss\"",
+    "lint:styles": "stylelint --cache --cache-strategy content --cache-location node_modules/.cache/stylelint/ \"projects/igniteui-angular/core/src/core/styles\" \"projects/igniteui-angular/**/themes/**/*.scss\" \"projects/igniteui-angular/**/*.component.scss\"",
     "serve:typedoc": "npx http-server ./dist/igniteui-angular/docs/typescript -o -p 3000",
     "serve:sassdoc": "node scripts/serve-sassdoc.mjs",
     "build:typedoc:export": "node ./scripts/build-typedoc.mjs --jsonExport",
