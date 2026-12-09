@@ -16,7 +16,7 @@ Check whether the current working directory contains a valid Angular + Ignite UI
 
 - Note the package layout: `igniteui-angular` (open-source) or `@infragistics/igniteui-angular` (licensed)
 - Note the Angular version from `package.json`
-- **Check the MCP configuration for all four required server entries** — a Figma entry (`figma` or `figma-desktop`), `igniteui-cli`, `igniteui-theming`, and `playwright` in the config file your client reads (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, …). If `igniteui-cli` or `igniteui-theming` is missing, run `npx -y igniteui-cli ai-config` (or `ig ai-config` when `igniteui-cli` is installed globally) from the project root yourself — it configures both servers and copies the Agent Skills, preserving existing entries. Add a missing Figma entry and `playwright` from [references/mcp-setup.md](mcp-setup.md). Projects scaffolded with `npx igniteui-cli new` already have `igniteui-cli` **and** `igniteui-theming`; they typically lack Figma and Playwright. A reload is required before newly configured servers' tools appear.
+- **Check the MCP configuration for all four required server entries** — a Figma entry (`figma` or `figma-desktop`), `igniteui-cli`, `igniteui-theming`, and `playwright` in the config file your client reads (`.mcp.json`, `.cursor/mcp.json`, …). VS Code reads `.mcp.json` in the workspace root; `.vscode/mcp.json` is read only by its deprecated Local harness, so servers listed only there count as missing. If `igniteui-cli` or `igniteui-theming` is missing, run `npx -y igniteui-cli ai-config` (or `ig ai-config` when `igniteui-cli` is installed globally) from the project root yourself — it configures both servers and copies the Agent Skills, preserving existing entries. Add a missing Figma entry and `playwright` from [references/mcp-setup.md](mcp-setup.md). Projects scaffolded with `npx igniteui-cli new` already have `igniteui-cli` **and** `igniteui-theming`; they typically lack Figma and Playwright. A reload is required before newly configured servers' tools appear.
 - Inform the user: "Found existing Ignite UI Angular project. Proceeding with the Figma workflow."
 
 **If no valid project is found:** Present this message and wait for the user’s choice:
@@ -41,10 +41,10 @@ If the user confirms scaffolding:
 3. Create the project:
 
    ```bash
-   npx -y igniteui-cli new <project-name> --framework=angular --type=igx-ts --template=<empty|side-nav> --assistants=<generic|vscode|cursor|gemini|junie> --agents=<generic|claude|copilot|cursor|…>
+   npx -y igniteui-cli new <project-name> --framework=angular --type=igx-ts --template=<empty|side-nav> --assistants=<generic|cursor|gemini|junie> --agents=<generic|claude|copilot|cursor|…>
    ```
 
-   `--assistants` picks the MCP config file: `generic` → `.mcp.json` (the default; Claude Code, GitHub Copilot, and others), `vscode` → `.vscode/mcp.json`, `cursor` → `.cursor/mcp.json`, `gemini` → `.gemini/settings.json`, `junie` → `.junie/mcp/mcp.json`. `--agents` picks where the Agent Skills are copied (`generic` → `.agents/skills`, `claude` → `.claude/skills`, `copilot` → `.github/skills`, …). Pass both: without them the CLI asks interactively.
+   `--assistants` picks the MCP config file: `generic` → `.mcp.json` in the workspace root (the default; VS Code, Claude Code, GitHub Copilot, and others), `cursor` → `.cursor/mcp.json`, `gemini` → `.gemini/settings.json`, `junie` → `.junie/mcp/mcp.json`. `--agents` picks where the Agent Skills are copied (`generic` → `.agents/skills`, `claude` → `.claude/skills`, `copilot` → `.github/skills`, …). Pass both: without them the CLI asks interactively.
 
    This produces a standard Angular workspace fully compatible with `ng` commands, and additionally:
    - Installs and configures `igniteui-angular` with a theme: either a prebuilt theme CSS in the `angular.json` `styles` array, or a starter Sass theme in `styles.scss` (Phase 3a treats both as "no theme")
