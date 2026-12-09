@@ -17,7 +17,7 @@ Quick-reference card for the core test commands for the main igniteui-angular li
 - The `test:lib*`, `test:extras*`, and `test:elements*` scripts run `npm run build:styles:components` first. When you call `ng test` directly, run that script once beforehand (and again after component SCSS changes). It compiles only the component styles whose Sass files changed since its last run, so a run with no changes takes well under a second; `node scripts/build-component-styles.mjs --force` compiles them all.
 - The `*:watch` scripts also run the style watcher, so a component SCSS change rebuilds its CSS and re-runs the affected specs.
 - The library and extras test page uses the committed fonts in `projects/igniteui-angular/test-assets/fonts` (Material Icons, Titillium Web) and loads nothing from the network. Specs that measure text or icons can rely on those fonts; the setup fails the run if one does not load.
-- Schematics tests normally run from source and do not require a build first. Only run `npm run build:schematics` and `npm run build:migrations` when you specifically want to validate the compiled schematics or migrations output.
+- `npm run test:schematics` compiles the schematics and migrations itself, but the `ng-add` specs read the built library manifest (`dist/igniteui-angular/package.json`), so run `npm run build:lib` once beforehand in a fresh clone. Run `npm run build:schematics` and `npm run build:migrations` only when you want to validate the compiled schematics or migrations output.
 
 ## Test Runner
 
