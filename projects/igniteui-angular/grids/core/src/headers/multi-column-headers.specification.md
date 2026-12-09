@@ -150,7 +150,7 @@ None. The group headers are the texts set by the developer.
 
 ### Keyboard navigation
 
-When the grid has column groups, the header navigation moves between levels. The active header is tracked by its level and visible index.
+When the grid has column groups, the header navigation moves between levels.
 
 | Keys | Description |
 |---|---|

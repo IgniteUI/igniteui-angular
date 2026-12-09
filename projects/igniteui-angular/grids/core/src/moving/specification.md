@@ -141,7 +141,7 @@ this.grid.moveColumn(idColumn, nameColumn, DropPosition.BeforeDropTarget);
 | `igx-grid` | Supported. |
 | `igx-tree-grid` | Supported. |
 | `igx-hierarchical-grid` | Supported for the root grid and the child grids. Set `moving` for child grids on their `igx-row-island`. A column cannot be dropped on a header of another grid. |
-| `igx-pivot-grid` | Not supported. `moving`, `moveColumn()` and the moving events are internal on the pivot grid; the pivot grid arranges its columns through its dimensions. |
+| `igx-pivot-grid` | Not supported. `moving`, `moveColumn()` and the moving events are not public API of the pivot grid; the pivot grid arranges its columns through its dimensions. |
 
 ### Localization
 

@@ -165,11 +165,7 @@ All other keys are handled by the native input.
 |---|---|---|---|
 | `position` | `string` | `'start'` | The alignment of the hint: `'start' \| 'end'`. |
 
-`IgxLabelDirective` (`[igxLabel]`):
-
-| Name | Type | Default | Description |
-|---|---|---|---|
-| `id` | `string` | `igx-label-{n}` | The `id` attribute of the label. |
+`IgxLabelDirective` (`[igxLabel]`): the label gets the `id` `igx-label-{n}`, unless the element sets its own `id`.
 
 `IgxReadOnlyInputDirective` (`[igxReadOnlyInput]`, exported as `igxReadOnlyInput`):
 

@@ -138,7 +138,7 @@ Any other character is a literal. A digit of a converted numbering system is sto
 
 ### Undo and redo
 
-The directive writes the value of the input on each edit, which clears the undo history of the browser, so it keeps its own history (up to 100 steps).
+The directive keeps its own undo history (up to 100 steps) in place of the undo history of the browser.
 
 - A run of typed characters is one step, and so is a run of deletes in the same direction. Moving the caret with the navigation keys or the pointer, or replacing a selection, starts a new step.
 - Paste, drop, cut and a committed IME composition are one step each.

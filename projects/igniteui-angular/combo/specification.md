@@ -116,8 +116,8 @@ Closing the list clears the search text and the filter. When the list is closed 
 ### Selection event lifecycle
 
 1. `selectionChanging` is emitted before the selection is committed. It is cancelable, and its `newValue` and `displayText` can be changed.
-2. When not canceled, the combo commits `newValue`, updates `value`, `selection` and the display text (a changed `displayText` is kept), and calls the `ControlValueAccessor` change callback.
-3. `selectionChanged` is emitted with the committed state. It is not cancelable. Because the change callback runs first, a model change made in `ngModelChange` is reflected in `selectionChanged`; keeping the event and the model consistent is then up to the application.
+2. When not canceled, the combo commits `newValue`, updates `value`, `selection` and the display text (a changed `displayText` is kept), and updates the bound form model.
+3. `selectionChanged` is emitted with the committed state. It is not cancelable. Because the form model is updated first, a model change made in `ngModelChange` is reflected in `selectionChanged`; keeping the event and the model consistent is then up to the application.
 
 Both events are emitted for user interaction and for the selection methods. Writing a value through the form control does not emit them.
 
@@ -142,7 +142,7 @@ With `allowCustomValues`, the "Add item" button is shown when the search text ma
 
 ### Remote data and virtualization
 
-The items are rendered by `igx-virtual-scroll`. Rows are measured once rendered; until then, they use `itemHeight`, the measured height of the first item, or 40px.
+The list is virtualized: only the items in view are rendered. Until an item is rendered, its height is taken as `itemHeight`, the height of the first rendered item, or 40px.
 
 For remote data, set `totalItemCount` to the total number of records, bind `valueKey` and `displayKey`, and handle `dataPreLoad`, which reports the wanted `startIndex` and `chunkSize`. The combo then shows the display text of selected records it has seen, even when they are not in the loaded page. `virtualizationState` can be set to scroll to a start index.
 
@@ -316,7 +316,7 @@ The combo has no direction-specific logic. The input group and the list follow t
 | Values are not validated against the data. | A value that is not in the data is still selected and kept in the model. The application should remove invalid values, especially with remote or dynamic data. |
 | Remote selection needs the data once. | With a predefined selection and remote data, the input stays empty until the selected records are loaded. |
 | Adding a custom value mutates `data`. | The item is pushed to the bound array before `data` is reassigned. |
-| Object keys are matched by deep equality. | In-place changes that create an earlier duplicate of a cached key are not detected without rebinding `data`. |
+| Object keys are matched by deep equality. | In-place changes to `data` that make an item key equal to an earlier key are not detected until `data` is rebound. |
 
 ## References
 

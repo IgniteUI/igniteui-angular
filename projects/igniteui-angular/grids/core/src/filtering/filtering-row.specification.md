@@ -37,7 +37,7 @@ The filtering row is the default filtering UI of the grids (`filterMode` `'quick
 
 The filtering row reads and changes the column filters in `grid.filteringExpressionsTree` (see the [per-column filtering specification](filtering-per-column.specification.md)) and reflects filters set through the API. Filtering is applied while the user types: there is no confirmation step.
 
-The filter cell and the filtering row (`igx-grid-filtering-cell`, `igx-grid-filtering-row`) are internal components; they are configured through the grid and column API.
+The filter cell and the filtering row have no public API of their own; they are configured through the grid and column API.
 
 ### Objectives
 

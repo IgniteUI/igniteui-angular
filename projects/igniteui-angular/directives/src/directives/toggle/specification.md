@@ -106,11 +106,11 @@ Use a trigger with a reference or a registered id:
 
 Behavior details:
 
-- `open(overlaySettings?)` does nothing while an open animation runs, or when the toggle is open and no close animation runs. Otherwise it removes the hidden state, attaches the element to the overlay service (unless it is still attached because a close animation runs), emits `opening` and shows the overlay. Canceling `opening` detaches the overlay and keeps the toggle collapsed.
-- `close(event?)` does nothing when the toggle is collapsed or a close animation runs. Otherwise it hides the overlay and passes the event to the overlay `closing` event. `closing` is emitted for every close of the overlay, including outside click, and canceling it keeps the toggle open.
+- `open(overlaySettings?)` does nothing while an open animation runs, or when the toggle is open and no close animation runs. Called during a close animation, it opens the content again. `opening` is emitted, with the id of the overlay, before the content is shown. Canceling `opening` keeps the toggle collapsed.
+- `close(event?)` does nothing when the toggle is collapsed or a close animation runs. Otherwise it hides the content and passes the event to `closing`. `closing` is emitted for every close of the overlay, including outside click, and canceling it keeps the toggle open.
 - After the overlay closes, the toggle is collapsed, the overlay is detached, `overlayId` is reset to an empty string and `closed` is emitted. The event that caused the close is passed to `closed` only when a close animation ran; without a close animation the overlay service does not forward it.
 - `toggle(overlaySettings?)` opens the toggle when it is collapsed or closing, and closes it otherwise.
-- On click, `igxToggleAction` builds the overlay settings from these defaults, overridden by its `overlaySettings` input: `target` is the host element, `positionStrategy` is a new `ConnectedPositioningStrategy`, `scrollStrategy` is a new `AbsoluteScrollStrategy`, `closeOnOutsideClick` is `true`, `modal` is `false` and `excludeFromOutsideClick` is the host element. When the settings have a position strategy, the strategy is cloned and `target` is set to the host element. Then it calls `toggle()` on the target with these settings.
+- On click, `igxToggleAction` builds the overlay settings from these defaults, overridden by its `overlaySettings` input: `target` is the host element, `positionStrategy` is a new `ConnectedPositioningStrategy`, `scrollStrategy` is a new `AbsoluteScrollStrategy`, `closeOnOutsideClick` is `true`, `modal` is `false`, and a click on the host element does not count as an outside click. When the settings have a position strategy, the strategy is cloned and `target` is set to the host element. Then it calls `toggle()` on the target with these settings.
 - A string `igxToggleAction` value is resolved through `IgxNavigationService` on every click. `null` and empty string values are ignored and keep the previous target.
 
 ### Localization
@@ -189,7 +189,7 @@ The directives add no keyboard handling. An `igxToggleAction` on a native `butto
 
 ### Theming
 
-The toggle has no theme function. Its classes are styled by the overlay styles in `core/src/core/styles/components/overlay/`:
+The toggle has no theme function. Its classes are styled by the overlay styles:
 
 - `igx-toggle` - applied while the content is open.
 - `igx-toggle--hidden` - applied while the content is collapsed; sets `display: none`.

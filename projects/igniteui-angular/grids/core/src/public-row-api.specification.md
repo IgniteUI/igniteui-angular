@@ -33,9 +33,9 @@
 
 ## Overview
 
-The grids return rows from their public API as objects that implement the `RowType` interface, instead of the row components in the DOM. A row object is a facade: it holds the grid and the index of the row in the grid view (`dataView`), and reads and changes the row state through the grid services. It works for any row of the current view, whether or not the row is rendered by the virtualization.
+The grids return rows from their public API as objects that implement the `RowType` interface, instead of the row components in the DOM. A row object refers to the row at its index in the grid view (`dataView`); reading and setting its properties reads and changes the row state in the grid. It works for any row of the current view, whether or not the row is rendered by the virtualization.
 
-The row classes are `IgxGridRow`, `IgxTreeGridRow`, `IgxHierarchicalGridRow`, `IgxGroupByRow` and `IgxSummaryRow` (`grids/core`), and `IgxPivotGridRow` (`grids/pivot-grid`). Most `RowType` members are optional, so a developer can type any row returned by the grid as `RowType`, whatever kind of row it is.
+The row classes are `IgxGridRow`, `IgxTreeGridRow`, `IgxHierarchicalGridRow`, `IgxGroupByRow` and `IgxSummaryRow` (`grids/core`). The class of the pivot grid rows is not exported; type them as `RowType`. Most `RowType` members are optional, so a developer can type any row returned by the grid as `RowType`, whatever kind of row it is.
 
 ### Objectives
 
@@ -99,7 +99,7 @@ Row objects are returned by:
 | `IPinRowEventArgs.row` | The pinned or unpinned row, in `rowPinning` and `rowPinned`. |
 | `IGridRowEventArgs.row` | The clicked row, in `rowClick` and `contextMenu`. For a data row this is the rendered row component, which also implements `RowType`; for a group row (`rowClick` only) it is an `IgxGroupByRow`. |
 
-Row objects are created on demand and are not cached.
+Each call returns a new row object, so two row objects for the same row are not equal by reference; compare them by `key`.
 
 ### Grid types
 
@@ -108,7 +108,7 @@ Row objects are created on demand and are not cached.
 | `igx-grid` | `IgxGridRow`, `IgxGroupByRow`, `IgxSummaryRow` | `parent` returns the group row of a grouped record. `expanded` is the master-detail state. |
 | `igx-tree-grid` | `IgxTreeGridRow`, `IgxSummaryRow` | `treeRow`, `children` and `parent` describe the hierarchy. `children` is empty for a collapsed row. |
 | `igx-hierarchical-grid` | `IgxHierarchicalGridRow` | `hasChildren` is `true` when the grid has row islands. `expanded` shows or hides the child grids. `getRowByIndex` returns `undefined` for the index of a child grid. |
-| `igx-pivot-grid` | `IgxPivotGridRow` | Only `index`, `grid`, `data`, `viewIndex`, `key` and `selected`. The `key` is built from the row dimension values. The pivot grid has no `getRowByIndex` or `getRowByKey`. |
+| `igx-pivot-grid` | `RowType` (the class is not exported) | Only `index`, `grid`, `data`, `viewIndex`, `key` and `selected`. The `key` is built from the row dimension values. The pivot grid has no `getRowByIndex` or `getRowByKey`. |
 
 ### Localization
 

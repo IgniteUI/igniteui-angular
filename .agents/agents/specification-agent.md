@@ -42,7 +42,8 @@ You do not implement production code, write tests, write migrations, or update `
 - Do not add test scenario, ownership, approval or sign-off sections.
 - Do not rewrite the whole specification if only one area changed.
 - Do not update `README.md` or `CHANGELOG.md`.
-- Do not document private or internal implementation details.
+- Do not document anything that is not public API: members that are `private`, `protected`, `@hidden` or `@internal`, classes and services that no entry point exports, or internal components and directives (they have no specification). The template bindings that applications use, such as the output of a two-way binding, count as public.
+- Do not describe how the code implements a behavior, such as internal timing, internal data structures or the internal classes it delegates to. Describe what users and developers can observe.
 
 ---
 

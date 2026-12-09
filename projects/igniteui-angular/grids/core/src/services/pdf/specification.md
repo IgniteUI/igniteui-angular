@@ -37,7 +37,7 @@
 
 `IgxPdfExporterService` exports a grid or an array of data to a PDF document that holds the data as a table. The document is drawn with `jsPDF`, which is loaded on demand when the first export runs.
 
-The service extends `IgxBaseExporter`, the base class shared with the CSV and Excel exporters (`services/exporter-common`). The base class collects the columns and records of the grid, applies the export options and emits `columnExporting` and `rowExporting`; the PDF exporter draws the table, breaks it into pages and saves the file.
+The service extends `IgxBaseExporter`, the base class shared with the CSV and Excel exporters (`services/exporter-common`). The three exporters export the same columns and records for the same options, and emit `columnExporting` and `rowExporting` in the same way; the PDF exporter draws them as a table over as many pages as needed and saves the file.
 
 ### Objectives
 
@@ -73,7 +73,7 @@ The service extends `IgxBaseExporter`, the base class shared with the CSV and Ex
 
 ### End-user experience
 
-The exporter has no UI. The user exports through a button or another control that the developer provides, or through the export button of the grid toolbar (`igx-grid-toolbar-exporter` with `exportPDF`, see the [grid toolbar specification](../../toolbar/specification.md)). The browser saves the file through a temporary download link.
+The exporter has no UI. The user exports through a button or another control that the developer provides, or through the export button of the grid toolbar (`igx-grid-toolbar-exporter` with `exportPDF`, see the [grid toolbar specification](../../toolbar/specification.md)). The browser downloads the file.
 
 ### Developer experience
 
@@ -116,7 +116,7 @@ export class SampleComponent {
 
 `export()` and `exportData()` throw `No options provided!` when the options are `null` or `undefined`. The export is asynchronous; subscribe to `exportEnded` to know when the file is saved.
 
-The columns, records and values are prepared by the base exporter as for the Excel exporter: the visible columns in the grid order with pinned columns first, the filtered and sorted records, the column `formatter` (unless `skipFormatter` is set in `columnExporting`), and the `ignore*` and `exportSummaries` options. An array is exported with columns from the keys of its items.
+The columns, records and values are the same as for the Excel exporter: the visible columns in the grid order with pinned columns first, the filtered and sorted records, the column `formatter` (unless `skipFormatter` is set in `columnExporting`), and the `ignore*` and `exportSummaries` options. An array is exported with columns from the keys of its items.
 
 ### Document layout
 

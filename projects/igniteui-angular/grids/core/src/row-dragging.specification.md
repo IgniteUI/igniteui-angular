@@ -180,7 +180,7 @@ None. The `dragDirective` of the event arguments is the `IgxDragDirective` of th
 | Name | Members | Description |
 |---|---|---|
 | `IRowDragStartEventArgs` | `dragDirective`, `dragData`, `dragElement`, `owner`, `cancel` | `dragData` is the `RowType` of the dragged row, `dragElement` its element, `owner` the grid. |
-| `IRowDragEndEventArgs` | `dragDirective`, `dragData`, `dragElement`, `owner`, `animation` | `animation` is always `false`; the grid does not read it. |
+| `IRowDragEndEventArgs` | `dragDirective`, `dragData`, `dragElement`, `owner`, `animation` | `animation` is always `false`; setting it has no effect. |
 
 ### Templates and directives
 

@@ -58,7 +58,7 @@ It is imported from `igniteui-angular/virtual-scroll`. The combo, the simple com
 1. Only the items in the viewport and `overScan` items before and after it are rendered.
 2. The track is sized to the total size of all items, on the axis set by `orientation`.
 3. Items are measured in the DOM by their border box; measured sizes replace the estimate, and unmeasured items take the average measured size.
-4. `scrollToIndex` scrolls an item into view with `start`, `center`, `end` or `nearest` alignment, and corrects the offset until it is stable.
+4. `scrollToIndex` scrolls an item into view with `start`, `center`, `end` or `nearest` alignment, and keeps the item at that position after the items around it are measured.
 5. `stateChange` is emitted when the rendered window changes, and not for an identical window.
 6. `dataRequest` is emitted when the rendered window comes within five items of the end of `data`, once per `data` length.
 7. With `dataWindow`, the list is as long as `totalCount`, and only indices covered by the page render.
@@ -106,15 +106,15 @@ The host must have a fixed height (vertical) or width (horizontal). The default 
 
 ### Item sizes
 
-- Items start with `estimatedItemSize` and are measured with a `ResizeObserver` on their `igx-virtual-item` wrapper once they render. A wrapper that is reused for another index is measured again.
-- After a measurement, the items that have not been measured take the average of the measured sizes. After it is first applied, the average is applied again only while every item before the rendered window has been measured and the list is not compressed (see [Very large lists](#very-large-lists)), so rendered items do not shift.
-- Changing `estimatedItemSize` applies it to the items that have not been measured and restarts the average.
-- Changing `orientation` discards all measured sizes and reads the scroll offset of the new axis.
+- Items start with `estimatedItemSize` and are measured on their `igx-virtual-item` wrapper once they render, and again when their size changes or the wrapper shows another item.
+- After a measurement, the items that have not been measured take the average of the measured sizes. The average is not applied again when that would shift the rendered items.
+- Changing `estimatedItemSize` applies it to the items that have not been measured.
+- Changing `orientation` measures all items again and uses the scroll offset of the new axis.
 - `overScan` is normalized to a non-negative integer; a non-finite value falls back to `2`. A non-positive or non-finite `estimatedItemSize` falls back to `50`.
 
 ### Updating data
 
-`data` is compared by reference: mutating the array in place does not update the list. On a new array, the measured sizes of the leading items that are identical (`===`) to the previous array are kept, and the sizes from the first different item on are discarded. Appending keeps every measured size; replacing, filtering or sorting discards the sizes from the first difference.
+`data` is compared by reference: mutating the array in place does not update the list. On a new array, the leading items that are identical (`===`) to the previous array keep their measured sizes, and the items from the first different item on are measured again. Appending keeps every measured size; replacing, filtering or sorting measures the items again from the first difference.
 
 ### Infinite scrolling
 
@@ -143,19 +143,19 @@ Measured sizes are kept per index across pages while `totalCount` stays the same
 
 ### Item elements and keys
 
-Item elements are recycled: an item that stays in the window keeps its element, and the elements of leaving items are given to entering ones, so a scroll step updates only the entering items. The element that holds the focus is not moved while its item stays in the window. Views that are not taken are destroyed.
+Item elements are recycled: an item that stays in the window keeps its element, and the elements of leaving items are given to entering ones, so a scroll step updates only the entering items. The element that holds the focus is not moved while its item stays in the window.
 
 Without `keyFunction`, items are keyed by index. With it, an element follows its item when the item moves in `data`. Unbound DOM state, such as a checkbox toggled without a `[checked]` binding, stays with the element and shows on another item.
 
 ### Hidden and detached hosts
 
-- A host without a box (hidden or detached) is not measured; its last measured size is kept, so it renders its window in the pass that shows it again. The rendered items stay in the DOM while it is hidden.
-- A list that is hidden until the pass that shows it, such as a list in a closed popup, has no size in that pass and renders no items until the next frame. `layoutComplete` resolves after the items render.
+- A hidden or detached host keeps its last size and its rendered items, so it shows its window as soon as it is shown again.
+- A list that has never been laid out before it is shown, such as a list in a closed popup, renders no items at the moment it is shown; the items render right after. `layoutComplete` resolves after the items render.
 - Once laid out, `stateChange` is not emitted while the host is detached from the document; on re-attach, the current window is emitted if it differs from the last one.
 
 ### Very large lists
 
-When the total size exceeds the browser's maximum scroll size, the component compresses the virtual coordinates into the range the browser supports and scales the scroll positions. Items still render at their real size.
+When the total size exceeds the browser's maximum scroll size, the scrollbar still spans the whole list, and scrolling by one pixel moves the content by more than one pixel. Items still render at their real size.
 
 ### Localization
 
@@ -192,13 +192,13 @@ The selector is `igx-virtual-scroll`. The class is generic: `IgxVirtualScrollCom
 
 | Signature | Description |
 |---|---|
-| `scrollToIndex(index: number, options?: ScrollIntoViewOptions): Promise<void>` | Scrolls to the item at `index`, clamped to the data. `block` (vertical) or `inline` (horizontal, falls back to `block`) selects `start` (default), `center`, `end` or `nearest`; `behavior` selects `auto` (default) or `smooth`. The first jump is applied before the method returns; the promise resolves after the offset has been corrected, up to five times, until it is stable. A newer call stops the corrections of an earlier one. `nearest` does not scroll when the item is fully in view, or larger than the viewport and covering it. |
+| `scrollToIndex(index: number, options?: ScrollIntoViewOptions): Promise<void>` | Scrolls to the item at `index`, clamped to the data. `block` (vertical) or `inline` (horizontal, falls back to `block`) selects `start` (default), `center`, `end` or `nearest`; `behavior` selects `auto` (default) or `smooth`. The list scrolls before the method returns; the promise resolves when the item has settled at its final position, after the items around it are measured. A newer call takes over from an earlier one. `nearest` does not scroll when the item is fully in view, or larger than the viewport and covering it. |
 
 ### Properties
 
 | Name | Type | Description |
 |---|---|---|
-| `layoutComplete` | `Promise<void>` | Resolves when the current render, the item measurements it triggers and the renders those schedule are complete. Does not wait longer than 100ms for a frame, so it resolves for a hidden tab or a detached host. |
+| `layoutComplete` | `Promise<void>` | Resolves when the list has rendered and measured its items and the layout is stable. Also resolves for a hidden tab or a detached host. |
 
 ### Templates and directives
 
@@ -220,7 +220,7 @@ The selector is `igx-virtual-scroll`. The class is generic: `IgxVirtualScrollCom
 
 ### Theming
 
-The component has no theme function. Its structural styles are in the `base` layer, in `virtual-scroll/src/virtual-scroll/themes/_base.scss`. The DOM structure:
+The component has no theme function. Its structural styles are in the `base` cascade layer. The DOM structure:
 
 | Class or attribute | Element | Notes |
 |---|---|---|
@@ -246,7 +246,7 @@ The component has no theme function. Its structural styles are in the `base` lay
 
 ### RTL support
 
-In horizontal orientation, the content wrapper is anchored to the right edge of the track and translated in the negative direction, and the negative `scrollLeft` of RTL is normalized. `scrollToIndex` is mirrored. The direction is read again on each horizontal scroll, so a runtime `dir` change is followed.
+In horizontal orientation, the items start at the right edge of the track and scrolling is mirrored. `scrollToIndex` is mirrored. A runtime `dir` change is followed on the next horizontal scroll.
 
 ## Assumptions and limitations
 
@@ -258,7 +258,7 @@ In horizontal orientation, the content wrapper is anchored to the right edge of 
 | Recycled elements keep unbound state | Bind all item state and write user changes back to the item. |
 | Memory grows with `totalCount` | The component keeps one size entry per index, also with `dataWindow`. |
 | Sorted pages keep stale sizes | A page that keeps `totalCount` but has different records at the same indices keeps the previous sizes until those rows render. |
-| First render of a revealed list | A list that is hidden until the pass that shows it renders no items in that pass. |
+| First render of a revealed list | A list that has never been laid out renders no items at the moment it is first shown; the items render right after. |
 | Server-side rendering | Nothing is measured on the server, and `scrollToIndex` and `layoutComplete` resolve without scrolling or waiting. |
 
 ## References

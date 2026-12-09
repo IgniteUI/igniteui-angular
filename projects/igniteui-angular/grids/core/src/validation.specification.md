@@ -221,7 +221,7 @@ On `igx-column`, through the validator directives:
 
 | Name | Type | Description |
 |---|---|---|
-| `formGroupCreated` | `IGridFormGroupCreatedEventArgs` | When the form group of a record is created, before it is stored in the validation service. |
+| `formGroupCreated` | `IGridFormGroupCreatedEventArgs` | When the form group of a record is created. Add validators to it in the handler. |
 | `validationStatusChange` | `IGridValidationStatusEventArgs` | When the validity of the grid changes from valid to invalid or back. |
 
 ### Methods

@@ -142,7 +142,7 @@ None.
 
 ### Keyboard navigation
 
-In a multi-row layout grid, the grid uses a navigation service that follows the layout. The other keys (`Enter`, `F2`, `Escape`, `Space`) work as in the [grid](../../grid/specification.md).
+In a multi-row layout grid, keyboard navigation follows the layout. The other keys (`Enter`, `F2`, `Escape`, `Space`) work as in the [grid](../../grid/specification.md).
 
 | Keys | Description |
 |---|---|
@@ -191,7 +191,6 @@ None specific to multi-row layouts.
 
 | Name | Type | Description |
 |---|---|---|
-| `IgxGridComponent.hasColumnLayouts` | `boolean` | Whether the grid has column layouts. |
 | `IgxColumnComponent.columnLayout` | `boolean` | `true` for a column layout. |
 | `IgxColumnComponent.columnLayoutChild` | `boolean` | `true` for a column inside a column layout. |
 | `IgxColumnLayoutComponent.width` | `number` | The width of the layout in pixels, the sum of its track widths. Setting it has no effect. |

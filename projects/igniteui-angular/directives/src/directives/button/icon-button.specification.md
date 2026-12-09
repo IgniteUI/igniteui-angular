@@ -35,7 +35,7 @@
 
 ## Overview
 
-The `igxIconButton` directive turns an element, usually a native `button`, into a button that shows an icon. It extends `IgxButtonBaseDirective`, the base it shares with [`igxButton`](button.specification.md), which provides the disabled state, the focused state, the `buttonClick` output and the `button` role.
+The `igxIconButton` directive turns an element, usually a native `button`, into a button that shows an icon. It shares the disabled state, the focused state, the `buttonClick` output and the `button` role with [`igxButton`](button.specification.md).
 
 ```html
 <button type="button" igxIconButton="outlined">
@@ -136,7 +136,6 @@ None.
 | Name | Context | Description |
 |---|---|---|
 | `[igxIconButton]` | Any element, usually `button` or `a` | The icon button directive. Project an `igx-icon` as its content. |
-| `IgxFocusRingDirective` | Host directive | Internal host directive that tracks keyboard focus for the focused state. |
 
 ### Types
 

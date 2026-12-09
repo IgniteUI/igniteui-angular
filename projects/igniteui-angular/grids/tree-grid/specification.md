@@ -239,7 +239,7 @@ None specific to the tree grid. `rowToggle`, `expansionStatesChange`, `rowSelect
 
 ### Theming
 
-The tree grid is styled with `grid-theme()`. The tree column indentation per level is `--ig-tree-indent-size`, and the text of filtered-out parents uses the `tree-filtered-text-color` of the theme. As for `igx-grid`, the structural styles are also adopted by a shadow root that holds the tree grid.
+The tree grid is styled with `grid-theme()`. The tree column indentation per level is `--ig-tree-indent-size`, and the text of filtered-out parents uses the `tree-filtered-text-color` of the theme. As for `igx-grid`, the tree grid has its structural styles also when it is in a shadow root.
 
 ## Accessibility
 

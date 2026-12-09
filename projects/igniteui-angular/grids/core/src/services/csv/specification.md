@@ -37,7 +37,7 @@
 
 `IgxCsvExporterService` exports a grid or an array of data to a character-separated values file (`.csv`, `.tsv` or `.tab`). Each line of the file is a record and each record has fields separated by a delimiter character. Such files are used to move tabular data between programs.
 
-The service extends `IgxBaseExporter`, the base class shared with the Excel and PDF exporters (`services/exporter-common`). The base class collects the columns and records of the grid, applies the export options and emits `columnExporting` and `rowExporting`; the CSV exporter writes the result as text and saves it as a file.
+The service extends `IgxBaseExporter`, the base class shared with the Excel and PDF exporters (`services/exporter-common`). The three exporters export the same columns and records for the same options, and emit `columnExporting` and `rowExporting` in the same way; the CSV exporter saves them as a text file.
 
 ### Objectives
 
@@ -73,7 +73,7 @@ The service extends `IgxBaseExporter`, the base class shared with the Excel and 
 
 ### End-user experience
 
-The exporter has no UI. The user exports through a button or another control that the developer provides, or through the export button of the grid toolbar (`igx-grid-toolbar-exporter` with `exportCSV`, see the [grid toolbar specification](../../toolbar/specification.md)). The browser saves the file through a temporary download link.
+The exporter has no UI. The user exports through a button or another control that the developer provides, or through the export button of the grid toolbar (`igx-grid-toolbar-exporter` with `exportCSV`, see the [grid toolbar specification](../../toolbar/specification.md)). The browser downloads the file.
 
 ### Developer experience
 
@@ -118,12 +118,12 @@ export class SampleComponent {
 }
 ```
 
-`export()` and `exportData()` throw `No options provided!` when the options are `null` or `undefined`. The export runs asynchronously in chunks; subscribe to `exportEnded` to know when the file is saved.
+`export()` and `exportData()` throw `No options provided!` when the options are `null` or `undefined`. The export is asynchronous; subscribe to `exportEnded` to know when the file is saved.
 
 What is exported from a grid:
 
 - Columns: the visible columns in the grid order, pinned columns first. With `ignoreColumnsVisibility` the hidden columns are exported too, at their position in the column collection of the grid. With `ignoreColumnsOrder` the columns follow the order of the column collection and the pinned columns are not moved first. Only leaf columns are exported; the headers of column groups are not written. The header of a column is its `header`, or its `field` when there is no header, or `ColumnN` when both are empty.
-- Records: the filtered and sorted records of the grid. With `ignoreFiltering` or `ignoreSorting` the exporter applies the other operations to the original data itself. A grouped grid also writes one line per group with the text `<column header>: <value> (<count>)` in the first exported column.
+- Records: the filtered and sorted records of the grid. With `ignoreFiltering` or `ignoreSorting` the other data operations of the grid are still applied to the exported records. A grouped grid also writes one line per group with the text `<column header>: <value> (<count>)` in the first exported column.
 - Values: the column `formatter` is applied unless `skipFormatter` is set in `columnExporting`. Values of `date`, `dateTime` and `time` columns without a formatter are converted to `Date` objects and written as `Date.prototype.toString()` text.
 - Summaries: when `exportSummaries` is `true` and the grid has summaries, one line per summary row is appended after all records, with each value written as `<label>: <value>`.
 

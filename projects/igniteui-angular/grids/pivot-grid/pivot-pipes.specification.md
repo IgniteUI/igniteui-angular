@@ -11,15 +11,15 @@
   - [Functionality](#functionality)
     - [End-user experience](#end-user-experience)
     - [Developer experience](#developer-experience)
-    - [Pipeline](#pipeline)
-    - [Filter pipe](#filter-pipe)
-    - [Sort pipe](#sort-pipe)
-    - [Row pipe](#row-pipe)
-    - [Column pipe](#column-pipe)
-    - [Auto-transform pipe](#auto-transform-pipe)
-    - [Column sort pipe](#column-sort-pipe)
-    - [Row expansion pipe](#row-expansion-pipe)
-    - [Row dimension rendering pipes](#row-dimension-rendering-pipes)
+    - [Processing order](#processing-order)
+    - [Filtering](#filtering)
+    - [Sorting by row dimensions](#sorting-by-row-dimensions)
+    - [Row grouping](#row-grouping)
+    - [Column aggregation](#column-aggregation)
+    - [Pre-processed data](#pre-processed-data)
+    - [Sorting by values](#sorting-by-values)
+    - [Row expansion](#row-expansion)
+    - [Row dimension cells](#row-dimension-cells)
     - [Column generation](#column-generation)
     - [Measures](#measures)
     - [Example](#example)
@@ -47,7 +47,7 @@
 
 ## Overview
 
-The pivot pipes transform the flat `data` of the [pivot grid](specification.md) into the records of the pivot view. They filter the data, group it by the row dimensions, aggregate the values for every column dimension value, sort, and flatten the row hierarchy according to the expansion states. The pipes are internal to the pivot grid (`@hidden` and not exported); developers control them through `IPivotConfiguration`, the dimension strategies and the aggregators.
+The [pivot grid](specification.md) transforms its flat `data` into the records of the pivot view. It filters the data, groups it by the row dimensions, aggregates the values for every column dimension value, sorts, and flattens the row hierarchy according to the expansion states. This specification describes that data processing. The processing steps are not public API; developers control them through `IPivotConfiguration`, the dimension strategies and the aggregators.
 
 ### Objectives
 
@@ -82,11 +82,11 @@ None. End users interact with the pivot grid UI, described in the [pivot grid sp
 
 ### End-user experience
 
-None. The pipes have no UI.
+None. The data processing has no UI.
 
 ### Developer experience
 
-The pipes run when the pivot grid data, configuration, expansion states or sorting change. Changing the configuration object directly does not re-run them; use the grid API or `notifyDimensionChange()` (see the [pivot grid specification](specification.md#methods)).
+The data is processed again when the pivot grid data, configuration, expansion states or sorting change. Changing the configuration object directly does not process the data again; use the grid API or `notifyDimensionChange()` (see the [pivot grid specification](specification.md#methods)).
 
 A custom strategy implements `IPivotDimensionStrategy`:
 
@@ -110,9 +110,9 @@ public config: IPivotConfiguration = {
 };
 ```
 
-### Pipeline
+### Processing order
 
-The body data of the pivot grid goes through the pipes in this order:
+The body data of the pivot grid is processed in this order:
 
 ```mermaid
 flowchart LR
@@ -126,21 +126,21 @@ flowchart LR
     H --> I[dataView]
 ```
 
-The filtering and sorting pipes change only the order or the set of the records; the row and column pipes group and aggregate.
+Filtering and sorting change only the order or the set of the records; the row and column steps group and aggregate.
 
-### Filter pipe
+### Filtering
 
-`pivotGridFilter` builds one expression tree (`And`) from the `filter` expression trees of all enabled dimensions in `rows`, `columns` and `filters`, including their child levels, and removes the records that do not match. When the tree is empty the data is returned unchanged.
+The grid builds one expression tree (`And`) from the `filter` expression trees of all enabled dimensions in `rows`, `columns` and `filters`, including their child levels, and removes the records that do not match. When the tree is empty the data is returned unchanged.
 
 The filter strategy is the grid `filterStrategy`, `DimensionValuesFilteringStrategy` by default. It reads the value of a record for a dimension with `memberFunction` or `memberName`; for a dimension with `childLevel`, the value is the path of the level values, for example `[2021].[January]`. The same strategy provides the tree of unique values listed in the Excel-style filter menu of a dimension. With a `NoopPivotDimensionsStrategy` as `rowStrategy` or `columnStrategy`, the menu lists only one empty value.
 
-### Sort pipe
+### Sorting by row dimensions
 
-`pivotGridSort` sorts the records by the `sortDirection` of the enabled row dimensions and their levels, using `DefaultPivotSortingStrategy`. That strategy reads the value of the dimension and compares dates when the dimension `dataType` is `date` or `dateTime`.
+The grid sorts the records by the `sortDirection` of the enabled row dimensions and their levels, using `DefaultPivotSortingStrategy`. That strategy reads the value of the dimension and compares dates when the dimension `dataType` is `date` or `dateTime`.
 
-### Row pipe
+### Row grouping
 
-`pivotGridRow` groups the records by the enabled row dimensions with `rowStrategy`, `PivotRowDimensionsStrategy` by default:
+The grid groups the records by the enabled row dimensions with `rowStrategy`, `PivotRowDimensionsStrategy` by default:
 
 - The first row dimension creates a record for each unique value, and a record for each value of every child level, stored in `children` under the dimension `memberName`.
 - Every next row dimension groups the records of the previous one.
@@ -149,43 +149,43 @@ The filter strategy is the grid `filterStrategy`, `DimensionValuesFilteringStrat
 
 Every record (`IPivotGridRecord`) keeps its dimension values in `dimensionValues`, its dimensions in `dimensions`, its level and the source records in `records`.
 
-### Column pipe
+### Column aggregation
 
-`pivotGridColumn` aggregates every row record with `columnStrategy`, `PivotColumnDimensionsStrategy` by default. For each record and child record it groups the source records by the enabled column dimensions and their levels, and calls the aggregator of every enabled value for every group. The results are stored in `aggregationValues`:
+The grid aggregates every row record with `columnStrategy`, `PivotColumnDimensionsStrategy` by default. For each record and child record it groups the source records by the enabled column dimensions and their levels, and calls the aggregator of every enabled value for every group. The results are stored in `aggregationValues`:
 
 - The key of a column group is the path of its values joined with `pivotKeys.columnDimensionSeparator`, for example `Bulgaria` or `2021-January`.
 - With more than one enabled value, the value `member` is appended: `Bulgaria-UnitsSold`.
 - Without column dimensions, the key is the value `member`.
 
-### Auto-transform pipe
+### Pre-processed data
 
-`pivotGridAutoTransform` converts the records to `IPivotGridRecord` when the first record has no `aggregationValues`, which is the case when a `NoopPivotDimensionsStrategy` passes server data through. For every field of a record:
+The grid converts the records to `IPivotGridRecord` when the first record has no `aggregationValues`, which is the case when a `NoopPivotDimensionsStrategy` passes server data through. For every field of a record:
 
 - A field named after an enabled row dimension (or one of its levels) becomes a dimension value.
 - A field whose name contains `pivotKeys.rowDimensionSeparator` + `pivotKeys.records` (`_records` by default) holds child records; the part before it is the dimension `memberName`.
 - Any other field becomes an aggregation value.
 
-### Column sort pipe
+### Sorting by values
 
-`pivotGridColumnSort` sorts the records, and their children, by the grid `sortingExpressions`, which are set when the user sorts a value column. It compares the `aggregationValues` with `DefaultPivotGridRecordSortingStrategy`.
+The grid sorts the records, and their children, by the grid `sortingExpressions`, which are set when the user sorts a value column. It compares the `aggregationValues` with `DefaultPivotGridRecordSortingStrategy`.
 
-### Row expansion pipe
+### Row expansion
 
-`pivotGridRowExpansion` flattens the row hierarchy into the rendered rows. A record with children is expanded when its key is `true` in the grid `expansionStates`, or, when the key is not there, when `defaultExpandState` is `true`. The key of a record is the path of its dimension values joined with `-`.
+The grid flattens the row hierarchy into the rendered rows. A record with children is expanded when its key is `true` in the grid `expansionStates`, or, when the key is not there, when `defaultExpandState` is `true`. The key of a record is the path of its dimension values joined with `-`.
 
 - Vertical row layout: the children of an expanded record follow it; records that do not have a value for every enabled row dimension are removed.
-- Horizontal row layout: the children are placed in the next columns, and a summary record is added for levels with `horizontalSummary: true`, at the top or the bottom of the group (`pivotUI.horizontalSummariesPosition`). The pipe also sets the visible row dimension levels.
+- Horizontal row layout: the children are placed in the next columns, and a summary record is added for levels with `horizontalSummary: true`, at the top or the bottom of the group (`pivotUI.horizontalSummariesPosition`).
 
 The result is the grid `dataView`.
 
-### Row dimension rendering pipes
+### Row dimension cells
 
-- `pivotGridCellMerging` (vertical layout) merges the consecutive records with the same value of a row dimension into one row dimension cell that spans them.
-- `pivotGridHorizontalRowGrouping` and `pivotGridHorizontalRowCellMerging` (horizontal layout) group the records by the value of the first row dimension and compute the row and column spans of the row dimension cells in each group.
+- Vertical row layout: consecutive records with the same value of a row dimension share one row dimension cell that spans them.
+- Horizontal row layout: the records are grouped by the value of the first row dimension, and the row dimension cells of each group span the rows and columns of their values.
 
 ### Column generation
 
-The columns are generated outside the pipes, when the configuration changes. The grid filters the data with the dimension filters, sorts it by the `sortDirection` of the column dimensions, and builds the column hierarchy from the unique values of the enabled column dimensions. A column dimension with `childLevel` creates a column group with a total column; with several values, every leaf column has one child column per value.
+The columns are generated when the configuration changes. The grid filters the data with the dimension filters, sorts it by the `sortDirection` of the column dimensions, and builds the column hierarchy from the unique values of the enabled column dimensions. A column dimension with `childLevel` creates a column group with a total column; with several values, every leaf column has one child column per value.
 
 With a `NoopPivotDimensionsStrategy` as `columnStrategy`, the columns are built from the field names of the data instead: the row dimension fields, the `pivotKeys` fields and fields that contain `_level` or `_records` are skipped, and the other names are split by `columnDimensionSeparator` into the column hierarchy.
 
@@ -245,7 +245,7 @@ None.
 
 ### Inputs
 
-None. The pipes take the pivot grid `pivotConfiguration`, `filterStrategy`, `sortStrategy`, `sortingExpressions`, `expansionStates`, `defaultExpandState` and `pivotUI` (see the [pivot grid specification](specification.md#inputs)).
+None. The data processing uses the pivot grid `pivotConfiguration`, `filterStrategy`, `sortStrategy`, `sortingExpressions`, `expansionStates`, `defaultExpandState` and `pivotUI` (see the [pivot grid specification](specification.md#inputs)).
 
 ### Outputs
 
@@ -311,7 +311,7 @@ None.
 | Flat data | The default strategies expect flat records. Use `NoopPivotDimensionsStrategy` or a custom strategy for processed data. |
 | Unique value members | Every value needs a unique `member`, because it is the key of the aggregation results. |
 | Pre-processed data | With a `NoopPivotDimensionsStrategy`, the data must use the `pivotKeys` field names and separators, and the Excel-style filter menu lists only one empty value. |
-| Internal pipes | The pipes are not public API and cannot be used outside the pivot grid. |
+| Processing steps | The processing steps are not public API and cannot be used outside the pivot grid. Customize them through the strategies and aggregators. |
 
 ## References
 

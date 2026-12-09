@@ -260,7 +260,7 @@ The mouse wheel and a vertical touch pan over a list select the next or previous
 | `collapsed` | `boolean` | Whether the drop-down or dialog is closed (read-only). |
 | `element` | `ElementRef` | The host element. |
 
-Exported types: `IgxTimePickerValidationFailedEventArgs`, `IgxItemListDirective`, `IgxTimeItemDirective`, `IGX_TIME_PICKER_DIRECTIVES`, `IgxTimePickerModule`.
+Exported types: `IgxTimePickerValidationFailedEventArgs`, `IGX_TIME_PICKER_DIRECTIVES`, `IgxTimePickerModule`.
 
 ### Templates and directives
 
@@ -289,7 +289,7 @@ The drop-down and dialog are styled with the `time-picker-theme()` Sass function
 
 ### RTL support
 
-In a `[dir="rtl"]` context, the lists are reordered with CSS `order`: seconds, minutes, hours, AM/PM. The time in the dialog header is laid out in reverse and aligned to the end.
+In a `[dir="rtl"]` context, the lists are shown in the order seconds, minutes, hours, AM/PM. The time in the dialog header is laid out in reverse and aligned to the end.
 
 ## Assumptions and limitations
 

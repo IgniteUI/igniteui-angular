@@ -97,7 +97,7 @@
 
 ## API
 
-<!-- Describe the public API as it is in the code. Mark deprecated members with the version and the replacement. -->
+<!-- Describe the public API as it is in the code: members that an entry point exports and that are not private, protected, @hidden or @internal, plus the template bindings that applications use, such as the output of a two-way binding. Leave out internal classes, services and members. Mark deprecated members with the version and the replacement. -->
 
 ### Inputs
 

@@ -187,7 +187,7 @@ The keyboard navigation in the add row UI is the same as in row editing (see [Gr
 
 | Keys | Description |
 |---|---|
-| `Alt` + `+` | Starts the add row UI under the active row. `Alt` + `=` and `Alt` with the numpad `+` also work. The handler checks that `Shift` is not pressed. Requires `rowEditable`; otherwise a warning is logged. |
+| `Alt` + `+` | Starts the add row UI under the active row. `Alt` + `=` and `Alt` with the numpad `+` also work. Requires `rowEditable`; otherwise a warning is logged. |
 | `Alt` + `Shift` + `+` | Tree grid only: starts adding a child of the active row. In the other grids nothing happens. |
 | `Enter`, `F2` | In the add row UI: commits the new record. |
 | `Escape` | In the add row UI: discards the new record. |
@@ -239,7 +239,8 @@ On the rendered row component (`IgxRowDirective`, from `rowList` or `dataRowList
 | Signature | Description |
 |---|---|
 | `beginAddRow(): void` | Starts the add row UI under the row. |
-| `beginAddChild(): void` | Tree grid row component (`IgxTreeGridRowComponent`). Starts adding a child of the row. |
+
+To add a child of a tree grid row, call `beginAddRowById(rowID, true)` on the tree grid.
 
 ### Properties
 

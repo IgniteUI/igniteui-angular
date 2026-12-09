@@ -104,11 +104,7 @@ None. Keyboard navigation inside the chat is specified in the [Chat specificatio
 
 ### Services
 
-`IgxChatMarkdownService` is provided in the root injector and is used by the pipe. It is not exported from the entry point.
-
-| Signature | Description |
-|---|---|
-| `parse(text: string): Promise<string>` | Converts the Markdown text to HTML. On the first call it creates the renderer with `setupMarkdownRenderer()` from `igniteui-webcomponents/extras`, and it reuses that renderer on the calls made after the renderer is ready. |
+None.
 
 ## Accessibility
 

@@ -96,7 +96,7 @@ export class ThemeSwitcherComponent {
 }
 ```
 
-`IgxInputGroupComponent` also reads `--ig-theme` from its own element after each content check and uses it when it differs, unless the token was created with an explicit theme (`preferToken` is `true`).
+`IgxInputGroupComponent` also reads `--ig-theme` from its own element and uses it when it differs, unless the token was created with an explicit theme (`preferToken` is `true`).
 
 ### Localization
 
@@ -120,7 +120,7 @@ None.
 
 | Signature | Description |
 |---|---|
-| `constructor(t?: IgxTheme)` | Creates the token with the given theme. Without a theme, reads `--ig-theme` from the computed style of `document.body`, and falls back to `material`. Must run in an injection context, because it injects `DOCUMENT`. |
+| `constructor(t?: IgxTheme)` | Creates the token with the given theme. Without a theme, reads `--ig-theme` from the computed style of `document.body`, and falls back to `material`. Must run in an injection context. |
 | `onChange(callback: (theme: IgxTheme) => void): Subscription` | Calls `callback` with the current theme and with every new theme. Unsubscribe from the returned subscription to stop. |
 | `set(theme: IgxTheme): void` | Sets the theme and notifies the subscribers. |
 

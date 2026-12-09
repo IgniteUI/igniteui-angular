@@ -88,7 +88,7 @@ Which columns are listed:
 
 Clicking a checkbox performs the action on its column and emits `columnToggled`. The check-all and uncheck-all buttons perform the action on every column of the filtered list only. The uncheck-all button is disabled when all listed columns are unchecked, and the check-all button is disabled when all listed columns are checked; both are disabled when the list is empty.
 
-The list follows changes made to the columns elsewhere (in code or by another UI): the component compares the grid column collection on every change detection and refreshes its list.
+The list follows changes made to the columns elsewhere (in code or by another UI): columns that are added, removed or reordered, and state changes such as hiding or pinning, are reflected in the list.
 
 The action-specific behavior (what checked means, the button labels, and what happens to column groups) is described in the [column hiding](column-hiding.specification.md) and [column pinning](column-pinning.specification.md) specifications.
 

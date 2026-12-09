@@ -221,7 +221,7 @@ Merging is vertical and does not depend on the direction.
 | Not supported with multi-row layouts. | A console warning is logged and the column is not merged. |
 | Not supported in the pivot grid. | Pivot columns are generated from the configuration. |
 | Merging needs adjacent records. | Only adjacent records merge; sort the column (or use `'onSort'`) to group equal values. |
-| Changing `mergingComparer` at runtime does not re-merge by itself. | The new comparer is used on the next run of the data pipeline (for example after sorting or a data change). Set it before the grid renders. |
+| Changing `mergingComparer` at runtime does not re-merge by itself. | The new comparer is used the next time the grid processes its data (for example after sorting or a data change). Set it before the grid renders. |
 | Excel export does not merge the cells. | The exporters do not read the merge metadata. |
 
 ## References

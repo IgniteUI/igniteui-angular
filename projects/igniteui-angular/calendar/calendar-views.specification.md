@@ -203,7 +203,7 @@ None.
 | `igx-months-view` | | The months view component. |
 | `igx-years-view` | | The years view component. |
 | `dayTemplate` input | `IgxCalendarDayTemplateContext` | Replaces the content of the day cells of the days view. See the [Calendar specification](specification.md#day-template). |
-| `igxCalendarMonth` | | Marks a month item of the months view (`exportAs: 'igxCalendarMonth'`). Used by the months view template. |
+| `igxCalendarMonth` | | Marks a month item of the months view (`exportAs: 'igxCalendarMonth'`). |
 
 ### Theming
 

@@ -222,7 +222,7 @@ Other animations can be applied with Angular animations or CSS to the base eleme
 
 1. Pointer down: nothing is emitted.
 2. Movement beyond `dragTolerance`: `dragStart`; when not canceled, `ghostCreate` (with `ghost` set to `true`).
-3. Each animation frame of movement: `dragMove`; then, when not canceled, `leave` on the previous drop area, `enter` on the new one, and `over` on the drop area under the pointer.
+3. Each pointer movement: `dragMove`; then, when not canceled, `leave` on the previous drop area, `enter` on the new one, and `over` on the drop area under the pointer.
 4. Release over a drop area: `dropped`, the drop strategy, then `leave`.
 5. Release: `dragEnd`. When no animation was started in a handler, `ghostDestroy` and `transitioned` follow right away; otherwise they follow when the animation ends.
 6. Release without a drag: `dragClick`.
@@ -278,7 +278,7 @@ Dragging is a pointer interaction; the directives provide no keyboard dragging.
 | Name | Type | Description |
 |---|---|---|
 | `dragStart` | `IDragStartEventArgs` | Emitted when the pointer moves beyond `dragTolerance`. Cancelable: when canceled the drag does not start. |
-| `dragMove` | `IDragMoveEventArgs` | Emitted for each animation frame of movement. Cancelable: when canceled the element does not move in that frame. `nextPageX` and `nextPageY` can be changed to adjust the movement. |
+| `dragMove` | `IDragMoveEventArgs` | Emitted as the pointer moves, at most once per frame. Cancelable: when canceled the element does not move in that step. `nextPageX` and `nextPageY` can be changed to adjust the movement. |
 | `dragEnd` | `IDragBaseEventArgs` | Emitted when the dragged element is released, the pointer capture is lost, or the drag is canceled (`cancelled: true`). Emitted before any animation and after `dropped`. |
 | `dragClick` | `IDragBaseEventArgs` | Emitted when the pointer is released without starting a drag. |
 | `ghostCreate` | `IDragGhostBaseEventArgs` | Emitted after the ghost is created and before it is added to the DOM. Cancelable: when canceled no ghost is rendered. |

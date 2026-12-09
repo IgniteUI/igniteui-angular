@@ -37,7 +37,7 @@
 
 ## Overview
 
-Column selection lets users select one or more columns by clicking their headers, with the keyboard, and from the Excel style filtering menu. The grid's `columnSelection` input sets the mode: `'none'` (default), `'single'` or `'multiple'`. Each column's `selectable` input controls whether users can select it. The selection is stored by column field, so it is kept when the data or the column layout changes.
+Column selection lets users select one or more columns by clicking their headers, with the keyboard, and from the Excel style filtering menu. The grid's `columnSelection` input sets the mode: `'none'` (default), `'single'` or `'multiple'`. Each column's `selectable` input controls whether users can select it. The selection follows the column fields, so it is kept when the data or the column layout changes.
 
 ### Objectives
 

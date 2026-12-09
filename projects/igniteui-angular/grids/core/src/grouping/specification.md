@@ -190,7 +190,7 @@ public aggregations: ITreeGridAggregation[] = [
 - `IgxGroupedTreeGridSorting` sorts the group parent records by their group value.
 - The area works like the grid group-by area: drop a `groupable` column header to group, click a chip to reverse its direction (also when the column is sorted from its header), remove a chip to ungroup (this also removes the sorting of the column), and reorder the chips.
 - `hideGroupedColumns` hides the grouped columns.
-- The tree grid takes the area height into account and passes the area expressions to its sorting.
+- The tree grid sizes its body around the area, and takes the grouping expressions of the area into account when it sorts.
 
 ### Integration with other features
 
@@ -288,19 +288,11 @@ In the group-by area, enabled chips are tab stops:
 | `selectRowsInGroup(groupRow: IGroupByRecord, clearPrevSelection?: boolean): void` | Selects all records of the group, optionally clearing the previous selection. Does not emit `rowSelectionChanging`. |
 | `deselectRowsInGroup(groupRow: IGroupByRecord): void` | Deselects all records of the group. Does not emit `rowSelectionChanging`. |
 
-`IgxGridGroupByRowComponent`:
-
-| Signature | Description |
-|---|---|
-| `toggle(): void` | Expands or collapses the group of the row. |
-
 ### Properties
 
 | Name | Type | Description |
 |---|---|---|
 | `IgxGridComponent.groupsRecords` | `IGroupByRecord[]` | The top-level groups of the current data, with nested `groups`. Read-only. |
-| `IgxGridGroupByRowComponent.groupRow` | `IGroupByRecord` | The group of the row. |
-| `IgxGridGroupByRowComponent.expanded` | `boolean` | Whether the group is expanded. Read-only. |
 
 The public row API returns group rows as `IgxGroupByRow` objects with `isGroupByRow`, `groupRow`, `expanded` and `toggle()`; see [Public row API](../public-row-api.specification.md).
 
@@ -324,7 +316,7 @@ The public row API returns group rows as `IgxGroupByRow` objects with `isGroupBy
 |---|---|---|
 | `igxGroupByRow` (`IgxGroupByRowTemplateDirective`) | `IgxGroupByRowTemplateContext` | Template for the group row content. |
 | `igxGroupByRowSelector` (`IgxGroupByRowSelectorDirective`) | `IgxGroupByRowSelectorTemplateContext` | Template for the group row selector. |
-| `igxRowExpandedIndicator` / `igxRowCollapsedIndicator` | `IgxGridRowTemplateContext` | Templates for the expand indicator of the group rows. For a group row `$implicit` is the `IgxGridGroupByRowComponent`. |
+| `igxRowExpandedIndicator` / `igxRowCollapsedIndicator` | `IgxGridRowTemplateContext` | Templates for the expand indicator of the group rows. For a group row `$implicit` is the rendered group row. |
 | `igxHeaderExpandedIndicator` / `igxHeaderCollapsedIndicator` | `IgxGridTemplateContext` | Templates for the toggle-all indicator in the header. |
 | `dropAreaTemplate` | None | Template for the drop area content of the group-by area. |
 | `igx-tree-grid-group-by-area` (`IgxTreeGridGroupByAreaComponent`) | - | Tree grid group-by area. Inputs: `grid`, `expressions` (two-way with `expressionsChange`), `hideGroupedColumns` (`false`), `dropAreaMessage`, `dropAreaTemplate`. |

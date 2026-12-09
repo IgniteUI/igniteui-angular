@@ -271,7 +271,7 @@ Sorting has no RTL-specific logic. The sort icon is laid out with the header con
 
 | Assumption or limitation | Notes |
 |---|---|
-| Sorting from the keyboard and from the Excel-style filter | They do not pass the column `sortStrategy`, so the default strategy is used unless the expression already has one. The keyboard sorts with `ignoreCase: false` and the Excel-style filter menu with `ignoreCase: true`, instead of the column `sortingIgnoreCase`. |
+| Sorting from the keyboard and from the Excel-style filter | They do not use the column `sortStrategy`, so the default strategy is used unless the expression already has one. The keyboard sorts with `ignoreCase: false` and the Excel-style filter menu with `ignoreCase: true`, instead of the column `sortingIgnoreCase`. |
 | Single mode and the API | `sort()` with an array and setting `sortingExpressions` apply several expressions in single mode. |
 | Sort order announcement | The order of the sorted columns is shown visually but not announced to screen readers. |
 | Grouped columns in the grid | `sort()` with `SortingDirection.None` for a grouped column also removes its grouping. |

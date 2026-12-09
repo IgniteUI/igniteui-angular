@@ -92,7 +92,7 @@ The element receives the focus in the next animation frame after the input is se
 The element to focus is resolved in this order:
 
 1. The `getEditElement()` result of the first `NG_VALUE_ACCESSOR` on the same element, when it has that method (for example `igx-combo` and `igx-date-picker`).
-2. The `getEditElement()` result of the first `EDITOR_PROVIDER` on the same element (`igx-checkbox`, `igx-radio`, `igx-switch`).
+2. The edit element of an Ignite UI editor on the same element, such as the native input of `igx-checkbox`, `igx-radio` and `igx-switch`.
 3. The host element.
 
 The directive is exported as `igxFocus` and can be imported as the standalone `IgxFocusDirective` or through `IgxFocusModule`.
@@ -160,7 +160,7 @@ None.
 |---|---|
 | Focusable host | The resolved element must be focusable: a form control, a link, or an element with a `tabindex`. |
 | `focused` is the requested state | It does not change when the element loses the focus, and setting it to the same value again focuses the element again. |
-| Asynchronous focus | The focus is moved in a `requestAnimationFrame` callback, so it is not focused yet when the setter or `trigger()` returns. |
+| Asynchronous focus | The focus is moved in the next animation frame, so the element is not focused yet when the setter or `trigger()` returns. |
 
 ## References
 

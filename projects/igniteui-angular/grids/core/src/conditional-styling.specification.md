@@ -120,7 +120,7 @@ public headerStyles: GridStyleCSSProperty = {
 };
 ```
 
-The class and style objects are evaluated by pure pipes. They run again when the cell value, the row index or the grid data pipeline changes (data, sorting, filtering, editing, paging and similar). To apply a condition that depends on external state, assign a new object to the input.
+The class and style objects are evaluated again when the cell value, the row index or the grid data changes (data, sorting, filtering, editing, paging and similar). Changes inside the same object are not detected. To apply a condition that depends on external state, assign a new object to the input.
 
 The class names are added to the element and styled from global styles, or from component styles that reach the grid elements (for example with `::ng-deep`), because the rows and cells are rendered by the grid components.
 
@@ -204,7 +204,7 @@ None beyond the styles the developer sets. Prefer logical CSS properties (for ex
 | Assumption or limitation | Notes |
 |---|---|
 | Only data rows are styled by `rowClasses` and `rowStyles`. | Group rows, summary rows, master-detail rows and the filtering row are not styled. |
-| Callbacks run often. | They run for every rendered row or cell whenever the pipes re-evaluate, so keep them fast. |
+| Callbacks run often. | They run for every rendered row or cell whenever the classes and styles are evaluated again, so keep them fast. |
 | Changes to external state are not detected. | Assign a new object to the input to re-evaluate the callbacks. |
 | `cellClasses` does not apply to the pivot grid. | Use `IPivotValue.styles`. |
 | Header classes are static. | `headerClasses` and `headerGroupClasses` are strings; use `headerStyles` and `headerGroupStyles` for conditions. |

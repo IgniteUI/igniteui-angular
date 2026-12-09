@@ -81,10 +81,10 @@ The toast and the snackbar inherit these inputs:
 
 Behavior details:
 
-- `open()` clears the pending auto-hide timer and calls `IgxToggleDirective.open()` with these overlay settings: `positionStrategy` set by the subclass, `closeOnEscape: false`, `closeOnOutsideClick: false`, `modal: false` and `outlet` set to the `outlet` input. When `autoHide` is `true`, it then starts a timer that calls `close()` after `displayTime` milliseconds.
-- `close()` clears the pending auto-hide timer and calls `IgxToggleDirective.close()`.
+- `open()` cancels a pending auto-hide and opens the notification with these overlay settings: the position strategy of the subclass, `closeOnEscape: false`, `closeOnOutsideClick: false`, `modal: false` and `outlet` set to the `outlet` input. When `autoHide` is `true`, the notification closes `displayTime` milliseconds later.
+- `close()` cancels a pending auto-hide and closes the notification.
 - Setting `isVisible` to `true` while hidden opens the notification in the next animation frame. Setting it to `false` while visible closes it right away. Setting it to the current state does nothing.
-- The subclasses create the position strategy before they call `open()`. The snackbar uses a `ContainerPositionStrategy` when `outlet` is set or `positioning` is `'container'`, and a `GlobalPositionStrategy` otherwise. The toast always uses a `GlobalPositionStrategy`.
+- The snackbar uses a `ContainerPositionStrategy` when `outlet` is set or `positioning` is `'container'`, and a `GlobalPositionStrategy` otherwise. The toast always uses a `GlobalPositionStrategy`.
 - The opening, opened, closing, closed and appended events and the `toggle()`, `reposition()` and `setOffset()` methods are inherited from `IgxToggleDirective`.
 
 ### Localization
@@ -116,11 +116,10 @@ Inherited from `IgxToggleDirective`: `opening`, `appended`, `opened`, `closing`,
 
 ### Methods
 
-Inherited from `IgxToggleDirective`: `toggle()`, `reposition()`, `setOffset()`.
+Inherited from `IgxToggleDirective`: `toggle()`, `reposition()`, `setOffset()`. To show a notification, call `open()` on `igx-toast` or `igx-snackbar`, which accept a message; it starts the auto-hide timer when `autoHide` is `true`.
 
 | Signature | Description |
 |---|---|
-| `open(): void` | Shows the notification and starts the auto-hide timer when `autoHide` is `true`. The subclasses override it to accept a message. |
 | `close(): void` | Cancels the auto-hide timer and hides the notification. |
 
 ### Properties
@@ -151,7 +150,7 @@ None in the base directive. The position depends on the position strategy and se
 
 | Assumption or limitation | Notes |
 |---|---|
-| Abstract base | The subclass must set the protected `strategy` field before calling `super.open()`. |
+| Abstract base | The directive has no selector; use it through `igx-toast` and `igx-snackbar`. |
 | `isVisible` opens asynchronously | Opening through `isVisible` happens in the next animation frame, so the state does not change synchronously. |
 | Timer and visibility | The auto-hide timer runs regardless of focus or hover; the notification closes even while the user interacts with it. |
 | `positioning` on the toast | The toast inherits `positioning` but always uses a `GlobalPositionStrategy`. |

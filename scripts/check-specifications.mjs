@@ -49,8 +49,12 @@ const FORBIDDEN_SECTIONS = [/^test scenarios?$/i, /^tests?$/i, /^owned by/i, /^r
 /** Entry point folders that hold no component of their own. */
 const ENTRY_POINTS_WITHOUT_SPECIFICATION = new Set(["core", "directives", "grids/core"]);
 
-/** Directive folders that are documented in other specifications. */
-const DIRECTIVES_WITHOUT_SPECIFICATION = new Set(["checkbox"]);
+/**
+ * Directive folders that need no specification of their own: documented in
+ * other specifications (checkbox), or internal (`@hidden`) directives, which
+ * are not public API.
+ */
+const DIRECTIVES_WITHOUT_SPECIFICATION = new Set(["checkbox", "focus-ring", "scroll-inertia", "template-outlet", "typography"]);
 
 const NOT_BEHAVIOR = /(^|\/)(migrations|schematics|test-utils|cypress|node_modules)\//;
 const BEHAVIOR = /\.(component|directive|service|pipe)\.ts$|\.component\.html$|\/(index|public_api)\.ts$|\/i18n\/.+\.ts$/;

@@ -295,8 +295,8 @@ The select has no direction-specific logic. The input group and the list follow 
 | Items need a `value` to stay selected. | Choosing an item with a `null` or `undefined` value clears the selection. |
 | Duplicate values select the first matching item. | |
 | The list is not virtualized. | All items are rendered while the list is open. |
-| The maximum list height is 256px by default. | `maxHeight` is inherited from the drop down and still binds, but it is hidden from the select API. |
-| A disabled group does not disable its items. | Items look up `IgxDropDownGroupComponent`, which `igx-select-item-group` does not provide. Disable each item instead. |
+| The maximum list height is 256px by default. | The select API has no input to change it. |
+| A disabled group does not disable its items. | Disable each item instead. |
 
 ## References
 

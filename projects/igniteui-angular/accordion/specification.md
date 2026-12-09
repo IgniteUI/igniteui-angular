@@ -123,7 +123,7 @@ this.accordion.collapseAll();
 - When `singleBranchExpand` becomes `true` (at initialization or at runtime), all expanded enabled panels except the last one are collapsed.
 - When `singleBranchExpand` is `true`, `expandAll()` collapses all panels except the last one and expands the last one.
 - Setting `animationSettings` overrides the `animationSettings` of every panel in the accordion.
-- The accordion subscribes to panels that are added or removed at runtime, for example with `@for`.
+- Panels that are added or removed at runtime, for example with `@for`, are handled: the accordion re-emits their events and includes them in the keyboard navigation.
 
 ### Localization
 

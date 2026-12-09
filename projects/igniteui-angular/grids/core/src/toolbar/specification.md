@@ -42,7 +42,7 @@
 - custom content, any other projected content, in the middle;
 - actions (`igx-grid-toolbar-actions`) at the end.
 
-The library provides four pre-configured actions: column hiding (`igx-grid-toolbar-hiding`), column pinning (`igx-grid-toolbar-pinning`), advanced filtering (`igx-grid-toolbar-advanced-filtering`) and exporting (`igx-grid-toolbar-exporter`). The toolbar finds its grid through dependency injection, so the actions work on the grid that hosts the toolbar.
+The library provides four pre-configured actions: column hiding (`igx-grid-toolbar-hiding`), column pinning (`igx-grid-toolbar-pinning`), advanced filtering (`igx-grid-toolbar-advanced-filtering`) and exporting (`igx-grid-toolbar-exporter`). The actions work on the grid that hosts the toolbar.
 
 ### Objectives
 

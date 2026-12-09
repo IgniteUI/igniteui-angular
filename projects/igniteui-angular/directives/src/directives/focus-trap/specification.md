@@ -82,7 +82,7 @@ While the trap is on, `Tab` and `Shift` + `Tab` never move focus out of the host
 </form>
 ```
 
-The directive handles `keydown` of the `Tab` key on the host through its own instance of the internal key-bindings service, so it does not share the bindings of a component on the same element (for example `<igx-calendar igxFocusTrap>`). It finds the focusable elements inside the host, focuses the next one (or the previous one with `Shift`) after the focused element in DOM order, wrapping at the ends, and prevents the default action. A held `Tab` keeps moving the focus. A key press during an IME composition is ignored. The focused element is the active element of the host's root node (document or shadow root); when that is a shadow host, focus moves relative to the shadow host.
+The directive handles `keydown` of the `Tab` key on the host. It works next to the keyboard handling of a component on the same element (for example `<igx-calendar igxFocusTrap>`). It finds the focusable elements inside the host, focuses the next one (or the previous one with `Shift`) after the focused element in DOM order, wrapping at the ends, and prevents the default action. A held `Tab` keeps moving the focus. A key press during an IME composition is ignored. The focused element is the active element of the host's root node (document or shadow root); when that is a shadow host, focus moves relative to the shadow host.
 
 An element is focusable when it is in the sequential tab order:
 
@@ -156,7 +156,7 @@ None. Focus order follows the DOM order in both directions.
 | Focus inside the host | The keydown handler is on the host, so the trap works only after focus is inside it. The directive does not move focus into the host. |
 | Host focus fallback | For the host to receive focus when it has no focusable elements, it must be focusable, for example with `tabindex="0"`. |
 | DOM order | Focus moves in DOM order; positive `tabindex` values do not change the order. |
-| Light DOM only | Elements inside the shadow roots of descendant elements are not found by the query and are not part of the trap order. |
+| Light DOM only | Elements inside the shadow roots of descendant elements are not part of the trap order. |
 | Event handling | The default action of `Tab` is prevented while the trap is on, so other `Tab` handlers that rely on it do not run. |
 
 ## References

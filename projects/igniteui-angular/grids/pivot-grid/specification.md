@@ -44,7 +44,7 @@
 
 The pivot grid (`igx-pivot-grid`, `IgxPivotGridComponent`) displays data in a [pivot table](https://en.wikipedia.org/wiki/Pivot_table). It groups a flat array of records by row and column dimensions and shows aggregated values for every combination of the dimension values. The whole state is described by an `IPivotConfiguration` object with four collections: `rows`, `columns`, `values` and `filters`.
 
-The pivot grid extends `IgxGridBaseDirective`, the base of `igx-grid`, and inherits its rendering, virtualization, selection, resizing and theming. The columns are always generated from the configuration, and the grid features that do not apply to aggregated data are turned off (see [Grid features](#grid-features)). The data transformation is done by the [pivot pipes](pivot-pipes.specification.md). The [pivot data selector](pivot-data-selector.specification.md) is a separate component that edits the configuration of a pivot grid.
+The pivot grid extends `IgxGridBaseDirective`, the base of `igx-grid`, and inherits its rendering, virtualization, selection, resizing and theming. The columns are always generated from the configuration, and the grid features that do not apply to aggregated data are turned off (see [Grid features](#grid-features)). The data transformation is described in the [pivot pipes specification](pivot-pipes.specification.md). The [pivot data selector](pivot-data-selector.specification.md) is a separate component that edits the configuration of a pivot grid.
 
 ### Objectives
 
@@ -161,7 +161,7 @@ public config: IPivotConfiguration = {
 | `months` | `true` | The month name, formatted for the grid `locale`. |
 | `fullDate` | `true` | The base dimension. When it has no `headerFormatter` and no `memberFunction`, the date is shown in the short date format of the grid `locale`. |
 
-`baseDimension` and `options` can be set after construction; the levels are rebuilt. The grid passes its `resourceStrings` and `locale` to every date dimension of the configuration.
+`baseDimension` and `options` can be set after construction; the levels are rebuilt. Every date dimension of the configuration uses the `resourceStrings` and the `locale` of the grid.
 
 ### Auto-generated configuration
 
@@ -196,7 +196,7 @@ When `pivotUI.showRowHeaders` is `true`, a header with the dimension name is ren
 
 Every enabled dimension in `rows`, `columns` and `filters` can be filtered. The filter icon of a chip (or of a data selector item) opens an Excel-style filter menu with a searchable list of the unique values of the dimension; for a dimension with `childLevel`, the list is a tree with one level per hierarchy level. The filter removes the records whose values are not selected before they are grouped and aggregated, so it also changes the aggregations. A filter applies to the dimension values, never to the aggregated values.
 
-The filter of a dimension is stored as an expression tree in its `filter` member and is applied by the [filter pipe](pivot-pipes.specification.md#filter-pipe). `filterDimension()` filters from code:
+The filter of a dimension is stored as an expression tree in its `filter` member and is applied before the data is grouped (see [filtering](pivot-pipes.specification.md#filtering)). `filterDimension()` filters from code:
 
 ```typescript
 const set = new Set(['Clothing', 'Bikes']);
@@ -254,7 +254,7 @@ These features are not supported; the related inputs are ignored and the related
 | `igx_grid_pivot_value_drop_chip` | Drop here to use as value | The drop chip of the value area. |
 | `igx_grid_pivot_date_dimension_total` | All Periods | The root level of `IgxPivotDateDimension`. |
 
-The Excel-style filter menu uses the `igx_grid_excel_*` strings of the grid. Month names and dates of `IgxPivotDateDimension` are formatted for the grid `locale`, and the grid passes the new resource strings to its date dimensions and regenerates its columns when the global resource strings change. The labels of the predefined aggregations (`Sum`, `Average`, and so on) are not localized.
+The Excel-style filter menu uses the `igx_grid_excel_*` strings of the grid. Month names and dates of `IgxPivotDateDimension` are formatted for the grid `locale`. When the global resource strings change, the date dimensions and the column headers show the new strings. The labels of the predefined aggregations (`Sum`, `Average`, and so on) are not localized.
 
 ### Keyboard navigation
 
@@ -329,7 +329,7 @@ Pivot grid inputs. The inputs of `IgxGridBaseDirective` that apply (for example 
 | `sortDimension(dimension: IPivotDimension, sortDirection: SortingDirection): void` | Sorts the values of the dimension; in the vertical row layout also its child levels. |
 | `filterDimension(dimension: IPivotDimension, value: any, conditionOrExpressionTree?: IFilteringOperation \| IFilteringExpressionsTree): void` | Filters an enabled dimension by a value and condition, or by an expression tree, replacing its previous filter. |
 | `autoSizeRowDimension(dimension: IPivotDimension): void` | Sizes a row dimension to the widest cell in view (and its header when `showRowHeaders` is `true`). |
-| `notifyDimensionChange(regenerateColumns?: boolean): void` | Re-runs the pivot pipes after the configuration was changed directly; regenerates the columns when `regenerateColumns` is `true`. |
+| `notifyDimensionChange(regenerateColumns?: boolean): void` | Processes the data again after the configuration was changed directly; regenerates the columns when `regenerateColumns` is `true`. |
 | `toggleColumn(col: IgxColumnComponent): void` | Expands or collapses a column group generated for a column dimension hierarchy. |
 | `getColumnGroupExpandState(col: IgxColumnComponent): boolean` | Returns the stored expand state of the column group of a column dimension hierarchy. |
 | `toggleRowGroup(col: IgxColumnComponent, newState: boolean): void` | Sets the expand state of a column dimension group. |
@@ -386,7 +386,7 @@ Both directives are part of `IGX_PIVOT_GRID_DIRECTIVES` and `IgxPivotGridModule`
 
 ### Theming
 
-The pivot grid is styled with `grid-theme()`, the theme of `igx-grid`; the chips of the configuration areas use `chip-theme()` and the drop-downs `drop-down-theme()`. The host has the `igx-grid--pivot` class, and `igx-grid__pivot--super-compact` in super compact mode. The grid size (`--ig-size`) sets the row height and the size of the chips. As for `igx-grid`, the structural styles are also adopted by a shadow root that holds the pivot grid.
+The pivot grid is styled with `grid-theme()`, the theme of `igx-grid`; the chips of the configuration areas use `chip-theme()` and the drop-downs `drop-down-theme()`. The host has the `igx-grid--pivot` class, and `igx-grid__pivot--super-compact` in super compact mode. The grid size (`--ig-size`) sets the row height and the size of the chips. As for `igx-grid`, the pivot grid has its structural styles also when it is in a shadow root.
 
 ## Accessibility
 

@@ -38,7 +38,7 @@
 
 `igx-hierarchical-grid` (`IgxHierarchicalGridComponent`, entry point `igniteui-angular/grids/hierarchical-grid`) displays hierarchical data in which each level can have a different schema, as a "grid of grids". Each level is configured with an `igx-row-island` (`IgxRowIslandComponent`). When a parent row is expanded, a child grid is created for each row island of that level and rendered below the row.
 
-`IgxHierarchicalGridComponent` and `IgxRowIslandComponent` extend `IgxHierarchicalGridBaseDirective`, which extends `IgxGridBaseDirective`, the base of the flat grid. This specification describes only what the hierarchical grid and the row island add or change. The shared inputs, outputs, methods, keyboard navigation and ARIA are in the [Grid specification](../grid/specification.md), and each grid feature is specified in its own feature specification (see [Feature integration](#feature-integration)).
+`IgxHierarchicalGridComponent` and `IgxRowIslandComponent` extend `IgxGridBaseDirective`, the base of the flat grid. This specification describes only what the hierarchical grid and the row island add or change. The shared inputs, outputs, methods, keyboard navigation and ARIA are in the [Grid specification](../grid/specification.md), and each grid feature is specified in its own feature specification (see [Feature integration](#feature-integration)).
 
 ### Objectives
 
@@ -160,11 +160,11 @@ When the focus moves to another grid, the column index is kept, or limited to th
 
 ## API
 
-The hierarchical grid and the row island inherit the inputs, outputs, methods and properties of `IgxGridBaseDirective`; see the [Grid specification](../grid/specification.md). On a row island, they configure its child grids. The tables list the members that the hierarchical grid, the row island and `IgxHierarchicalGridBaseDirective` declare or whose behavior they change.
+The hierarchical grid and the row island inherit the inputs, outputs, methods and properties of `IgxGridBaseDirective`; see the [Grid specification](../grid/specification.md). On a row island, they configure its child grids. The tables list the members that the hierarchical grid and the row island add or whose behavior they change.
 
 ### Inputs
 
-`igx-hierarchical-grid` and `igx-row-island` (`IgxHierarchicalGridBaseDirective`):
+`igx-hierarchical-grid` and `igx-row-island`:
 
 | Name | Type | Default | Description |
 |---|---|---|---|
@@ -248,7 +248,7 @@ The other grid templates are described in the [Grid specification](../grid/speci
 
 ### Theming
 
-The hierarchical grid and its child grids are styled with `grid-theme()`. The highlight bar of the row that holds the grid with the active cell uses the `row-highlight` color of the theme. Child grids are indented by a size that depends on the grid size (`--ig-size`). As for `igx-grid`, the structural styles are also adopted by a shadow root that holds the hierarchical grid.
+The hierarchical grid and its child grids are styled with `grid-theme()`. The highlight bar of the row that holds the grid with the active cell uses the `row-highlight` color of the theme. Child grids are indented by a size that depends on the grid size (`--ig-size`). As for `igx-grid`, the hierarchical grid has its structural styles also when it is in a shadow root.
 
 ## Accessibility
 

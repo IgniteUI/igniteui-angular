@@ -77,7 +77,7 @@ Provide an API for the most common side navigation cases: a temporary drawer abo
 - **Unpinned** (default below `pinThreshold`): the drawer opens above the content with a dimmed overlay. Clicking the overlay closes the drawer. The drawer and the overlay are shown in the top layer with the HTML Popover API, so they are above other content without `z-index` settings.
 - **Pinned**: the drawer is part of the content flow (relative position) and has no overlay. When pinned on the right, it is placed after the content (`order: 1`).
 - **Mini**: when a mini template is provided, the closed drawer shows the mini template at the mini width instead of hiding; opening it shows the full template at the full width.
-- Opening and closing are animated, unless `disableAnimation` is `true`. Animations are suppressed until the first render is painted.
+- Opening and closing are animated, unless `disableAnimation` is `true`. The initial state is shown without animation.
 - **Gestures** (touch only, unpinned): swiping from the drawer edge (within 50px, or 110% of the mini width) opens the drawer, and swiping toward the edge closes it. Panning drags the drawer; releasing it past half of its width opens or closes it. Movements below 5px are ignored.
 - When no `igxDrawer` template is provided, the drawer shows default items that explain how to add content.
 

@@ -38,7 +38,7 @@
 
 `igx-switch` lets the user turn a single setting on or off. It wraps a native `<input type="checkbox">` rendered as a track with a thumb, and adds a label that can be placed before or after the switch, a ripple effect and integration with Angular forms.
 
-Most of its inputs, outputs and behavior come from the internal `CheckboxBaseDirective` (`directives/src/directives/checkbox/checkbox-base.directive.ts`), which it shares with `igx-checkbox`. They are documented here as members of the switch.
+Most of its inputs, outputs and behavior are shared with `igx-checkbox`. They are documented here as members of the switch.
 
 ### Objectives
 
@@ -109,8 +109,8 @@ The switch is a track with a round thumb. When the user turns the switch on, the
 ### Forms and validation
 
 - The switch is a `ControlValueAccessor` when an `NgControl` is on the same element (`ngModel`, `formControlName`, `formControl`, `[formField]`). The control value is the `checked` state. Writing a value does not emit `change`.
-- The disabled state of the control reaches the switch (`setDisabledState`).
-- When the control has validators, `required` reflects `Validators.required` and `Validators.requiredTrue` (or the Signal Forms `required` rule) after the view initializes.
+- Disabling the control disables the switch.
+- When the control has validators, `required` reflects `Validators.required` and `Validators.requiredTrue` (or the Signal Forms `required` rule).
 - With a control, the invalid state follows the control's validity once the control is touched or dirty and the switch is not disabled. An untouched, pristine control (for example after `reset()`) is not shown as invalid.
 - Without a control, a `required` switch becomes invalid when the user turns it off or it loses focus while off.
 - An `invalid` value set explicitly is applied directly, except for a Signal Forms field that is untouched and pristine.

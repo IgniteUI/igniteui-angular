@@ -143,7 +143,7 @@ public disabledDates = [{ type: DateRangeType.Weekends }];
 - `activeView` is `'month'` (days view), `'year'` (months view) or `'decade'` (years view, 15 years per page).
 - The month button opens the months view and the year button opens the years view. Selecting a month opens the days view; selecting a year opens the months view.
 - The previous and next buttons page by one month in the days view, one year in the months view and 15 years in the years view.
-- The calendar listens for the `swipeleft` and `swiperight` events of the views and shows the next or previous page.
+- Swiping left or right on a view shows the next or previous page.
 - `orientation` sets whether the displayed months are laid out horizontally or vertically.
 - Week numbers follow ISO 8601 when the week starts on Monday; for other week starts the weeks are counted from the first week of the year.
 
@@ -246,7 +246,7 @@ The calendar body (the element with `role="grid"`) is one tab stop; the active d
 | `selectDate(value: Date \| Date[] \| string): void` | Selects the date or dates according to `selection`. Does not emit `selected`. |
 | `deselectDate(value?: Date \| Date[] \| string): void` | Deselects the date or dates. Without an argument, clears the selection. In `multi` and `range` mode, pass an array. |
 | `updateActiveDescendant(date: Date): void` | Sets the item exposed through `aria-activedescendant` in the months and years views. Used by the template. |
-| `formattedYears(value: Date): string` | Returns the formatted years of an array of dates, joined with `' - '`. Used by the template. |
+| `formattedYears(value: Date): string` | Returns the formatted years of an array of dates, joined with `' - '`. |
 
 ### Properties
 

@@ -307,7 +307,7 @@ In a right-to-left context, `ArrowLeft` / `ArrowRight` and `Home` / `End` on the
 | Playing without an interval | The carousel enters the playing state (`isPlaying` is `true`, `carouselPlaying` is emitted) once its slides are initialized, even without an `interval`; the slides only change automatically when `interval` is greater than `0`. |
 | Hidden indicators | When the indicators are hidden (`indicators` is `false` or there are more slides than `maximumIndicatorsCount`), the slides keep their `aria-labelledby` reference to indicator ids that are not rendered. |
 | Role description | `aria-roledescription` is always the English "carousel"; it is not taken from the resource strings. |
-| Animations | The slide transitions use the Angular animations based `IgxAngularAnimationService`; custom animations cannot be set through an input. |
+| Animations | The slide transitions use Angular animations; custom animations cannot be set through an input. |
 
 ## References
 

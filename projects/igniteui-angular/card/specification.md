@@ -109,7 +109,7 @@ A card shows, from top to bottom (or from start to end when horizontal), the sec
 - `igx-card-header` projects `igx-avatar`, `igx-card-media` and `[igxCardThumbnail]` elements into its thumbnail area, and `[igxCardHeaderTitle]` and `[igxCardHeaderSubtitle]` elements (and elements with the `igx-card-header__title`, `igx-card-header__title--small` or `igx-card-header__subtitle` class) into its titles area. Other content follows them. The thumbnail and the titles are side by side, or stacked when `vertical` is `true`.
 - `igx-card-actions` projects `[igxStart]` elements and `[igxButton]` elements without `igxEnd` into its start area, and `[igxEnd]` elements, `[igxIconButton]` elements without `igxStart` and `igx-icon` elements without `igxStart` into its end area. Other content is projected as is. With `layout="justify"` the elements are spread evenly along the actions area.
 - When the card is `horizontal`, the sections are placed side by side. Card actions whose `vertical` input is not set follow the card: they are vertical while the card is horizontal and update when `horizontal` changes. Setting `vertical` explicitly takes precedence.
-- `igx-card-header`, `igx-card-content`, `[igxCardHeaderTitle]` and `[igxCardHeaderSubtitle]` apply `igxNoTypography`, so the card styles the text placed in them instead of the global typography classes.
+- `igx-card-header`, `igx-card-content`, `[igxCardHeaderTitle]` and `[igxCardHeaderSubtitle]` opt out of the global typography classes, so the card styles the text placed in them.
 
 ### Localization
 
@@ -219,7 +219,7 @@ The card works in a right-to-left context without additional setup. The start an
 | Assumption or limitation | Notes |
 |---|---|
 | Content is not validated | The card renders any content; it only positions the elements it recognizes. |
-| `igx-card-actions` needs a card | `igx-card-actions` injects the parent `igx-card` and cannot be used on its own. |
+| `igx-card-actions` needs a card | `igx-card-actions` must be placed inside an `igx-card` and cannot be used on its own. |
 | `role="footer"` | `footer` is not a WAI-ARIA role; set `role` on `igx-card-footer` to a valid role when needed. |
 
 ## References

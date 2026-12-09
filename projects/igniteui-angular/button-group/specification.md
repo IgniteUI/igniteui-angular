@@ -109,7 +109,7 @@ Projected buttons:
 </igx-buttongroup>
 ```
 
-Each `values` item is rendered as a flat `igxButton` with an optional `igx-icon`, a label, a ripple and its own `disabled` state. The items are tracked by `label`, so labels should be unique; replacing an item with a new object that has the same `label` updates the existing button. Buttons rendered from `values` come first in `buttons`, followed by the projected buttons. Buttons added to or removed from the content at runtime, and `values` items added or removed, re-initialize the group.
+Each `values` item is rendered as a flat `igxButton` with an optional `igx-icon`, a label, a ripple and its own `disabled` state. The items are tracked by `label`, so labels should be unique; replacing an item with a new object that has the same `label` updates the existing button. Buttons rendered from `values` come first in `buttons`, followed by the projected buttons. When buttons are added to or removed from the content at runtime, or `values` items are added or removed, the group updates its buttons and their selection.
 
 ### Selection
 
@@ -118,7 +118,7 @@ Each `values` item is rendered as a flat `igxButton` with an optional `igx-icon`
 - In `singleRequired` mode, a selected button cannot be deselected through user interaction, and clicking it emits no event. The group behaves like a radio group.
 - In `multi` mode, every button toggles independently.
 - On initialization, buttons whose `selected` input (or `values` item `selected` flag) is `true` are selected. In `single` and `singleRequired` modes only the last of them stays selected.
-- Changing the `selected` input of a button at runtime updates the selection of the group (the group observes the `data-selected` attribute of its buttons) without emitting events.
+- Changing the `selected` input of a button at runtime updates the selection of the group without emitting events.
 - `selectButton()` and `deselectButton()` change the selection without emitting events. Indexes out of range are ignored.
 - The `selected` flag of the `values` items is kept in sync with the selection of their buttons.
 - Changing `selectionMode` at runtime to a different value deselects all buttons.

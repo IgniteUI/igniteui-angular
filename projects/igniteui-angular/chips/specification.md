@@ -84,7 +84,7 @@ A chip is made of, in order: the select icon (only while selected), the prefix, 
 
 - **Size**: the chip and its prefix and suffix content have a maximum width of `32ch`. Content that overflows is clipped with an ellipsis. The chip follows the `--ig-size` custom property (small, medium, large).
 - **Variants**: `variant` applies one of the `primary`, `info`, `success`, `warning` or `danger` styles. `outlined` renders an outlined chip.
-- **Selection**: a `selectable` chip toggles its selection when clicked or when `Space` is pressed while it is focused. The color change and the select icon are animated; the animations are enabled only after the first render, so the initial state does not animate.
+- **Selection**: a `selectable` chip toggles its selection when clicked or when `Space` is pressed while it is focused. The color change and the select icon are animated; the initial state is not animated.
 - **Removing**: a `removable` chip shows a remove button at its end. Clicking it, pressing `Space` or `Enter` on it, or pressing `Delete` on the chip emits `remove`. A touch that starts on the remove button and moves does not emit `remove`.
 - **Dragging**: a `draggable` chip starts dragging after the pointer moves 5px while pressed; a shorter interaction is a click. A ghost follows the pointer and, by default (`hideBaseOnDrag`), the chip in place is hidden. When the drag enters another chip in the same chips area, the area emits `reorder`. On release the ghost animates back to the chip position (`animateOnRelease`), and then `moveEnd` is emitted. A selected chip keeps its selection while dragged and regains focus after it is dropped.
 - **Disabled**: a `disabled` chip has no tab stop, cannot be selected or dragged by the user, and hides its remove icon.
@@ -218,7 +218,7 @@ The chip emits the cancelable `keyDown` event before it handles a key. Setting `
 | Name | Type | Description |
 |---|---|---|
 | `reorder` | `EventEmitter<IChipsAreaReorderEventArgs>` | The chips should be reordered; `chipsArray` holds the chips in the new order. The application applies the order. |
-| `selectionChange` | `EventEmitter<IChipsAreaSelectEventArgs>` | A selectable chip emits `selectedChanging`; `newSelection` holds the selected chips including the requested change. Also emitted after view init when chips are initially selected. |
+| `selectionChange` | `EventEmitter<IChipsAreaSelectEventArgs>` | A selectable chip emits `selectedChanging`; `newSelection` holds the selected chips including the requested change. Also emitted on initialization when chips are initially selected. |
 | `moveStart` | `EventEmitter<IBaseChipsAreaEventArgs>` | A chip in the area starts moving. |
 | `moveEnd` | `EventEmitter<IBaseChipsAreaEventArgs>` | A chip in the area stops moving. |
 
@@ -279,8 +279,8 @@ The chip layout follows the document direction through logical CSS properties. T
 |---|---|
 | The application applies removal and reordering. | `remove` and `reorder` only report the requested change. |
 | Navigation and reordering need a chips area. | A standalone chip handles `Space` and `Delete` only. |
-| Drag reordering works only between chips of the same area. | The area reacts to `dragEnter` of its own chips. |
-| `selectionChange` of the area tracks chips that are `selectable` when they are added. | The area subscribes to `selectedChanging` only for chips that are selectable when they enter the area. |
+| Drag reordering works only between chips of the same area. | Dragging a chip into a chip of another area does not emit `reorder`. |
+| `selectionChange` of the area tracks chips that are `selectable` when they are added. | A chip that becomes `selectable` after it is added to the area does not cause `selectionChange`. |
 | `selectionChange` does not check `cancel`. | The area emits `selectionChange` from the chip `selectedChanging` event, so it is also emitted when a handler cancels the selection change. |
 
 ## References

@@ -38,7 +38,7 @@
 
 `igx-checkbox` lets the user make a binary choice for a certain condition. It wraps a native `<input type="checkbox">` and behaves like it, adding an indeterminate state, a label that can be placed before or after the box, a ripple effect, read-only mode and integration with Angular forms.
 
-Most of its inputs, outputs and behavior come from the internal `CheckboxBaseDirective` (`directives/src/directives/checkbox/checkbox-base.directive.ts`), which it shares with `igx-switch`. They are documented here as members of the checkbox.
+Most of its inputs, outputs and behavior come from `CheckboxBaseDirective` (exported from `igniteui-angular/directives`), which it shares with `igx-switch`. They are documented here as members of the checkbox.
 
 ### Objectives
 
@@ -108,8 +108,8 @@ The checkbox is a small square box. Unchecked, the box has only an outline. Chec
 ### Forms and validation
 
 - The checkbox is a `ControlValueAccessor` when an `NgControl` is on the same element (`ngModel`, `formControlName`, `formControl`, `[formField]`). The control value is the `checked` state. Writing a value does not emit `change`.
-- The disabled state of the control reaches the checkbox (`setDisabledState`).
-- When the control has validators, `required` reflects `Validators.required` and `Validators.requiredTrue` (or the Signal Forms `required` rule) after the view initializes.
+- The disabled state of the control reaches the checkbox.
+- When the control has validators, `required` reflects `Validators.required` and `Validators.requiredTrue` (or the Signal Forms `required` rule).
 - With a control, the invalid state follows the control's validity once the control is touched or dirty and the checkbox is neither disabled nor read-only. An untouched, pristine control (for example after `reset()`) is not shown as invalid.
 - Without a control, a `required` checkbox becomes invalid when the user unchecks it or it loses focus while unchecked.
 - An `invalid` value set explicitly is applied directly, except for a Signal Forms field that is untouched and pristine.

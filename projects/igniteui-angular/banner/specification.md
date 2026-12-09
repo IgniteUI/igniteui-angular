@@ -217,7 +217,7 @@ The banner has no direction-specific code. Its layout uses flexbox, so the order
 | Assumption or limitation | Notes |
 |---|---|
 | `expanded` does not emit events. | Use `open()`, `close()` or `toggle()` when the events are needed. |
-| Every direct child `igx-icon` goes to the illustration. | The illustration container is rendered when a content query finds an `igx-icon` anywhere in the content, including inside `igx-banner-actions`. |
+| Every direct child `igx-icon` goes to the illustration. | The illustration container is rendered when the content has an `igx-icon` anywhere, including inside `igx-banner-actions`. |
 | The banner takes the width of its parent. | Place it where it should be shown, for example below the navigation bar. |
 | Custom actions must close the banner themselves. | Call `close()` from the action handlers. |
 

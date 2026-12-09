@@ -168,9 +168,9 @@ The features are described in their own specifications. Each specification lists
 
 - `data` is an array of records. Setting it to `null` or `undefined` is the same as an empty array. The grid does not copy the array: the CRUD API and editing change it in place (or record transactions when `batchEditing` is `true`).
 - Columns are declared with `igx-column` (and `igx-column-group`, `igx-column-layout`) or generated with `autoGenerate`. Generated columns use the top-level keys of the first record, except the keys in `autoGenerateExclude`, and replace the declared columns. When `autoGenerate` is `true` and new data has different keys in its first record, the columns are generated again. `columnInit` is emitted for every column.
-- Changing `data` clears the summary cache, updates the validation state, and recalculates the width of `width="auto"` columns when the data is loaded for the first time.
+- Changing `data` recalculates the summaries, updates the validation state, and recalculates the width of `width="auto"` columns when the data is loaded for the first time.
 - Values of nested objects are bound with a property path in the column `field` (see [nested data](../core/src/nested-data.specification.md)).
-- Data operations (filtering, sorting, grouping, paging, summaries, pinning) run in pure pipes on the client. For remote data operations, handle the `filtering`, `sorting`, `dataPreLoad` and paging events and set the processed data.
+- Data operations (filtering, sorting, grouping, paging, summaries, pinning) run on the client. For remote data operations, handle the `filtering`, `sorting`, `dataPreLoad` and paging events and set the processed data.
 - `dataView` returns the records the grid shows after all data operations; `filteredData` and `filteredSortedData` return the intermediate results.
 
 ### Sizing
@@ -186,7 +186,7 @@ The features are described in their own specifications. Each specification lists
 | `rowHeight` | Number | The height of the data rows. When not set, it is the height of the rendered cells, which depends on the component size (`--ig-size`). |
 | `columnWidth` | `string` | The default width of the columns that have no `width`. When neither is set, the columns share the available width equally, but are not narrower than 136px. |
 
-The grid observes the size of its body and recalculates its dimensions when it changes. `reflow()` recalculates them on demand.
+The grid recalculates its dimensions when the size of its body changes. `reflow()` recalculates them on demand.
 
 ### Virtualization
 
@@ -507,7 +507,7 @@ Methods declared on `IgxGridBaseDirective`:
 | `getPinnedStartWidth(takeHidden = false): number` | Returns the width of the columns pinned to the start. |
 | `getPinnedEndWidth(takeHidden = false): number` | Returns the width of the columns pinned to the end. |
 | `reflow(): void` | Recalculates the grid dimensions. |
-| `markForCheck(): void` | Runs change detection and the grid pipes. |
+| `markForCheck(): void` | Re-renders the grid and applies the data operations again, for example after nested record values change. |
 
 ### Properties
 
@@ -571,7 +571,7 @@ Read-only properties (`IgxGridComponent` and `IgxGridBaseDirective`):
 
 The grid is styled with `grid-theme()`. The summaries, the toolbar, the Excel-style filter and the paginator have their own themes (`grid-summary-theme()`, `grid-toolbar-theme()`, `excel-filtering-theme()`, `paginator-theme()`), described in their specifications. The size of the grid (row height, cell padding, header height) follows the `--ig-size` custom property: `1` (small), `2` (medium) or `3` (large, the default). Changing the size at runtime makes the grid recalculate its rows.
 
-The structural styles of the grid are adopted by the document when the grid is initialized. When the grid is in a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element, the same stylesheet is also adopted by that shadow root, so the grid has its layout there. Scrolling and the filtering row also work in a shadow root.
+The grid has its structural styles in the document and also when it is in a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element. Scrolling and the filtering row also work in a shadow root.
 
 ## Accessibility
 

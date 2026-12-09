@@ -35,7 +35,7 @@
 
 ## Overview
 
-The `igxButton` directive turns an element, such as a `button`, `a`, `span` or `div`, into a styled, fully functional button. It extends `IgxButtonBaseDirective`, the shared base of `igxButton` and [`igxIconButton`](icon-button.specification.md), which provides the disabled state, the focused state, the `buttonClick` output and the `button` role.
+The `igxButton` directive turns an element, such as a `button`, `a`, `span` or `div`, into a styled, fully functional button. It shares the disabled state, the focused state, the `buttonClick` output and the `button` role with [`igxIconButton`](icon-button.specification.md).
 
 ```html
 <button type="button" igxButton="outlined">Click me</button>
@@ -144,7 +144,6 @@ None.
 | Name | Context | Description |
 |---|---|---|
 | `[igxButton]` | Any element | The button directive. |
-| `IgxFocusRingDirective` | Host directive | Internal host directive that tracks keyboard focus for the focused state. |
 
 ### Types
 

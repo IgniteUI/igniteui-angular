@@ -40,7 +40,7 @@
 
 `igx-radio` is a radio button that lets the user select one option from a set. It wraps a native `<input type="radio">` and adds a label that can be placed before or after the button, a ripple effect and integration with Angular forms. The `igx-radio-group` directive (`IgxRadioGroupDirective`) groups radio buttons: it manages their name, selection, required, disabled and invalid state, their layout and their keyboard navigation, and binds the selected value to a form control.
 
-`igx-radio` shares its base inputs and behavior with `igx-checkbox` through the internal `CheckboxBaseDirective`. They are documented here as members of the radio button.
+`igx-radio` shares its base inputs and behavior with `igx-checkbox`. They are documented here as members of the radio button.
 
 ### Objectives
 

@@ -157,7 +157,7 @@ The whole text is selected regardless of its direction.
 |---|---|
 | Elements with `value` and `select()` | The host must have a `value` string and a `select()` method, such as `input` or `textarea`. |
 | Input types | `select()` works for the `text`, `search`, `password`, `tel`, `url` and `number` input types. It has no effect on `date`, `datetime-local`, `email`, `month`, `time` and `week` inputs. |
-| Asynchronous selection | The text is selected in a `requestAnimationFrame` callback, so it is not selected yet when `trigger()` returns. |
+| Asynchronous selection | The text is selected in the next animation frame, so it is not selected yet when `trigger()` returns. |
 
 ## References
 

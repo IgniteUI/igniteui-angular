@@ -12,7 +12,7 @@
     - [End-user experience](#end-user-experience)
     - [Developer experience](#developer-experience)
     - [Validation](#validation)
-    - [Calendar container and picker base](#calendar-container-and-picker-base)
+    - [Popup and picker base](#popup-and-picker-base)
     - [Localization](#localization)
     - [Keyboard navigation](#keyboard-navigation)
   - [API](#api)
@@ -49,7 +49,7 @@ The picker has two modes:
 </igx-date-picker>
 ```
 
-The entry point also contains `PickerBaseDirective`, the base class of `igx-date-picker` and `igx-date-range-picker`, and `IgxCalendarContainerComponent`, the popup that hosts the calendar of both pickers.
+The entry point also contains `PickerBaseDirective`, the base class of `igx-date-picker` and `igx-date-range-picker`.
 
 ### Objectives
 
@@ -182,9 +182,9 @@ The picker implements `ControlValueAccessor` and `Validator`, and works with `ng
 
 `validationFailed` is emitted when the user types or spins an invalid date in the editor.
 
-### Calendar container and picker base
+### Popup and picker base
 
-- `IgxCalendarContainerComponent` (`igx-calendar-container`, hidden) is attached to the overlay when the popup opens. It renders the calendar, the predefined ranges area (date range picker only), a divider and the action buttons. It handles `Alt` + `ArrowUp` to close the popup.
+- The popup shows the calendar, the predefined ranges area (date range picker only), a divider and the action buttons. `Alt` + `ArrowUp` inside the popup closes it.
 - `PickerBaseDirective` is the abstract base of the date picker and the date range picker. It holds the shared inputs (formats, `placeholder`, `mode`, header options, `overlaySettings`, `disabled`, `locale`, `weekStart`, `outlet`, `type`, `tabIndex`), the `opening`, `opened`, `closing` and `closed` events, the `collapsed` state, the toggle and clear icon handling and the projection of prefixes, suffixes and hints.
 
 ### Localization

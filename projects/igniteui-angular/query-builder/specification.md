@@ -142,7 +142,7 @@ if (this.queryBuilder.canCommit()) {
 - `FieldType`: `field`, `dataType`, and optional `label`, `header`, `filters` (an `IgxFilteringOperand`), `pipeArgs`, `editorOptions` (`dateTimeFormat` is the input format of date-time editors), `defaultTimeFormat`, `defaultDateTimeFormat` and `formatter(value, rowData)`. When `filters` is not set, the default operand for the data type is used. The field select shows `label`, then `header`, then `field`.
 - `IExpressionTree`: `filteringOperands`, `operator` (`FilteringLogic.And` or `FilteringLogic.Or`), and optional `fieldName`, `entity` and `returnFields`. `returnFields` is `['*']` when all fields are selected.
 - `IFilteringExpression`: `fieldName`, and optional `condition`, `conditionName`, `searchVal`, `searchTree` (the sub-query) and `ignoreCase`.
-- When `entities` or `expressionTree` is set, the tree is recreated so that its conditions reference the operands of the matching fields.
+- When `entities` or `expressionTree` is set, the conditions of the tree use the operators of the matching fields.
 - `expressionTreeChange` is emitted when the user changes the entity, the return fields, a group logic, ungroups a group, or commits, removes or moves a condition.
 
 ### Sub-queries

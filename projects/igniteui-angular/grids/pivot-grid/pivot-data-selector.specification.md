@@ -35,7 +35,7 @@
 
 ## Overview
 
-The pivot data selector (`igx-pivot-data-selector`, `IgxPivotDataSelectorComponent`) is a vertical panel that edits the configuration of a [pivot grid](specification.md). It lists all dimensions and values of the grid configuration with checkboxes, and has four expandable panels, Filters, Columns, Rows and Values, with the enabled items of each collection. The user enables and disables items, moves dimensions between the collections, reorders items, sorts and filters dimensions, and changes the aggregation of values. Enabling, moving and sorting items is done through the pivot grid API and filtering through the grid filtering service; an aggregation change sets the `aggregate` of the value and refreshes the grid. The grid and the selector show the same configuration.
+The pivot data selector (`igx-pivot-data-selector`, `IgxPivotDataSelectorComponent`) is a vertical panel that edits the configuration of a [pivot grid](specification.md). It lists all dimensions and values of the grid configuration with checkboxes, and has four expandable panels, Filters, Columns, Rows and Values, with the enabled items of each collection. The user enables and disables items, moves dimensions between the collections, reorders items, sorts and filters dimensions, and changes the aggregation of values. The changes apply to the grid at once, and the grid and the selector show the same configuration.
 
 ### Objectives
 
@@ -93,7 +93,7 @@ The filter icon opens the Excel-style filter menu of the dimension; for a hierar
 <igx-pivot-data-selector [grid]="grid1" [(valuesExpanded)]="valuesExpanded"></igx-pivot-data-selector>
 ```
 
-The selector reads the configuration from the grid and changes it with the grid methods `toggleDimension`, `toggleValue`, `moveDimension`, `moveValue` and `sortDimension`, so the grid emits `dimensionsChange`, `valuesChange`, `pivotConfigurationChange` and `dimensionsSortingExpressionsChange` as usual; after a drop, the selector also emits the grid `dimensionsChange` (and, for a value, `valuesChange`) once more. An aggregation change sets `aggregate` on the value directly and emits no grid event. It refreshes its lists when the grid emits `pivotConfigurationChange`, also when `grid` is set after the selector is initialized. The selector can be created before the grid is available; it shows empty panels until `grid` is set.
+Enabling, moving and sorting items in the selector has the same effect as the grid methods `toggleDimension`, `toggleValue`, `moveDimension`, `moveValue` and `sortDimension`, so the grid emits `dimensionsChange`, `valuesChange`, `pivotConfigurationChange` and `dimensionsSortingExpressionsChange` as usual; after a drop, the grid `dimensionsChange` (and, for a value, `valuesChange`) is emitted once more. An aggregation change sets `aggregate` on the value and emits no grid event. The selector shows the configuration changes made in the grid or through its API, also when `grid` is set after the selector is initialized. The selector can be created before the grid is available; it shows empty panels until `grid` is set.
 
 The size of the selector (`--ig-size`) follows the size of the grid.
 

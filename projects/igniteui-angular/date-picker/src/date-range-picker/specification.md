@@ -51,7 +51,7 @@ It renders either:
 - a single read-only input that shows the range as `start - end` (the default template), or
 - two editable inputs, when `igx-date-range-start` and `igx-date-range-end` are projected.
 
-The calendar opens in a drop-down (`dropdown` mode, the default) or in a modal dialog (`dialog` mode). The picker extends `PickerBaseDirective` and uses `IgxCalendarContainerComponent` (see the [Date picker specification](../../specification.md#calendar-container-and-picker-base)).
+The calendar opens in a drop-down (`dropdown` mode, the default) or in a modal dialog (`dialog` mode). The picker extends `PickerBaseDirective` (see the [Date picker specification](../../specification.md#popup-and-picker-base)).
 
 ### Objectives
 
@@ -145,7 +145,7 @@ Design hand-off: [Date Range Picker (Figma)](https://www.figma.com/design/yflYez
 - `igxPrefix`, `igxSuffix` and `igxHint` elements are projected into the single input group. With two inputs, project them into `igx-date-range-start` and `igx-date-range-end`.
 - `igx-picker-toggle` and `igx-picker-clear` replace the default toggle and clear icons. With two inputs, add them to the start or end input to get a toggle or clear icon.
 - `displayFormat`, `inputFormat` and `locale` are passed to the editors of the two inputs.
-- `customRanges` adds chips for `CustomDateRange` objects (`{ label: string; dateRange: DateRange }`); `usePredefinedRanges` adds the built-in ranges. The chips are rendered by the internal `igx-predefined-ranges-area` component.
+- `customRanges` adds chips for `CustomDateRange` objects (`{ label: string; dateRange: DateRange }`); `usePredefinedRanges` adds the built-in ranges. The chips are rendered in the popup.
 
 ```html
 <igx-date-range-picker [usePredefinedRanges]="true" [customRanges]="ranges"></igx-date-range-picker>

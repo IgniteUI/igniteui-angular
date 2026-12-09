@@ -89,7 +89,7 @@ Import `IgxAvatarComponent` (or `IgxAvatarModule`) from `igniteui-angular/avatar
 ```
 
 - `size` accepts `small`, `medium` and `large`; any other value is changed to `small`. When `size` is set, the avatar sets `--component-size` to `var(--ig-size-<size>)`. When it is not set, the avatar takes its size from the inherited `--ig-size` or the theme default.
-- `src` is normalized with `normalizeURI` before it is used.
+- Each path segment of `src` is URI-encoded (`encodeURI`) before it is used, so a path with spaces or other special characters still loads.
 - The type (and `aria-roledescription`) is computed on initialization.
 
 ### Localization

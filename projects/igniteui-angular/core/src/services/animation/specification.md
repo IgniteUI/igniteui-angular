@@ -30,9 +30,9 @@
 
 ## Overview
 
-The animation service builds animation players from reusable Angular animations, such as the ones in `igniteui-angular/animations`, and runs them on a DOM element. It hides `AnimationBuilder` behind two interfaces, `AnimationService` and `AnimationPlayer`, so the components can start, finish, reset and track an animation and react when it starts and ends.
+The animation service builds animation players from reusable Angular animations, such as the ones in `igniteui-angular/animations`, and runs them on a DOM element. It exposes two interfaces, `AnimationService` and `AnimationPlayer`, so the components can start, finish, reset and track an animation and react when it starts and ends.
 
-`IgxAngularAnimationService` is the implementation based on `@angular/animations`. It creates `IgxAngularAnimationPlayer` instances. The overlay service, the toggle animation base of the expansion panel and the carousel use it for their open, close and slide animations.
+`IgxAngularAnimationService` is the implementation based on `@angular/animations`. It creates `IgxAngularAnimationPlayer` instances. The overlay service, the expansion panel and the carousel use it for their open, close and slide animations.
 
 ### Objectives
 
@@ -112,18 +112,18 @@ None.
 
 | Signature | Description |
 |---|---|
-| `buildAnimation(animationMetaData: AnimationReferenceMetadata, element: HTMLElement): AnimationPlayer` | Builds the animation with `AnimationBuilder`, creates an Angular player for the element and wraps it in an `IgxAngularAnimationPlayer`. Returns `null` when `animationMetaData` is not set. |
+| `buildAnimation(animationMetaData: AnimationReferenceMetadata, element: HTMLElement): AnimationPlayer` | Returns an `IgxAngularAnimationPlayer` that runs the animation on the element. Returns `null` when `animationMetaData` is not set. |
 
 `IgxAngularAnimationPlayer` (implements `AnimationPlayer`):
 
 | Signature | Description |
 |---|---|
-| `constructor(internalPlayer: AnimationPlayer, isNoop = false)` | Wraps an Angular `AnimationPlayer` (from `@angular/animations`, not the library `AnimationPlayer` interface). `isNoop` marks a player that must finish as soon as it plays. A player without an animation renderer is also treated as no-op. |
-| `init(): void` | Initializes the Angular player. |
+| `constructor(internalPlayer: AnimationPlayer, isNoop = false)` | Wraps an Angular `AnimationPlayer` (from `@angular/animations`, not the library `AnimationPlayer` interface). `isNoop` marks a player that must finish as soon as it plays. |
+| `init(): void` | Initializes the player before it plays. |
 | `play(): void` | Emits `animationStart` and plays the animation. A no-op player finishes at once. |
 | `finish(): void` | Moves the animation to its end state, which emits `animationEnd`. |
 | `reset(): void` | Resets the animation to its initial state, so that `hasStarted()` returns `false` and the player can play again. |
-| `destroy(): void` | Destroys the Angular player. |
+| `destroy(): void` | Destroys the player. |
 | `hasStarted(): boolean` | Returns whether the animation has started. |
 
 ### Properties
@@ -132,7 +132,7 @@ None.
 
 | Name | Type | Description |
 |---|---|---|
-| `position` | `number` | The current position of the animation, from `0` to `1`. The getter reads the position from the renderer engine player, because the Angular wrapper player always reports `0`. The setter sets the position of the Angular player. |
+| `position` | `number` | The current position of the animation, from `0` to `1`. Setting it moves the animation to that position. |
 
 ### Events
 
@@ -151,9 +151,9 @@ None. The service renders no markup.
 
 | Assumption or limitation | Notes |
 |---|---|
-| Angular animations providers | The service injects `AnimationBuilder`, so the application must provide the Angular animations (`provideAnimations()` or `provideNoopAnimations()`). |
-| No-op detection | The service detects no-op animations from the `ANIMATION_MODULE_TYPE` token, so it works with the renderer animation player as well. |
-| Position workaround | The `position` getter reads private fields of the Angular animation renderer to work around [angular/angular#18891](https://github.com/angular/angular/issues/18891). It can break when Angular changes these internals. |
+| Angular animations providers | The application must provide the Angular animations (`provideAnimations()` or `provideNoopAnimations()`). |
+| No-op detection | With `provideNoopAnimations()`, the players finish as soon as they play. |
+| Position workaround | The `position` getter works around [angular/angular#18891](https://github.com/angular/angular/issues/18891) and depends on Angular animations internals. It can break when Angular changes them. |
 | Reduced motion | The service does not check `prefers-reduced-motion`. |
 
 ## References

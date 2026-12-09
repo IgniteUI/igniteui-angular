@@ -162,7 +162,7 @@ There is no expand or collapse indicator in the header.
 
 - The detail row is added to the data view after paging, so detail rows do not count as records for paging and do not change the number of records per page.
 - `dataView` contains a record `{ detailsData: <master record> }` after each expanded master record. Row indexes (for example in `navigateTo`, `getRowByIndex` and `getCellByColumn`) count these detail rows.
-- The rendered detail views are cached by master record. When a detail row is scrolled out of view, paged out, filtered out or collapsed, its view is detached and reused when the row is shown again, so the state of the template is kept. The cached views are destroyed when the grid is destroyed.
+- A detail view keeps the state of its template when its row is scrolled out of view, paged out, filtered out or collapsed, and is shown again. The detail views are destroyed when the grid is destroyed.
 
 ### Feature integration
 

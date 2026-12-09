@@ -72,7 +72,7 @@ The `igxRipple` directive shows a ripple animation on an element when the user p
 
 ### End-user experience
 
-On `mousedown`, the directive adds a `span` with the `igx-ripple__inner` class to the target element and adds the `igx-ripple` class to the target. The span is a circle whose diameter equals the larger of the target's width and height, positioned absolutely and centered on the pointer position. The target clips the ripple to its bounds. It animates with the Web Animations API from `opacity: 0.5; transform: scale(.3)` to `opacity: 0; transform: scale(2)` with an `ease-out` easing. When the animation ends, the span is removed; the `igx-ripple` class is removed after the last running ripple ends. Several quick presses run several ripples at the same time. The animation runs outside the Angular zone.
+On `mousedown`, the directive adds a `span` with the `igx-ripple__inner` class to the target element and adds the `igx-ripple` class to the target. The span is a circle whose diameter equals the larger of the target's width and height, positioned absolutely and centered on the pointer position. The target clips the ripple to its bounds. It animates with the Web Animations API from `opacity: 0.5; transform: scale(.3)` to `opacity: 0; transform: scale(2)` with an `ease-out` easing. When the animation ends, the span is removed; the `igx-ripple` class is removed after the last running ripple ends. Several quick presses run several ripples at the same time.
 
 ### Developer experience
 

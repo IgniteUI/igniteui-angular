@@ -37,7 +37,7 @@
 
 `IgxExcelExporterService` exports a grid or an array of data to an Excel workbook (`.xlsx`) with one worksheet. Features that change how the grid looks, such as pinned columns, column groups, grouping, tree levels, child grids and summaries, are reproduced with native Excel features where possible: frozen panes, merged header cells, row outlines and formulas.
 
-The service extends `IgxBaseExporter`, the base class shared with the CSV and PDF exporters (`services/exporter-common`). The base class collects the columns and records of the grid, applies the export options and emits `columnExporting` and `rowExporting`; the Excel exporter builds the workbook parts, packs them with `fflate` and saves the file.
+The service extends `IgxBaseExporter`, the base class shared with the CSV and PDF exporters (`services/exporter-common`). The three exporters export the same columns and records for the same options, and emit `columnExporting` and `rowExporting` in the same way; the Excel exporter saves them as an `.xlsx` workbook.
 
 ### Objectives
 
@@ -74,7 +74,7 @@ The service extends `IgxBaseExporter`, the base class shared with the CSV and PD
 
 ### End-user experience
 
-The exporter has no UI. The user exports through a button or another control that the developer provides, or through the export button of the grid toolbar (`igx-grid-toolbar-exporter` with `exportExcel`, see the [grid toolbar specification](../../toolbar/specification.md)). The browser saves the file through a temporary download link.
+The exporter has no UI. The user exports through a button or another control that the developer provides, or through the export button of the grid toolbar (`igx-grid-toolbar-exporter` with `exportExcel`, see the [grid toolbar specification](../../toolbar/specification.md)). The browser downloads the file.
 
 ### Developer experience
 
@@ -116,12 +116,12 @@ export class SampleComponent {
 }
 ```
 
-`export()` and `exportData()` throw `No options provided!` when the options are `null` or `undefined`. The export runs asynchronously in chunks; subscribe to `exportEnded` to know when the file is saved.
+`export()` and `exportData()` throw `No options provided!` when the options are `null` or `undefined`. The export is asynchronous; subscribe to `exportEnded` to know when the file is saved.
 
 What is exported from a grid:
 
 - Columns: the visible columns in the grid order, pinned columns first. With `ignoreColumnsVisibility` the hidden columns are exported too, at their position in the column collection of the grid. With `ignoreColumnsOrder` the columns follow the order of the column collection and the pinned columns are not moved first. The header of a column is its `header`, or its `field` when there is no header, or `ColumnN` when both are empty.
-- Records: the filtered and sorted records of the grid. With `ignoreFiltering` or `ignoreSorting` the exporter applies the other operations to the original data itself.
+- Records: the filtered and sorted records of the grid. With `ignoreFiltering` or `ignoreSorting` the other data operations of the grid are still applied to the exported records.
 - Values: the column `formatter` is applied unless `skipFormatter` is set in `columnExporting`. Numbers and dates are written as typed cells, everything else as shared strings.
 - Moving: setting `columnIndex` in `columnExporting` moves the column to that index. An index outside the column range moves the column to the end.
 
@@ -208,7 +208,7 @@ The events are `EventEmitter` properties of the service.
 |---|---|---|
 | `IColumnExportingEventArgs` | `header: string`, `field: string`, `columnIndex: number`, `cancel: boolean`, `skipFormatter: boolean`, `grid?: GridTypeBase` | The arguments of `columnExporting`. `grid` is the grid or row island that owns the column. |
 | `IRowExportingEventArgs` | `rowData: any`, `rowIndex: number`, `cancel: boolean` | The arguments of `rowExporting`. `rowIndex` is the index of the record in the exported records. `owner` is the grid or row island that owns the record. |
-| `IExcelExportEndedEventArgs` | `xlsx?: Object` | The arguments of `exportEnded`. `xlsx` describes the workbook: each property is a folder (an object) or a file (a `Uint8Array`), the structure that `fflate` zips. |
+| `IExcelExportEndedEventArgs` | `xlsx?: Object` | The arguments of `exportEnded`. `xlsx` describes the workbook: each property is a folder (an object) or a file (a `Uint8Array`) of the `.xlsx` package. |
 | `IgxExporterOptionsBase` | See [Properties](#properties) | The abstract base class of the options of all exporters. |
 | `IgxBaseExporter` | `export()`, `exportData()`, `columnExporting`, `rowExporting`, `exportEnded` | The abstract base class of all exporters. |
 

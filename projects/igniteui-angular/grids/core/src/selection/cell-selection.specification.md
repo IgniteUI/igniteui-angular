@@ -39,7 +39,7 @@
 
 Cell selection lets users select single cells and rectangular ranges of cells with the mouse and the keyboard, for example to highlight data or copy it to the clipboard. The `cellSelection` input sets the mode: `'multiple'` (default) allows ranges, `'single'` allows one cell, and `'none'` turns selection off. Developers can select ranges, read the selection and its data, and clear it through the grid API.
 
-The selection is index based: it stores row indexes of the grid's data view and visible column indexes, not records or fields.
+The selection is index based: it is defined by row indexes of the grid's data view and visible column indexes, not by records or fields.
 
 ### Objectives
 

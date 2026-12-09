@@ -130,7 +130,7 @@ Import `IGX_BOTTOM_NAV_DIRECTIVES` (or `IgxBottomNavModule`) from `igniteui-angu
 - Changing `selectedIndex` emits `selectedIndexChanging` (cancelable; `newIndex` can be changed), then `selectedIndexChange` and `selectedItemChange`.
 - When items are added or removed, the item marked as `selected` is selected; otherwise the selection stays on the same index, or moves to the last item when the index is out of range.
 - Clicking a header selects its item only when the item has a content.
-- The content transition is not animated by default (`disableAnimation` is `true`).
+- The content transition is not animated.
 
 ### Routing
 
@@ -176,7 +176,6 @@ The bottom navigation has no keyboard handling of its own. Only the header and t
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `selectedIndex` | `number` | `0` when the items have contents, otherwise `-1` | The index of the selected item. Supports two-way binding. |
-| `disableAnimation` | `boolean` | `true` | Disables the transition animation of the contents. |
 
 `IgxBottomNavItemComponent`:
 
@@ -230,7 +229,7 @@ None.
 | `igx-bottom-nav-header` | None | The header of an item (`IgxBottomNavHeaderComponent`). Projects any content, for example an icon, a label and a badge. |
 | `igx-bottom-nav-content` | None | The content of an item (`IgxBottomNavContentComponent`). Displayed only when its item is selected. |
 | `igxBottomNavHeaderIcon` / `igx-bottom-nav-header-icon` | None | Marks the icon of a header (`IgxBottomNavHeaderIconDirective`) for styling. |
-| `igxBottomNavHeaderLabel` / `igx-bottom-nav-header-label` | None | Marks the label of a header (`IgxBottomNavHeaderLabelDirective`) for styling. Applies `IgxNoTypographyDirective`. |
+| `igxBottomNavHeaderLabel` / `igx-bottom-nav-header-label` | None | Marks the label of a header (`IgxBottomNavHeaderLabelDirective`) for styling. Opts out of the global typography classes. |
 | `IGX_BOTTOM_NAV_DIRECTIVES` | None | The components and directives above for standalone imports. |
 | `IgxBottomNavModule` | None | `NgModule` that exports `IGX_BOTTOM_NAV_DIRECTIVES`, kept for backwards compatibility. |
 
@@ -249,7 +248,7 @@ The bottom navigation is styled with `bottom-nav-theme()`, which sets the bar `$
 
 ### RTL support
 
-The bar uses logical CSS properties. When the content transition is animated (`disableAnimation` is `false`), the slide direction is reversed in RTL.
+The bar uses logical CSS properties, so the order of the headers follows the document direction.
 
 ## Assumptions and limitations
 

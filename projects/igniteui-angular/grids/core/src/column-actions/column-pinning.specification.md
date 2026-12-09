@@ -138,7 +138,7 @@ this.grid.unpinColumn('ID');
 | `igx-grid` | Supported. |
 | `igx-tree-grid` | Supported. |
 | `igx-hierarchical-grid` | Supported for the root grid and the child grids. Set `pinning` and the column settings of child grids on their `igx-row-island`. |
-| `igx-pivot-grid` | Not supported. `pinColumn`, `unpinColumn`, `columnPin` and `columnPinned` are internal on the pivot grid. |
+| `igx-pivot-grid` | Not supported. `pinColumn`, `unpinColumn`, `columnPin` and `columnPinned` are not part of the pivot grid public API. |
 
 In a multi-row layout grid, pinning or unpinning a column of a column layout pins or unpins the whole layout; see the [multi-row layout specification](../multi-row-layout.specification.md). Row pinning uses the `rows` member of the same `pinning` configuration; see the [row pinning specification](../row-pinning.specification.md).
 

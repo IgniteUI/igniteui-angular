@@ -34,7 +34,7 @@
 
 ## Overview
 
-The grids return cells from their public API as `IgxGridCell` objects, which implement the `CellType` interface, instead of the cell components in the DOM. A cell object is a facade: it holds the grid, the row index (or the row object) and the column, and reads and changes the cell state through the grid services. It works for any cell of the current view, whether or not the cell is rendered by the virtualization.
+The grids return cells from their public API as `IgxGridCell` objects, which implement the `CellType` interface, instead of the cell components in the DOM. Reading and setting the properties of a cell object reads and changes the cell state in the grid. It works for any cell of the current view, whether or not the cell is rendered by the virtualization.
 
 ### Objectives
 
@@ -99,7 +99,7 @@ Cell objects are returned by:
 | `IGridCellEventArgs.cell` | The cell in `cellClick`, `doubleClick` and `selected`. In `contextMenu` it is the rendered cell component, which also implements `CellType`. |
 | Cell template context `cell` | The cell in `igxCell` and `igxCellEditor` templates. |
 
-Cell objects are created on demand and are not cached.
+Each call returns a new cell object, so two cell objects for the same cell are not equal by reference; compare them by `id`.
 
 ### Grid types
 

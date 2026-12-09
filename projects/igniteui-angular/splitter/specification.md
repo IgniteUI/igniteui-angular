@@ -203,7 +203,6 @@ Exported types: `SplitterType` (`Horizontal`, `Vertical`), `ISplitterBarResizeEv
 |---|---|---|
 | `igx-splitter` | None | The splitter container. |
 | `igx-splitter-pane` | None | A pane. Its content is projected as is. Only `igx-splitter-pane` children of the splitter are rendered. |
-| `igx-splitter-bar` | None | Rendered by the splitter between neighboring panes. Not used directly. |
 
 ### Theming
 
@@ -219,7 +218,7 @@ The splitter is styled with the `splitter-theme()` Sass function. The bar, the d
 
 ### RTL support
 
-In a `[dir="rtl"]` context, a horizontal splitter gets `flex-direction: row-reverse`, so the panes keep their left-to-right order and the arrow keys and drag work as in LTR.
+In a `[dir="rtl"]` context, a horizontal splitter keeps the left-to-right order of its panes, and the arrow keys and drag work as in LTR.
 
 ## Assumptions and limitations
 

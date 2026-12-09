@@ -106,7 +106,7 @@ this.iconService.addSvgIcon('my-icon', '/assets/my-icon.svg', 'my-svgs');
 this.iconService.addSvgIconFromText('my-other-icon', '<svg>...</svg>', 'my-svgs');
 ```
 
-`addSvgIcon()` passes the URL through Angular's `DomSanitizer` as a resource URL, loads the file with `HttpClient`, and caches it when the response arrives. When the family is not registered, it is created with type `svg` and the family name as class name. An SVG can also be added to an existing font or ligature family. The `<svg>` element gets the `fit` attribute and `preserveAspectRatio="xMidYMid meet"`; with `stripMeta` set to `true`, its `<title>` and `<desc>` are removed. An icon that is already cached in the family is not added again.
+`addSvgIcon()` accepts only a URL that Angular trusts as a resource URL, loads the file with `HttpClient`, and caches the icon when the file is loaded. When the family is not registered, it is created with type `svg` and the family name as class name. An SVG can also be added to an existing font or ligature family. The `<svg>` element gets the `fit` attribute and `preserveAspectRatio="xMidYMid meet"`; with `stripMeta` set to `true`, its `<title>` and `<desc>` are removed. An icon that is already cached in the family is not added again.
 
 Group icons under a pseudo family:
 
@@ -125,7 +125,7 @@ const { family, className, name, type } = this.iconService.getIconRef('car', 'my
 
 ### Icon references and themes
 
-The library components show their icons through references in the `default` family, for example `<igx-icon family="default" name="arrow_prev">`. When the service is created, it registers the built-in Indigo SVG icons in the `internal_indigo` family and sets the `default` references for the current theme from `THEME_TOKEN`. When the theme changes, it updates them.
+The library components show their icons through references in the `default` family, for example `<igx-icon family="default" name="arrow_prev">`. The `default` references point to the icons of the current theme; the Indigo theme uses built-in SVG icons. When the theme changes, the references follow it.
 
 A reference set by the application with `setIconRef()` or `addIconRef()` is not changed by a theme change. To replace a library icon, the application sets the reference in the `default` family:
 
@@ -169,7 +169,7 @@ None. The service has no user interface.
 
 | Name | Type | Description |
 |---|---|---|
-| `iconLoaded` | `Observable<IgxIconLoadedEvent>` | Emits when an SVG icon is cached (with `name`, `family` and `value`, the SVG markup) and when an icon reference is set (with `name` and `family`). `igx-icon` listens to it to update itself. |
+| `iconLoaded` | `Observable<IgxIconLoadedEvent>` | Emits when an SVG icon is cached (with `name`, `family` and `value`, the SVG markup) and when an icon reference is set (with `name` and `family`). The `igx-icon` elements of that icon update when it emits. |
 
 ### Types
 

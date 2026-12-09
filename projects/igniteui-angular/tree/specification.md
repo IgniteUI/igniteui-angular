@@ -165,7 +165,7 @@ const nodes = this.tree.findNodes(key, (key, node) => node.data.id === key);
 
 ### Keyboard navigation
 
-Once a node is focused, it (or its link) is the only tab stop of the tree; before that, every enabled node without a link is a tab stop. The keys act on the focused node. Disabled nodes and the descendants of collapsed nodes are skipped. The first and last nodes are the first and last visible nodes, without expanding or collapsing any node. All keys below except `Tab` and `Enter` prevent the browser default. A held key repeats its action one tick after each repeated keydown. The tree handles only the modifier combinations listed below; other keys pressed with `Alt`, `Ctrl`, `Meta` or `Shift` (for example `Shift` + `ArrowDown` or `Ctrl` + `Space`) are not handled and keep their default action.
+Once a node is focused, it (or its link) is the only tab stop of the tree; before that, every enabled node without a link is a tab stop. The keys act on the focused node. Disabled nodes and the descendants of collapsed nodes are skipped. The first and last nodes are the first and last visible nodes, without expanding or collapsing any node. All keys below except `Tab` and `Enter` prevent the browser default. A held key repeats its action. The tree handles only the modifier combinations listed below; other keys pressed with `Alt`, `Ctrl`, `Meta` or `Shift` (for example `Shift` + `ArrowDown` or `Ctrl` + `Space`) are not handled and keep their default action.
 
 | Keys | Description |
 |---|---|

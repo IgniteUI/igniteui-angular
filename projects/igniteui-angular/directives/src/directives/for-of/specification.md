@@ -43,7 +43,7 @@
 
 `igxFor` (`IgxForOfDirective`) is a structural directive like `ngFor` that virtualizes its items: it renders only the items that fit in a container of a given size and reuses their views while the user scrolls a virtual scrollbar. Large data sets scroll smoothly because the number of DOM elements stays small. It virtualizes vertically or horizontally, and two directives can be nested to virtualize in both directions.
 
-`igxGridFor` (`IgxGridForOfDirective`) extends it for the grids: the horizontal directives of all rows share one size cache and one chunk size.
+`igxGridFor` (`IgxGridForOfDirective`) extends it for the grids: the horizontal directives of all rows share their item sizes and chunk size.
 
 The directives are in the `igniteui-angular/directives` entry point, with `IgxForOfSyncService`, `IgxForOfScrollSyncService` and `IgxForOfModule` (which exports only `IgxForOfDirective`).
 
@@ -129,18 +129,18 @@ The parent of the directive should have the container size, `overflow: hidden` a
 - The items are rendered in an `igx-display-container` element. It is offset by `transform: translateY()` (vertical) or `left` (horizontal) to show partially scrolled items.
 - The virtual scrollbar is rendered after it: `igx-virtual-helper` (vertical) or `igx-horizontal-virtual-helper` (horizontal), in the view container of the directive, or of `igxForScrollContainer` when set. Its content has the total size of the items.
 - The chunk size is the largest number of consecutive items that cover the container. Without `igxForContainerSize`, all items are rendered.
-- On scroll with local data, when the first rendered index changes by up to 4 items, the views that leave the view are moved to the other end and get new contexts. For larger changes the contexts of all views are updated. Focus inside a moved view is removed.
-- While the items scroll, and for 150ms after the last scroll event, the display container has the `igx-display-container--scrolling` class, under which chips and checkboxes do not animate.
+- On scroll with local data, the rendered views are reused: they get the contexts of the items that come into view, so the template content is not created again. Focus inside a reused view is removed.
+- While the items scroll, and briefly after the scrolling stops, the display container has the `igx-display-container--scrolling` class, under which chips and checkboxes do not animate.
 - When the total size exceeds the maximum element size of the browser, the scrollbar is shortened to that size and the scroll position is scaled to the full size.
 
 ### Item sizes
 
-- **Vertical**: `igxForItemSize` is the initial size of each item. After the items render, their height plus vertical borders and margins is measured and the size cache, the scrollbar and the scroll position are updated. A `ResizeObserver` on the display container triggers a new measurement (throttled to 40ms).
+- **Vertical**: `igxForItemSize` is the initial size of each item. After the items render, their height plus vertical borders and margins is measured, and the item sizes, the scrollbar and the scroll position are updated. When the rendered items change size, they are measured again.
 - **Horizontal**: the size of each item is the numeric value of its `igxForSizePropName` property (`width` by default), or `igxForItemSize` when the item has no numeric value. Rendered items are measured too, with horizontal borders and margins.
 
 ### Data changes
 
-The data is compared with an `IterableDiffer` and `igxForTrackBy`. When it changes, the size cache is rebuilt, views are added or removed to match the new chunk size (`beforeViewDestroyed` is emitted for each removed view), the contexts are updated, for vertical virtualization the scroll position is kept on the same start index when the sizes change, and `dataChanged` is emitted. Changing `igxForItemSize` rebuilds the size cache; changing `igxForContainerSize` recalculates the chunk size and the scrollbar.
+Data changes are detected by item identity, or by `igxForTrackBy` when it is set, as in `ngFor`. When the data changes, the item sizes are recalculated, views are added or removed to match the new chunk size (`beforeViewDestroyed` is emitted for each removed view), the contexts are updated, for vertical virtualization the scroll position is kept on the same start index when the sizes change, and `dataChanged` is emitted. Changing `igxForItemSize` recalculates the item sizes; changing `igxForContainerSize` recalculates the chunk size and the scrollbar.
 
 ### Remote data
 
@@ -156,10 +156,10 @@ Setting `igxForTotalItemCount` (or `totalItemCount`) to a number other than `nul
 
 `igxGridFor` is used by the grids:
 
-- Unless `igxGridForOfUniqueSizeCache` is `true`, the horizontal directives read the size cache and the chunk size of a master directive from `IgxForOfSyncService`, so the cells of all rows stay aligned. A master that leaves the DOM is replaced.
-- The vertical sizes are measured with a `ResizeObserver` on each rendered row. When `igxGridForOfVariableSizes` is `false`, they are not measured and the initial sizes are used.
+- Unless `igxGridForOfUniqueSizeCache` is `true`, the horizontal directives of all rows share the item sizes and the chunk size, so the cells of all rows stay aligned.
+- The vertical sizes are measured on each rendered row, and again when a row changes size. When `igxGridForOfVariableSizes` is `false`, they are not measured and the initial sizes are used.
 - Group rows and summary rows take their size from their data item (`height` and `max`).
-- On a data change, a vertical directive keeps the cached size of the items that are still in the data.
+- On a data change, a vertical directive keeps the measured size of the items that are still in the data.
 
 ### Localization
 
@@ -191,7 +191,7 @@ None. The directive handles no keys. Components that use it, such as the grids, 
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `igxGridForOf` | `U & T[] \| null` | `null` | The items to render. |
-| `igxGridForOfUniqueSizeCache` | `boolean` | `false` | Whether the directive keeps its own horizontal size cache instead of sharing the master's. |
+| `igxGridForOfUniqueSizeCache` | `boolean` | `false` | Whether the directive keeps its own horizontal item sizes instead of sharing them with the other rows. |
 | `igxGridForOfVariableSizes` | `boolean` | `true` | Whether vertical item sizes are measured after rendering. |
 
 ### Outputs
@@ -249,7 +249,7 @@ None. The directive handles no keys. Components that use it, such as the grids, 
 | Service | Description |
 |---|---|
 | `IgxForOfScrollSyncService` | Provided by each `igxFor`. Holds the scrollbar the directive uses for its orientation. Methods: `setScrollMaster(dir: string, scroll: VirtualHelperBaseDirective)`, `getScrollMaster(dir: string)`. |
-| `IgxForOfSyncService` | Root service that holds the master `igxGridFor` of each orientation and shares its size cache and chunk size. Its methods are internal. |
+| `IgxForOfSyncService` | Root service through which the `igxGridFor` directives share their item sizes and chunk size. Its methods are internal. |
 
 ### Types
 
@@ -282,10 +282,9 @@ Horizontal virtualization supports right-to-left direction, read from the comput
 | Horizontal item sizes | They come from the data items or `igxForItemSize`; items without a size get `0` until they are measured. |
 | Remote data | The directive does not request data; the app loads it in `chunkPreload` and sets `igxForOf`. |
 | Maximum element size | Above the maximum element size of the browser, the scrollbar moves in larger steps per pixel. |
-| Scroll inertia | Mouse wheel and touch scrolling are handled by the `igxScrollInertia` directive in the display container. |
+| Wheel and touch scrolling | The directive scrolls the display container itself on mouse wheel and touch, with smoothing for the wheel and inertia after a swipe. |
 
 ## References
 
 - [Virtual For Directive topic](https://www.infragistics.com/products/ignite-ui-angular/angular/components/for_of.html)
 - [`README.md`](README.md)
-- [Scroll inertia directive](../scroll-inertia)

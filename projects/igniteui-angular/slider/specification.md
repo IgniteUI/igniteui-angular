@@ -171,7 +171,7 @@ Value rules:
 
 ### Localization
 
-The slider has no resource strings. The thumbs have a fixed English `aria-label` (`Slider thumb from` / `Slider thumb to`). Tick values are formatted with `toFixed(2)` and are not culture-formatted.
+The slider has no resource strings. The thumbs have a fixed English `aria-label` (`Slider thumb from` / `Slider thumb to`). Tick values are shown with two decimals and are not culture-formatted.
 
 ### Keyboard navigation
 
