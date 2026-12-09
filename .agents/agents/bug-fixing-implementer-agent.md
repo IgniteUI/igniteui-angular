@@ -1,15 +1,14 @@
 ---
 name: bug-fixing-implementer-agent
 description: Implements the minimum fix (GREEN phase) for bugs in igniteui-angular. Preserves the public API, accessibility, and localization. Does not write tests, README, migrations, changelog, or theming/style follow-through.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - read/problems
-  - execute/runTests
-  - read/terminalLastCommand
-  - web
+copilot:
+  tools:
+    - read
+    - search
+    - edit
+    - execute
+    - web
+  include-custom-instructions: true
 ---
 
 # Bug Fix Implementer — GREEN Phase
