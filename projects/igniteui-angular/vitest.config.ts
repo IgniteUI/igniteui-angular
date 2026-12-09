@@ -84,6 +84,9 @@ const config = defineConfig({
   },
   test: {
     ...(process.env['CI'] ? {} : { maxWorkers: localWorkers }),
+    // IGX_SHARD=<index>/<count> runs one part of the spec files; CI runs the library suite in parallel shards.
+    // The unit-test builder has no --shard option, so the shard comes in through this config.
+    ...(process.env['IGX_SHARD'] ? { shard: process.env['IGX_SHARD'] } : {}),
     // IGX_LONG_STACKS=1 keeps zone.js long stack traces (see test-setup.ts) for debugging async failures.
     provide: { longStacks: !!process.env['IGX_LONG_STACKS'] },
     restoreMocks: true,

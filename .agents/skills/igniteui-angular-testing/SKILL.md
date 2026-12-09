@@ -66,6 +66,8 @@ npm run build:styles:components
 ng test igniteui-angular --no-watch --include 'projects/igniteui-angular/grids/grid/**/*.spec.ts'
 ```
 
+CI splits the library suite into parallel shards with the `IGX_SHARD=<index>/<count>` environment variable, which `vitest.config.ts` passes to Vitest (the unit-test builder has no `--shard` option). To reproduce a CI shard locally, run `IGX_SHARD=2/4 npm run test:lib`. The shards split the spec files by count, and the files of a shard share browser pages, so a spec that passes alone but fails in its shard usually depends on state another spec file left behind.
+
 Combine `--include` with `--filter '<regex>'` to narrow further by suite or test name, e.g. the grid performance specs: `--include 'projects/igniteui-angular/grids/grid/**/*.spec.ts' --filter '#perf'`.
 
 ### Decision Guide

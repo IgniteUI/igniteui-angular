@@ -181,9 +181,50 @@ jobs:
                 exit 1
             fi
 
-  # Browser suites, run once with coverage. They build the specs from source,
-  # so they don't wait for the build job.
-  test-coverage:
+  # The library browser suite with coverage, split across parallel shards. The browser jobs build
+  # the specs from source, so they don't wait for the build job.
+  test-lib:
+    name: test-lib (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: [ changes, dependency-approval ]
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      # Every shard reports, so one failure does not hide another.
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2, 3, 4 ]
+
+    steps:
+      - name: Require approval of dependency changes
+        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
+        run: |
+            echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
+            exit 1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js and packages
+        uses: ./.github/actions/setup
+      - name: Set up Playwright Chromium
+        uses: ./.github/actions/playwright
+      - name: Test the library with coverage, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        run: npm run test:coverage
+        env:
+            IGX_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+            NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
+            TZ: America/New_York
+      - name: Upload coverage to coveralls.io
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+            github-token: ${{ github.token }}
+            format: lcov
+            files: coverage/igniteui-angular/lcov.info
+            parallel: true
+            flag-name: lib-${{ matrix.shard }}
+
+  # The extras and Elements browser suites with coverage.
+  test-packages:
     needs: [ changes, dependency-approval ]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
 
@@ -199,44 +240,46 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js and packages
         uses: ./.github/actions/setup
-      - name: Get Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-            path: ~/.cache/ms-playwright
-            key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Playwright Browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-      - name: Test Libraries with coverage
+      - name: Set up Playwright Chromium
+        uses: ./.github/actions/playwright
+      - name: Test Extras and Elements with coverage
         run: |
-            npm run test:coverage
             npm run test:extras -- --coverage --coverage-reporters=lcovonly
             npm run test:elements -- --coverage --coverage-reporters=lcovonly
         env:
             NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
             TZ: America/New_York
-      - name: Publish to coveralls.io
+      - name: Upload coverage to coveralls.io
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
             github-token: ${{ github.token }}
             format: lcov
             files: >-
-                coverage/igniteui-angular/lcov.info
                 coverage/igniteui-angular-extras/lcov.info
                 coverage/igniteui-angular-elements/lcov.info
+            parallel: true
+            flag-name: packages
+
+  # Coveralls merges the parallel uploads into one report once it gets this call. It runs after a
+  # failed shard too, so the Coveralls build never stays pending.
+  coverage:
+    needs: [ changes, test-lib, test-packages ]
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Finish the coveralls.io report
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+            github-token: ${{ github.token }}
+            parallel-finished: true
 
   # The only required status check. It fails unless every job passed, or was skipped because it was
   # meant to: dependency-approval when no dependency changed, the builds and browser tests when only
   # documentation changed. Renaming or adding jobs never touches branch protection.
   ci-result:
-    needs: [ changes, dependency-approval, lint-test, build, test-coverage ]
+    needs: [ changes, dependency-approval, lint-test, build, test-lib, test-packages, coverage ]
     if: ${{ always() }}
 
     runs-on: ubuntu-latest
@@ -267,5 +310,8 @@ jobs:
             check dependency-approval "$no_dependency_changes"
             check lint-test false
             check build "$docs_only"
-            check test-coverage "$docs_only"
+            # A matrix job reports one result for all its shards: failure if any shard failed.
+            check test-lib "$docs_only"
+            check test-packages "$docs_only"
+            check coverage "$docs_only"
             exit "$failed"
