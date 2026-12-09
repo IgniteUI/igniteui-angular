@@ -42,7 +42,6 @@ stripComments.postcss = true;
 const postProcessor = postcss([
     autoprefixer({
         cascade: false,
-        grid: true,
     }),
     stripComments,
 ]);

@@ -92,37 +92,6 @@
           "options": {
             "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
           }
-        },
-        "cypress-run": {
-          "builder": "@cypress/schematic:cypress",
-          "options": {
-            "devServerTarget": "igniteui-dev-demos:serve"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "igniteui-dev-demos:serve:production"
-            }
-          }
-        },
-        "cypress-open": {
-          "builder": "@cypress/schematic:cypress",
-          "options": {
-            "watch": true,
-            "headless": false
-          }
-        },
-        "e2e": {
-          "builder": "@cypress/schematic:cypress",
-          "options": {
-            "devServerTarget": "igniteui-dev-demos:serve",
-            "watch": true,
-            "headless": false
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "igniteui-dev-demos:serve:production"
-            }
-          }
         }
       }
     },
@@ -187,7 +156,6 @@
             "coverageExclude": [
               "projects/igniteui-angular/**/*.module.ts",
               "projects/igniteui-angular/**/public_api.ts",
-              "projects/igniteui-angular/cypress/**",
               "projects/igniteui-angular/migrations/**",
               "projects/igniteui-angular/schematics/**",
               "projects/igniteui-angular/test-utils/**",
@@ -214,39 +182,6 @@
             ],
             "eslintConfig": "projects/igniteui-angular/eslint.config.mjs"
           }
-        },
-        "cypress-run": {
-          "builder": "@cypress/schematic:cypress",
-          "options": {
-            "devServerTarget": "igniteui-angular:serve",
-            "configFile": "projects/igniteui-angular/cypress.json"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "igniteui-angular:serve:production"
-            }
-          }
-        },
-        "cypress-open": {
-          "builder": "@cypress/schematic:cypress",
-          "options": {
-            "watch": true,
-            "headless": false,
-            "configFile": "projects/igniteui-angular/cypress.json"
-          }
-        },
-        "e2e": {
-          "builder": "@cypress/schematic:cypress",
-          "options": {
-            "devServerTarget": "igniteui-angular:serve",
-            "watch": true,
-            "headless": false
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "igniteui-angular:serve:production"
-            }
-          }
         }
       }
     },
@@ -270,10 +205,7 @@
               ]
             },
             "allowedNonPeerDependencies": [
-              "igniteui-trial-watermark",
-              "lodash-es",
-              "@igniteui/material-icons-extended",
-              "igniteui-theming"
+              "igniteui-trial-watermark"
             ],
             "deleteOutputPath": false
           },
