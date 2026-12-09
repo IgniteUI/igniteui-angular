@@ -1038,12 +1038,9 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
         let fixture: ComponentFixture<any>;
         let grid: IgxGridComponent;
 
-        // The autosized widths depend on the header text and icon fonts (loaded by the demo styles under Karma)
+        // The autosized widths depend on the header text and icon fonts, which vitest.config.ts inlines into the test page
         beforeAll(async () => {
-            await loadFonts([
-                'https://fonts.googleapis.com/icon?family=Material+Icons',
-                'https://fonts.googleapis.com/css?family=Titillium+Web:300,400,600,700'
-            ], ['24px "Material Icons"', '14px "Titillium Web"']);
+            await waitForFonts(['24px "Material Icons"', '14px "Titillium Web"']);
         });
 
         beforeEach(async () => {
@@ -1562,21 +1559,7 @@ export class AutosizeFilteringGridComponent {
     public filterMode: FilterMode = FilterMode.quickFilter;
 }
 
-async function loadFonts(stylesheets: string[], fonts: string[]): Promise<void> {
-    for (const href of stylesheets) {
-        if (document.head.querySelector(`link[href="${href}"]`)) {
-            continue;
-        }
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = href;
-        const loaded = new Promise(resolve => {
-            link.onload = resolve;
-            link.onerror = resolve;
-        });
-        document.head.appendChild(link);
-        await loaded;
-    }
+async function waitForFonts(fonts: string[]): Promise<void> {
     await Promise.all(fonts.map(font => document.fonts.load(font)));
     await document.fonts.ready;
 }
