@@ -10,6 +10,9 @@ All notable changes for each version of this project will be documented in this 
     - An app that sets `--ig-size` to medium or large on the splitter or on an ancestor gets a thicker bar. Previously the splitter had one size (#18013).
     - The 48px gap around the drag handle is measured from the icon box of the design, so each expander is 5px further from the handle at the default size, 3px in the Indigo theme. The area of an expander that takes the pointer is that icon box, centered on the arrow: 18px, 20px or 24px square, 14px, 16px or 24px in the Indigo theme. Previously it was 16px by 12px at the default size in every theme.
     - In the Indigo theme, the idle bar is 1px thick at the default size also with an overridden `--ig-splitter-size`. Previously it was thicker, 2px for `--ig-splitter-size: 10px`.
+- Package dependencies
+    - `@angular/platform-browser` and `rxjs` (`^7.8.0`) are now peer dependencies. The library already imported both, and every Angular app has them, so an install does not change.
+    - `igniteui-theming` now requires 30.3.0 or later, the version the library is tested with. Previously the package accepted 30.2.x.
 
 ### New Functionality
 
