@@ -551,6 +551,9 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
 
         const before = this.createHistoryState(this.inputValue, this.selectionStart, this.selectionEnd);
         edit();
+        // The value update rewrites the text and leaves a caret at the end of the selection.
+        // The selected text stays selected, so that the next spin is for the same part.
+        this.setSelectionRange(before.start, before.end);
 
         // A change in a part that the input format hides leaves the text the same.
         if (this.inputValue !== before.value || this.dateTime !== before.model) {
@@ -617,12 +620,18 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
         this._onTouchedCallback();
         this.updateMask();
         super.onFocus();
-        this.nativeElement.select();
+        // The click that brought the focus to an empty editor selects its mask. A selection made here would
+        // make WebKit move the caret of that click after the click event, which leaves the mask not selected.
+        if (!this._selectOnClick) {
+            this.nativeElement.select();
+        }
     }
 
     /** @hidden @internal */
     public override onBlur(event: FocusEvent): void {
         this._focused = false;
+        // With a display value pipe the blur of the mask, which also does this, is not reached.
+        this.endPress();
         if (!this.inputIsComplete() && this.inputValue !== this.emptyMask) {
             this.updateValue(this.parseDate(this.inputValue));
         } else {

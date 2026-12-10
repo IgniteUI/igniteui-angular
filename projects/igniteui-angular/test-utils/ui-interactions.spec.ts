@@ -1,11 +1,22 @@
 import { first } from 'rxjs/operators';
 import { DebugElement } from '@angular/core';
 import { HorizontalAlignment, Point, VerticalAlignment } from 'igniteui-angular/core';
+import { userEvent } from 'vitest/browser';
 
 export const wait = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Resolves on the next animation frame: what rAF-throttled handlers (drag, scroll, focus) need, unlike a fixed sleep. */
 export const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+/**
+ * Moves the real mouse pointer to the bottom right corner of the page, away from the test content.
+ * Spec files share one page per worker, so the pointer stays where a real click or hover left it and
+ * the elements that the next tests render there are hovered.
+ */
+export const parkPointer = async () => {
+    const { clientWidth, clientHeight } = document.body;
+    await userEvent.hover(document.body, { position: { x: clientWidth - 1, y: clientHeight - 1 } });
+};
 
 /** Resolves after `count` animation frames. */
 export const frames = async (count: number) => {

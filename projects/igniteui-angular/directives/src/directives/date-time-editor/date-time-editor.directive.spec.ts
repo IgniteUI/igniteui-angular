@@ -8,14 +8,15 @@ import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IgxInputGroupComponent, IgxInputDirective } from '../../../../input-group/src/public_api';
 import { ControlsFunction } from '../../../../test-utils/controls-functions.spec';
-import { UIInteractions } from '../../../../test-utils/ui-interactions.spec';
+import { parkPointer, UIInteractions } from '../../../../test-utils/ui-interactions.spec';
 import { ViewEncapsulation } from '@angular/core';
 import localeJa from "@angular/common/locales/ja";
 import localeBg from "@angular/common/locales/bg";
 import { DatePart } from 'igniteui-angular/core';
 import { MaskParsingService } from '../mask/mask-parsing.service';
 import { removeUnicodeSpaces } from 'igniteui-angular/test-utils/helper-utils.spec';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 describe('IgxDateTimeEditor', () => {
     let dateTimeEditor: IgxDateTimeEditorDirective;
@@ -555,6 +556,67 @@ describe('IgxDateTimeEditor', () => {
                 expect(inputElement.nativeElement.value).toEqual('05/04/03');
                 UIInteractions.simulateTyping('1', inputElement);
                 expect(inputElement.nativeElement.value).toEqual('15/04/03');
+            });
+
+            it('should select the text on a click at the end of it, so that the first part is the one to spin', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yyyy';
+                dateTimeEditorDirective.value = new Date(2003, 3, 5);
+                fixture.detectChanges();
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+                const input = inputElement.nativeElement as HTMLInputElement;
+                expect(input.value).toEqual('05/04/2003');
+
+                input.setSelectionRange(input.value.length, input.value.length);
+                inputElement.triggerEventHandler('pointerdown', { button: 0 });
+                inputElement.triggerEventHandler('click', {});
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+
+                // Each spin keeps the selection, so the next one is for the same part
+                UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
+                UIInteractions.triggerEventHandlerKeyDown('ArrowUp', inputElement);
+                fixture.detectChanges();
+                expect(input.value).toEqual('07/04/2003');
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+            });
+
+            it('should select the mask of an empty editor on the click that brings the focus', async () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yyyy';
+                fixture.detectChanges();
+                const input = inputElement.nativeElement as HTMLInputElement;
+
+                // The click lands inside the mask, not after it
+                const x = parseFloat(getComputedStyle(input).paddingLeft) + 20;
+                onTestFinished(() => parkPointer());
+                await userEvent.click(input, { position: { x, y: input.clientHeight / 2 } });
+                expect(input.value).toEqual('__/__/____');
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+
+                await userEvent.keyboard('1');
+                expect(input.value).toEqual('1_/__/____');
+            });
+
+            it('should select the mask on focus after a press with no click, when it has a display value pipe', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yyyy';
+                dateTimeEditorDirective.displayValuePipe = { transform: (value: Date) => value ? value.toDateString() : '' };
+                fixture.detectChanges();
+                const input = inputElement.nativeElement as HTMLInputElement;
+
+                // The press brings the focus, but the pointer is released outside, so the editor gets no click
+                inputElement.triggerEventHandler('pointerdown', { button: 0 });
+                input.focus();
+                expect(input.value).toEqual('__/__/____');
+                expect(input.selectionStart).toEqual(input.selectionEnd);
+
+                // With a display value pipe the blur of the editor does not reach the blur of the mask
+                input.blur();
+                input.focus();
+                expect(input.value).toEqual('__/__/____');
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
             });
 
             it('should correctly display input format during user input', () => {

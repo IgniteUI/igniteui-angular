@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { Component, ViewChild, DebugElement, EventEmitter, QueryList, ElementRef, Injector, ChangeDetectorRef, ChangeDetectionStrategy, signal } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { UntypedFormControl, UntypedFormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,7 +7,7 @@ import { FormField, disabled, form as signalForm, required } from '@angular/form
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { IgxTimePickerComponent, IgxTimePickerValidationFailedEventArgs } from './time-picker.component';
-import { nextFrame, UIInteractions } from '../../../test-utils/ui-interactions.spec';
+import { nextFrame, parkPointer, UIInteractions } from '../../../test-utils/ui-interactions.spec';
 import { advance, useFakeClock } from '../../../test-utils/helper-utils.spec';
 import { IgxHintDirective, IgxInputGroupComponent, IgxInputState, IgxLabelDirective, IgxPrefixDirective, IgxSuffixDirective } from '../../../input-group/src/public_api';
 import { PickerInteractionMode } from '../../../core/src/date-common/types';
@@ -555,6 +556,26 @@ describe('IgxTimePicker', () => {
                 dateTimeEditor = fixture.debugElement.query(By.directive(IgxDateTimeEditorDirective)).
                     injector.get(IgxDateTimeEditorDirective);
             });
+            it('should select the mask of an empty input on the click that brings the focus', async () => {
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                const input = fixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
+
+                // The click lands inside the mask, not after it
+                const x = parseFloat(getComputedStyle(input).paddingLeft) + 20;
+                onTestFinished(() => parkPointer());
+                await userEvent.click(input, { position: { x, y: input.clientHeight / 2 } });
+                // The input also selects its text in the frame after the focus, see IgxTextSelectionDirective
+                await nextFrame();
+                await nextFrame();
+                expect(input.value).toEqual('__:__ __');
+                expect(input.selectionStart).toEqual(0);
+                expect(input.selectionEnd).toEqual(input.value.length);
+
+                await userEvent.keyboard('1');
+                expect(input.value).toEqual('1_:__ __');
+            });
+
             it('should open/close the dropdown and keep the current selection on toggle icon click', async () => {
                 const toggleIcon = fixture.debugElement.query(By.css('igx-prefix'));
                 toggleIcon.triggerEventHandler('click', UIInteractions.getMouseEvent('click'));
