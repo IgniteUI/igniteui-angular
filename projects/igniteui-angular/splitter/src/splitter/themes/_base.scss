@@ -77,7 +77,7 @@ $theme: digest-schema($light-splitter);
             content: '';
             width: 100%;
             height: $hitbox-size;
-            background: if($debug-hitbox, $hitbox-debug-color, transparent);
+            background: if(sass($debug-hitbox): $hitbox-debug-color; else: transparent);
         }
 
         &::before {
@@ -152,7 +152,7 @@ $theme: digest-schema($light-splitter);
                 content: '';
                 width: $expander-box;
                 height: $expander-box;
-                background: if($debug-hitbox, $hitbox-debug-color, transparent);
+                background: if(sass($debug-hitbox): $hitbox-debug-color; else: transparent);
             }
         }
 

@@ -624,8 +624,8 @@ $_shared-parts: (core, palette, elevations, markers);
         $success: color($palette, success),
         $warn: color($palette, warn),
         $error: color($palette, error),
-        $surface: if($surface != #fff, $surface, #fff),
-        $gray: if($gray != #9e9e9e, $gray, #000),
+        $surface: if(sass($surface != #fff): $surface; else: #fff),
+        $gray: if(sass($gray != #9e9e9e): $gray; else: #000),
         $generator: 'legacy',
     );
 
@@ -654,8 +654,8 @@ $_shared-parts: (core, palette, elevations, markers);
         $success: color($palette, success),
         $warn: color($palette, warn),
         $error: color($palette, error),
-        $surface: if($surface != #fff, $surface, #222),
-        $gray: if($gray != #9e9e9e, $gray, #fff),
+        $surface: if(sass($surface != #fff): $surface; else: #222),
+        $gray: if(sass($gray != #9e9e9e): $gray; else: #fff),
         $generator: 'legacy',
     );
 
