@@ -22,18 +22,21 @@ From the project root:
 npx -y igniteui-cli ai-config
 ```
 
-This configures **both** the `igniteui-theming` and `igniteui-cli` MCP servers, copies the Ignite UI Agent Skills into the project, and preserves any existing server entries in the config files. Inline options such as `--agents claude copilot` and `--assistants vscode cursor` select which agents and editors to configure. When `igniteui-cli` is installed globally (`npm install -g igniteui-cli`), use `ig ai-config` instead.
+This configures **both** the `igniteui-theming` and `igniteui-cli` MCP servers, copies the Ignite UI Agent Skills into the project, and preserves any existing server entries in the config files. Inline options such as `--agents claude copilot` and `--assistants generic cursor` select which agents and editors to configure. `generic` writes `.mcp.json` in the workspace root, which VS Code, Claude Code and GitHub Copilot read. When `igniteui-cli` is installed globally (`npm install -g igniteui-cli`), use `ig ai-config` instead.
 
 ## Manual Configuration (fallback)
 
 Use these only when `ai-config` is unavailable or your editor is not covered by it.
 
-### VS Code — `.vscode/mcp.json`
+### VS Code, Claude Code, GitHub Copilot — `.mcp.json`
+
+Create or edit `.mcp.json` in the workspace root:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "igniteui-theming": {
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "igniteui-theming", "igniteui-theming-mcp"]
     }
@@ -43,13 +46,13 @@ Use these only when `ai-config` is unavailable or your editor is not covered by 
 
 `npx -y` works whether `igniteui-theming` is installed locally in `node_modules` or needs to be pulled from the npm registry.
 
-### Claude Code
+Do not add the server to `.vscode/mcp.json`: VS Code reads that file only in its deprecated Local harness.
+
+In Claude Code, you can also add the server from the command line:
 
 ```bash
 claude mcp add igniteui-theming -- npx -y igniteui-theming igniteui-theming-mcp
 ```
-
-Or add the entry to the project's `.mcp.json` at the repository root, using the `mcpServers` key shown for Cursor below.
 
 ### Cursor — `.cursor/mcp.json`
 

@@ -22,7 +22,7 @@ From the project root:
 npx -y igniteui-cli ai-config
 ```
 
-This configures **both** the `igniteui-cli` and `igniteui-theming` MCP servers, copies the Ignite UI Agent Skills into the project, and preserves any existing server entries in the config files. Inline options such as `--agents claude copilot` and `--assistants vscode cursor` select which agents and editors to configure.
+This configures **both** the `igniteui-cli` and `igniteui-theming` MCP servers, copies the Ignite UI Agent Skills into the project, and preserves any existing server entries in the config files. Inline options such as `--agents claude copilot` and `--assistants generic cursor` select which agents and editors to configure. `generic` writes `.mcp.json` in the workspace root, which VS Code, Claude Code and GitHub Copilot read.
 
 When `igniteui-cli` is installed globally (`npm install -g igniteui-cli`), use `ig ai-config` instead.
 
@@ -32,12 +32,15 @@ Projects created with `npx igniteui-cli new` already have the `igniteui-cli` MCP
 
 Use these only when `ai-config` is unavailable or your editor is not covered by it.
 
-### VS Code — `.vscode/mcp.json`
+### VS Code, Claude Code, GitHub Copilot — `.mcp.json`
+
+Create or edit `.mcp.json` in the workspace root:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "igniteui-cli": {
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "igniteui-cli", "mcp"]
     }
@@ -47,13 +50,13 @@ Use these only when `ai-config` is unavailable or your editor is not covered by 
 
 `npx -y` works whether `igniteui-cli` is installed locally in `node_modules` or needs to be pulled from the npm registry. With a global install, `ig mcp` starts the same server — use `"command": "ig", "args": ["mcp"]` in any of the entries on this page.
 
-### Claude Code
+Do not add the server to `.vscode/mcp.json`: VS Code reads that file only in its deprecated Local harness.
+
+In Claude Code, you can also add the server from the command line:
 
 ```bash
 claude mcp add igniteui-cli -- npx -y igniteui-cli mcp
 ```
-
-Or add the entry to the project's `.mcp.json` at the repository root, using the `mcpServers` key shown for Cursor below.
 
 ### Cursor — `.cursor/mcp.json`
 
