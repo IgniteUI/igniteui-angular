@@ -144,7 +144,7 @@
     "postcss-scss": "^4.0.6",
     "prettier": "^3.3.3",
     "sass-embedded": "^1.92.1",
-    "sass-true": "^8.1.0",
+    "sass-true": "^10.1.0",
     "sassdoc": "^2.7.4",
     "sassdoc-plugin-localization": "^2.0.0",
     "sirv": "^3.0.2",
