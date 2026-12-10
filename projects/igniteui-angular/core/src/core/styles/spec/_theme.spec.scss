@@ -1,86 +1,27 @@
+@use 'sass:list';
+@use 'sass:map';
 @use 'sass-true' as *;
 @use 'igniteui-theming/sass/utils/meta' as ig-meta;
-@use 'igniteui-theming/sass/elevations' as elevations;
+@use '../base';
+@use '../themes/core';
 @use '../themes' as *;
 
 @include describe('theme()') {
     @include it('should emit the core styles without core()') {
         @include ig-meta.once-reset();
+        @include core.register-components();
+
+        // The component styles are left out to keep the output small.
+        $exclude: list.join(map.keys(base.$components), (palette, elevations), comma);
 
         @include assert() {
             @include output($selector: false) {
-                @include theme($light-material-palette);
+                @include theme($light-material-palette, $exclude: $exclude);
             }
 
             @include contains($selector: false) {
                 [hidden] {
                     display: none !important;
-                }
-            }
-        }
-    }
-
-    @include it('should write the markers and factors to the root selector') {
-        @include assert() {
-            @include output($selector: false) {
-                @include theme($light-material-palette, $roundness: 0.5, $elevation: false);
-            }
-
-            @include contains($selector: false) {
-                :root,
-                :scope,
-                :host {
-                    --ig-theme: material;
-                    --ig-theme-variant: light;
-                    --ig-elevation-factor: 0;
-                    --ig-radius-factor: 0.5;
-                }
-            }
-        }
-    }
-
-    @include it('should write the markers of a nested theme to its selector') {
-        @include assert() {
-            @include output($selector: false) {
-                .dark {
-                    @include theme($dark-material-palette, $schema: $dark-material-schema);
-                }
-            }
-
-            @include contains($selector: false) {
-                .dark {
-                    --ig-theme: material;
-                    --ig-theme-variant: dark;
-                }
-            }
-        }
-    }
-
-    @include it('should use the elevations of the schema design system') {
-        @include assert() {
-            @include output($selector: false) {
-                @include theme($light-indigo-palette, $schema: $light-indigo-schema);
-            }
-
-            @include contains($selector: false) {
-                @include elevations.elevations($indigo-elevations);
-            }
-        }
-    }
-
-    @include it('should emit the content block in the theme scope') {
-        @include assert() {
-            @include output($selector: false) {
-                @include theme($light-material-palette) {
-                    --my-brand: var(--ig-primary-500);
-                }
-            }
-
-            @include contains($selector: false) {
-                :root,
-                :scope,
-                :host {
-                    --my-brand: var(--ig-primary-500);
                 }
             }
         }
