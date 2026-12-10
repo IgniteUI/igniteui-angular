@@ -103,10 +103,7 @@ $my-palette: palette(
 // 2. Typography (optional)
 @include typography($font-family: $material-typeface, $type-scale: $material-type-scale);
 
-// 3. Core reset & base styles
-@include core();
-
-// 4. Apply theme
+// 3. Apply theme (its first call also emits the core styles)
 @include theme($palette: $my-palette, $schema: $light-material-schema);
 ```
 
@@ -377,7 +374,7 @@ Everything else must use `var(--ig-<family>-<shade>)` tokens.
 3. **Always call `get_component_design_tokens` before `create_component_theme`** to discover valid token names
 4. **Palette shades 50 = lightest, 900 = darkest** for all chromatic colors — never invert for dark themes (only gray inverts)
 5. **Surface color must match the variant** — light color for `light`, dark color for `dark`
-6. **Use `@include core()` once** before `@include theme()` in your global styles
+6. **Don't add `@include core()`** — the first `theme()` in a stylesheet emits the core styles. In a stylesheet that gets them elsewhere, such as a component stylesheet or one next to a prebuilt theme, pass `$exclude: (core)` to `theme()`
 7. **Component themes use `@include tokens($theme)`** inside a selector to emit CSS custom properties
 8. **For compound components**, follow the full checklist returned by `get_component_design_tokens` — theme each child component with its scoped selector
 9. **No hardcoded colors after palette generation** — see [No Hardcoded Colors After Palette Generation](#no-hardcoded-colors-after-palette-generation); raw hex/RGB/HSL is only acceptable in the initial palette seed values

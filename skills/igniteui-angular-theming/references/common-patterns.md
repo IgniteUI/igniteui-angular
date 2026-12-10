@@ -16,7 +16,6 @@
 $light-palette: palette($primary: #1976D2, $secondary: #FF9800, $surface: #FAFAFA);
 $dark-palette: palette($primary: #90CAF9, $secondary: #FFB74D, $surface: #121212);
 
-@include core();
 @include typography($font-family: $material-typeface, $type-scale: $material-type-scale);
 
 // Light is default
@@ -30,14 +29,13 @@ $dark-palette: palette($primary: #90CAF9, $secondary: #FFB74D, $surface: #121212
 
 ## Scoping a Theme to a Container
 
-A scoped `theme()` call can use a different palette, a different design system, or both. Call `core()` once globally. When the scoped theme uses a different design system, also include `typography()` with that design system's typeface and type scale inside the scope.
+A scoped `theme()` call can use a different palette, a different design system, or both. The first `theme()` in the stylesheet emits the core styles once, so a scoped theme in the same stylesheet also gets the structure and typography of its design system. When the scoped theme uses a different design system, also include `typography()` with that design system's typeface and type scale inside the scope.
 
 ```scss
 @use 'igniteui-angular/theming' as *;
 
 $admin-palette: palette($primary: #7C4DFF, $secondary: #FF9800, $surface: #FFFFFF);
 
-@include core();
 @include typography($font-family: $material-typeface, $type-scale: $material-type-scale);
 @include theme($palette: $default-palette, $schema: $light-material-schema);
 

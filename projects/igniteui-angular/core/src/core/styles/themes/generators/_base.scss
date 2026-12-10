@@ -41,10 +41,10 @@
 $_shared-parts: (core, palette, elevations, markers);
 
 /// Generates an Ignite UI for Angular global theme.
-/// The first call in a compilation also emits the core styles, at the root of the stylesheet.
+/// The first call in a stylesheet also emits the core styles, at the root of the stylesheet. See `core()` for what they are.
 /// @param {Map} $palette - An palette to be used by the global theme.
 /// @param {Map} $schema [$light-material-schema] - The schema used as basis for styling the components.
-/// @param {List} $exclude [( )] - A list of igx components to be excluded from the global theme styles. It also takes the parts of the theme: `core`, `palette`, `elevations` and `markers`. Exclude `core` in a component stylesheet.
+/// @param {List} $exclude [( )] - A list of igx components to be excluded from the global theme styles. It also takes the parts of the theme: `core`, `palette`, `elevations` and `markers`. Exclude `core` in a stylesheet that gets the core styles elsewhere, such as a component stylesheet or a stylesheet next to a prebuilt theme. A theme without them sets the custom properties only, without the structure and typography of its design system.
 /// @param {Number} $roundness [null] - Sets the global roundness factor (the value can be any decimal fraction between 0 and 1) for all components.
 /// @param {Boolean} $elevation [true] - Turns on/off elevations for all components in the theme.
 /// @param {Map} $elevations [null] - The elevation map to be used by all component themes. By default, the elevations of the schema's design system.

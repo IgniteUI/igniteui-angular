@@ -403,7 +403,17 @@
     }
 }
 
-/// Emits the core styles. `theme()` emits them on its first call, so `core()` is no longer needed before it.
+/// Emits the core styles, which a page needs once, whatever its themes:
+/// the `[hidden]` rule, the `box-sizing` of the components, the registered custom properties,
+/// the sizing and spacing tokens, the print layout, and the selectors of the components that
+/// a theme styles through placeholders, such as buttons, labels, ripples and tooltips.
+/// The selectors apply to every theme in the stylesheet, so a theme in a scope also emits the
+/// structure and typography of its design system for those components.
+///
+/// `theme()` emits the core styles on its first call in a stylesheet, so `core()` is no longer
+/// needed before it. A stylesheet that gets the core styles elsewhere, such as from a prebuilt
+/// theme or the app's global stylesheet, passes `$exclude: (core)` to `theme()`. Its themes then
+/// set the custom properties only.
 /// @deprecated Use `theme()`, which takes `$print-layout` and `$enhanced-accessibility`.
 /// @param {boolean} $print-layout [true] - Activates the printing styles of the components.
 /// @param {boolean} $enhanced-accesibility [false] - Switches component colors and other properties to more accessible values.
