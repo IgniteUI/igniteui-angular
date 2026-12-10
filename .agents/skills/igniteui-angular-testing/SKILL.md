@@ -12,7 +12,7 @@ Quick-reference card for the core test commands for the main igniteui-angular li
 ## Prerequisites
 
 - Run `npm install` at the repo root.
-- Install the Playwright browser once: `npx playwright install chromium` (CI runs `npx playwright install`). Vitest launches Playwright's own Chromium, so no system Chrome is needed. Leave `CHROME_BIN` unset (a Karma-era leftover): the unit-test builder passes it to Playwright as the Chromium executable when present.
+- Install the Playwright browser once: `npx playwright install chromium` (CI installs only the headless shell, `npx playwright install --only-shell chromium`, which headless runs use). Vitest launches Playwright's own Chromium, so no system Chrome is needed. Leave `CHROME_BIN` unset (a Karma-era leftover): the unit-test builder passes it to Playwright as the Chromium executable when present.
 - Headless vs. headed: `test:lib` passes `--browsers=chromiumHeadless`; a plain `ng test` uses the `chromium` default from `angular.json` (headed locally, headless when `CI` is set). Add `--browsers=chromiumHeadless` on machines without a display.
 - The `test:lib*`, `test:extras*`, and `test:elements*` scripts run `npm run build:styles:components` first. When you call `ng test` directly, run that script once beforehand (and again after component SCSS changes).
 - Schematics tests normally run from source and do not require a build first. Only run `npm run build:schematics` and `npm run build:migrations` when you specifically want to validate the compiled schematics or migrations output.
@@ -65,6 +65,8 @@ ng test igniteui-angular --no-watch --include 'projects/igniteui-angular/grids/g
 ```
 
 Combine `--include` with `--filter '<regex>'` to narrow further by suite or test name, e.g. the grid performance specs: `--include 'projects/igniteui-angular/grids/grid/**/*.spec.ts' --filter '#perf'`.
+
+CI splits the library suite into parallel shards with the `IGX_SHARD=<index>/<count>` environment variable, which `vitest.config.ts` passes to Vitest (the unit-test builder has no `--shard` option). To reproduce a CI shard locally, run `IGX_SHARD=2/4 npm run test:lib`. The shards are balanced by the run times recorded in `projects/igniteui-angular/test-utils/spec-durations.json`; refresh that file after big changes to the specs (run `npm run test:coverage -- --reporters=json --output-file=<report>`, then `node scripts/balance-shards.mjs <report>`). Record the times with coverage, as CI runs: coverage slows some specs much more than others, so times without it split the shards unevenly. The files of a shard share browser pages, so a spec that passes alone but fails in its shard usually depends on state another spec file left behind.
 
 ### Decision Guide
 

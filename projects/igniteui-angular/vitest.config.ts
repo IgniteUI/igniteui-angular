@@ -1,11 +1,12 @@
 // projects/igniteui-angular/vitest.config.ts
 import { defineConfig, mergeConfig, type Plugin } from 'vitest/config';
-import type { BrowserCommand } from 'vitest/node';
+import { BaseSequencer, type BrowserCommand, type TestSpecification } from 'vitest/node';
 import { readFileSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileAsync } from 'sass-embedded';
+import { assignShards, SPEC_DURATIONS_FILE, specKey } from '../../scripts/balance-shards.mjs';
 import { perfProbeOptions } from './test-utils/perf-probe.node';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -34,6 +35,17 @@ const localWorkers = Math.max(1, Math.min(availableParallelism() - 1, Math.floor
 const moveMouseOffPage: BrowserCommand<[]> = async (context) => {
     await context.page.mouse.move(-1, -1);
 };
+
+// Vitest shards by file count, but a grid spec runs ~100x longer than a pipe spec, so the IGX_SHARD shards are
+// balanced by the run times in test-utils/spec-durations.json (the testing skill says how to refresh it).
+class DurationShardSequencer extends BaseSequencer {
+    public override async shard(files: TestSpecification[]): Promise<TestSpecification[]> {
+        const { index, count } = this.ctx.config.shard!;
+        const durations = JSON.parse(readFileSync(SPEC_DURATIONS_FILE, 'utf-8')) as Record<string, number>;
+        const mine = new Set(assignShards(files.map(file => specKey(file.moduleId)), count, durations)[index - 1]);
+        return files.filter(file => mine.has(specKey(file.moduleId)));
+    }
+}
 
 // Since Angular nukes everything aside from `resolve, test, optimizeDeps and plugins` from the custom config,
 // we have to inject the theme scss file as a plugin instead of a `css` configuration.
@@ -66,6 +78,8 @@ const config = defineConfig({
   },
   test: {
     ...(process.env['CI'] ? {} : { maxWorkers: localWorkers }),
+    // IGX_SHARD=<index>/<count>: the unit-test builder has no --shard option, so CI passes the shard here.
+    ...(process.env['IGX_SHARD'] ? { shard: process.env['IGX_SHARD'], sequence: { sequencer: DurationShardSequencer } } : {}),
     // IGX_LONG_STACKS=1 keeps zone.js long stack traces (see test-setup.ts) for debugging async failures.
     provide: { longStacks: !!process.env['IGX_LONG_STACKS'] },
     restoreMocks: true,
