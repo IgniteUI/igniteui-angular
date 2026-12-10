@@ -168,7 +168,7 @@ Apply these conventions to new components, directives, and pipes:
 - Skip steps in the implementation.
 - Commit secrets, tokens, or credentials.
 - Introduce `eval()` or dynamic code execution.
-- Modify `package.json`, `package-lock.json`, or any other dependency manifest or lock file. If a dependency change appears truly necessary, ask for approval first. Never commit `package-lock.json` unless you have been explicitly approved to make dependency changes — committing unintended lock file changes can break builds. CI fails a pull request that changes these files until a maintainer approves it with the `dependencies` label.
+- Modify `package.json`, `package-lock.json`, or any other dependency manifest or lock file. If a dependency change appears truly necessary, ask for approval first. Never commit `package-lock.json` unless you have been explicitly approved to make dependency changes — committing unintended lock file changes can break builds. CI does not run on a pull request that changes these files until a maintainer approves the run.
 
 ### Ask First
 
