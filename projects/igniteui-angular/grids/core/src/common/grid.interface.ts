@@ -936,7 +936,11 @@ export interface GridType extends IGridDataBindable {
     deselectColumns(columns: string[] | ColumnType[]): void;
     selectColumns(columns: string[] | ColumnType[]): void;
     selectedColumns(): ColumnType[];
-    refreshSearch(updateActiveInfo?: boolean, endEdit?: boolean): Promise<IGridSearchResult>;
+    /** @deprecated in version 22.4.0. Use `refreshSearchAsync` instead. */
+    refreshSearch(): void;
+    refreshSearchAsync(updateActiveInfo?: boolean, endEdit?: boolean): Promise<IGridSearchResult>;
+    /** @hidden @internal */
+    updateSearch(): void;
     clearSearch(): void;
     /** @hidden @internal */
     scrollToSearchMatch(row: any, column: string): void;

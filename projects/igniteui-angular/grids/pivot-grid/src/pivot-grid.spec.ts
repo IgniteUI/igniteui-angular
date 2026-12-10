@@ -2356,9 +2356,9 @@ describe('IgxPivotGrid #pivotGrid', () => {
                 expect(pivotGrid.unpinRow('All')).toBeUndefined();
                 expect(pivotGrid.isRecordPinnedByIndex(0)).toBe(false);
                 expect(pivotGrid.endEdit(true)).toBeUndefined();
-                expect((await pivotGrid.findNext('Clothing')).matchCount).toBe(0);
-                expect((await pivotGrid.findPrev('Clothing')).matchCount).toBe(0);
-                expect((await pivotGrid.refreshSearch()).matchCount).toBe(0);
+                expect((await pivotGrid.findNextAsync('Clothing')).matchCount).toBe(0);
+                expect((await pivotGrid.findPrevAsync('Clothing')).matchCount).toBe(0);
+                expect((await pivotGrid.refreshSearchAsync()).matchCount).toBe(0);
                 pivotGrid.toggleColumnVisibility({ column, newValue: true });
                 fixture.detectChanges();
 

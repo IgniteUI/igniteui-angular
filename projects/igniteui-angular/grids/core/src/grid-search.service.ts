@@ -290,6 +290,11 @@ export class IgxGridSearchService implements OnDestroy {
     private lastProgress = -Infinity;
     private destroyed = false;
     private pendingRestart: { updateActiveInfo: boolean } | null = null;
+    /**
+     * Set by the deprecated synchronous methods: the search and its restarts search all records in the call, as
+     * before the search was sliced. The asynchronous methods clear it.
+     */
+    private blocking = false;
 
     /** The public `lastSearchInfo`. */
     public get info(): ISearchInfo {
@@ -301,8 +306,11 @@ export class IgxGridSearchService implements OnDestroy {
         return this._cellInfo;
     }
 
-    /** `findNext` (1) and `findPrev` (-1). */
-    public find(text: string, increment: number, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+    /**
+     * `findNext` (1) and `findPrev` (-1). With `blocking`, all records are searched in the call and the returned
+     * promise is already resolved.
+     */
+    public find(text: string, increment: number, caseSensitive?: boolean, exactMatch?: boolean, blocking = false): Promise<IGridSearchResult> {
         const caseSensitiveResolved = !!caseSensitive;
         const exactMatchResolved = !!exactMatch;
         // the grid is not set before its ngOnInit
@@ -310,6 +318,7 @@ export class IgxGridSearchService implements OnDestroy {
             return Promise.resolve(this.createResult(createSearchInfo(text ?? '', caseSensitiveResolved, exactMatchResolved), false));
         }
 
+        this.blocking = blocking;
         this.grid.crudService.endEdit(false);
 
         if (!text) {
@@ -333,17 +342,21 @@ export class IgxGridSearchService implements OnDestroy {
             this.highlightRenderedCells(text, caseSensitiveResolved, exactMatchResolved);
             this.startScan(true);
         } else {
+            if (blocking && !this.scan.done) {
+                this.completeScan(this.scan);
+            }
             this.navigate(increment);
         }
 
         return this.waitForResult();
     }
 
-    /** `refreshSearch()`: always rescans. */
-    public refresh(updateActiveInfo?: boolean, endEdit = true): Promise<IGridSearchResult> {
-        if (!this._info.searchText || !this.grid.rowList) {
+    /** `refreshSearch()`: always rescans. With `blocking`, in the call. */
+    public refresh(updateActiveInfo?: boolean, endEdit = true, blocking = false): Promise<IGridSearchResult> {
+        if (!this._info.searchText || !this.grid?.rowList) {
             return Promise.resolve(this.createResult(this._info, false));
         }
+        this.blocking = blocking;
         if (endEdit) {
             this.grid.crudService.endEdit(false);
         }
@@ -358,6 +371,11 @@ export class IgxGridSearchService implements OnDestroy {
         }
         if (endEdit) {
             this.grid.crudService.endEdit(false);
+        }
+        if (this.blocking) {
+            // as before the search was sliced: rescan in the call, also when nothing changed
+            this.restart(!!updateActiveInfo);
+            return;
         }
         const scan = this.scan;
         if (!rescan && scan && this.isSameScan(scan)) {
@@ -499,7 +517,7 @@ export class IgxGridSearchService implements OnDestroy {
         info.matchCount = 0;
         info.complete = false;
 
-        this.runSlice(scan, !this.hooks.canSchedule);
+        this.runSlice(scan, this.blocking || !this.hooks.canSchedule);
 
         const index = this.pickTarget(scan);
         if (index !== undefined) {
@@ -521,7 +539,8 @@ export class IgxGridSearchService implements OnDestroy {
     }
 
     private onSlice(scan: ISearchScan) {
-        if (this.scan !== scan || this.destroyed || this.pendingRestart) {
+        // done: a blocking call searched the rest of the records
+        if (this.scan !== scan || scan.done || this.destroyed || this.pendingRestart) {
             return;
         }
         this.runSlice(scan, false);
@@ -545,6 +564,16 @@ export class IgxGridSearchService implements OnDestroy {
         if (!scan.done) {
             this.scheduleSlice(scan);
         }
+    }
+
+    /** Searches the rest of the records in the call. */
+    private completeScan(scan: ISearchScan) {
+        this.runSlice(scan, true);
+        const index = this.pickTarget(scan);
+        if (index !== undefined) {
+            this.applyTarget(index);
+        }
+        this.finish();
     }
 
     private finish() {

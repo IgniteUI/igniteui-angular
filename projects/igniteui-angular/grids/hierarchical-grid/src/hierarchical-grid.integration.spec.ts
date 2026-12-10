@@ -1242,7 +1242,7 @@ describe('IgxHierarchicalGrid Integration #hGrid', () => {
         });
 
         it('should search in both pinned and unpinned rows.', async () => {
-            let findCount = (await hierarchicalGrid.findNext('Product: A0')).matchCount;
+            let findCount = (await hierarchicalGrid.findNextAsync('Product: A0')).matchCount;
             fixture.detectChanges();
 
             let spans = fixture.debugElement.queryAll(By.css('.igx-highlight'));
@@ -1254,7 +1254,7 @@ describe('IgxHierarchicalGrid Integration #hGrid', () => {
             fixture.detectChanges();
             expect(hierarchicalGrid.pinnedRows.find(r => r.key === '0')).toBeDefined();
 
-            findCount = (await hierarchicalGrid.findNext('Product: A0')).matchCount;
+            findCount = (await hierarchicalGrid.findNextAsync('Product: A0')).matchCount;
             fixture.detectChanges();
 
             spans = fixture.debugElement.queryAll(By.css('.igx-highlight'));

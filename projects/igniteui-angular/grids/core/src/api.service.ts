@@ -393,7 +393,7 @@ export class GridBaseAPIService<T extends GridType> implements GridServiceType {
         // Data needs to be recalculated if transactions are in place
         // If no transactions, `data` will be a reference to the grid getter, otherwise it will be stale
         const dataAfterDelete = grid.transactions.enabled ? grid.dataWithAddedInTransactionRows : data;
-        grid.refreshSearch();
+        grid.updateSearch();
         if (dataAfterDelete.length % grid.perPage === 0 && dataAfterDelete.length / grid.perPage - 1 < grid.page && grid.page !== 0) {
             grid.page--;
         }

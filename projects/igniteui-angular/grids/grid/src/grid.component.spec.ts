@@ -3581,11 +3581,11 @@ describe('IgxGrid Component Tests #grid', () => {
             fix.detectChanges();
             const grid = fix.componentInstance.grid;
 
-            expect((await grid.findNext('2')).matchCount).toBeGreaterThan(0);
+            expect((await grid.findNextAsync('2')).matchCount).toBeGreaterThan(0);
             fix.detectChanges();
             expect(grid.lastSearchInfo.searchText).toBe('2');
 
-            expect((await grid.findNext('')).matchCount).toBe(0);
+            expect((await grid.findNextAsync('')).matchCount).toBe(0);
             fix.detectChanges();
             expect(grid.lastSearchInfo.searchText).toBe('');
             expect(grid.lastSearchInfo.matchCount).toBe(0);

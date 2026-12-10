@@ -428,7 +428,7 @@ describe('Row Pinning #grid', () => {
             fix.detectChanges();
             expect(grid.pinnedRows.length).toBe(1);
 
-            let finds = (await grid.findNext('mari')).matchCount;
+            let finds = (await grid.findNextAsync('mari')).matchCount;
             fix.detectChanges();
 
             const fixNativeElement = fix.debugElement.nativeElement;
@@ -436,7 +436,7 @@ describe('Row Pinning #grid', () => {
             expect(spans.length).toBe(2);
             expect(finds).toEqual(3);
 
-            finds = (await grid.findNext('antonio')).matchCount;
+            finds = (await grid.findNextAsync('antonio')).matchCount;
             fix.detectChanges();
 
             spans = fixNativeElement.querySelectorAll('.igx-highlight');
@@ -449,7 +449,7 @@ describe('Row Pinning #grid', () => {
             fix.detectChanges();
             expect(grid.pinnedRows.length).toBe(2);
 
-            finds = (await grid.findNext('antonio')).matchCount;
+            finds = (await grid.findNextAsync('antonio')).matchCount;
             fix.detectChanges();
 
             spans = fixNativeElement.querySelectorAll('.igx-highlight');
@@ -458,14 +458,14 @@ describe('Row Pinning #grid', () => {
         });
 
         it('should search with bottom row pinning and no pinned rows.', async () => {
-            const expected = (await grid.findNext('mari')).matchCount;
+            const expected = (await grid.findNextAsync('mari')).matchCount;
             expect(expected).toBeGreaterThan(0);
             grid.clearSearch();
             fix.componentInstance.pinningConfig = { columns: ColumnPinningPosition.Start, rows: RowPinningPosition.Bottom };
             fix.detectChanges();
             expect(grid.pinnedRows.length).toBe(0);
 
-            expect((await grid.findNext('mari')).matchCount).toBe(expected);
+            expect((await grid.findNextAsync('mari')).matchCount).toBe(expected);
         });
 
         it('should allow pinning onInit', () => {

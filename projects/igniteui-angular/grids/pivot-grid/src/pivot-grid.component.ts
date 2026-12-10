@@ -1632,21 +1632,42 @@ export class IgxPivotGridComponent extends IgxGridBaseDirective implements OnIni
     /**
     * @hidden @internal
     */
-    public override refreshSearch(_updateActiveInfo?: boolean, _endEdit = true): Promise<IGridSearchResult> {
+    public override refreshSearch(_updateActiveInfo?: boolean, _endEdit = true): number {
+        return 0;
+    }
+
+    /**
+    * @hidden @internal
+    */
+    public override findNext(_text: string, _caseSensitive?: boolean, _exactMatch?: boolean): number {
+        return 0;
+    }
+
+    /**
+    * @hidden @internal
+    */
+    public override findPrev(_text: string, _caseSensitive?: boolean, _exactMatch?: boolean): number {
+        return 0;
+    }
+
+    /**
+    * @hidden @internal
+    */
+    public override refreshSearchAsync(_updateActiveInfo?: boolean, _endEdit = true): Promise<IGridSearchResult> {
         return Promise.resolve(this.noSearchResult(''));
     }
 
     /**
     * @hidden @internal
     */
-    public override findNext(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+    public override findNextAsync(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
         return Promise.resolve(this.noSearchResult(text, caseSensitive, exactMatch));
     }
 
     /**
     * @hidden @internal
     */
-    public override findPrev(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+    public override findPrevAsync(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
         return Promise.resolve(this.noSearchResult(text, caseSensitive, exactMatch));
     }
 

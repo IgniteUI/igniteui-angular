@@ -38,25 +38,15 @@ All notable changes for each version of this project will be documented in this 
         <igx-splitter style="--ig-size: var(--ig-size-large)">...</igx-splitter>
         ```
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
-    - The search no longer blocks the page. `findNext`, `findPrev` and `refreshSearch` search the records in short slices, between frames. The matches in the rendered cells are highlighted and the first match is activated inside the call, as before; the rest of the records are searched afterwards. Previously a search over 1,000,000 records blocked the page for about 3 seconds on every keystroke.
-    - Added the `searchProgress` output. It is emitted while a search runs, with the matches found so far (`ISearchProgressEventArgs`: `searchText`, `matchCount`, `activeMatchIndex` and `complete`), throttled to one event per 100 ms, when a requested match that was not found yet is activated, and once more with `complete: true` when all records have been searched. It is never emitted synchronously, inside the call that started the search.
-    - Added `IGridSearchResult`, the value the promises of `findNext`, `findPrev` and `refreshSearch` resolve with, and `ISearchInfo.complete`, which is `false` while a search runs.
-
-### Breaking Changes
-
-- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
-    - `findNext`, `findPrev` and `refreshSearch` return a `Promise<IGridSearchResult>` instead of the match count. The promise resolves when all records have been searched, with the final count. It never rejects: when another search, `clearSearch()` or the destruction of the grid stops the search, it resolves with `cancelled: true` and the count found so far.
+    - Added `findNextAsync`, `findPrevAsync` and `refreshSearchAsync`, a search that does not block the page. They search the records in short slices, between frames. The matches in the rendered cells are highlighted and the first match is activated inside the call; the rest of the records are searched afterwards. Previously a search over 1,000,000 records blocked the page for about 3 seconds on every keystroke.
 
         ```typescript
-        // Before
-        const count = this.grid.findNext('financial');
-
-        // After
-        const { matchCount } = await this.grid.findNext('financial');
+        const { matchCount, cancelled } = await this.grid.findNextAsync('financial');
         ```
 
-        Code that uses the returned value as a number no longer compiles (for example `const count: number = grid.findNext(...)`, or `if (grid.findNext(...))`, which is always true). Calls that ignore the returned value keep working.
-    - `lastSearchInfo.matchCount` and `lastSearchInfo.matchInfoCache` hold the matches found so far until `lastSearchInfo.complete` is `true`. This applies right after `findNext`, `findPrev` or `refreshSearch`, and right after filtering, sorting, paging, pinning or editing while a search is active, because these restart the search. Read the count from the resolved promise or from `searchProgress` instead.
+        The returned promise resolves with an `IGridSearchResult` when all records have been searched, with the final count. It never rejects: when another search, `clearSearch()` or the destruction of the grid stops the search, it resolves with `cancelled: true` and the count found so far. Until then, `lastSearchInfo.matchCount` and `lastSearchInfo.matchInfoCache` hold the matches found so far, and the new `lastSearchInfo.complete` is `false`. Filtering, sorting, paging, pinning and editing restart the search in slices as well.
+    - Added the `searchProgress` output. It is emitted while a search runs, with the matches found so far (`ISearchProgressEventArgs`: `searchText`, `matchCount`, `activeMatchIndex` and `complete`), throttled to one event per 100 ms, when a requested match that was not found yet is activated, and once more with `complete: true` when all records have been searched. It is never emitted synchronously, inside the call that started the search.
+    - **Deprecation** - `findNext`, `findPrev` and `refreshSearch` are deprecated in favor of `findNextAsync`, `findPrevAsync` and `refreshSearchAsync`. They work as before: they search all records in the call and return the match count, and after them filtering, sorting, paging, pinning and editing search all records again in the call.
 
 ### Behavioral Changes
 

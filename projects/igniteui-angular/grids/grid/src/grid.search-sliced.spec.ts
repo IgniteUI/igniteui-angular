@@ -39,7 +39,9 @@ const searchData = () => [
 @Component({
     template: `
         <!-- before the grid, so that a change made by the grid's pipes would throw NG0100 -->
-        <span class="search-info">{{ grid.lastSearchInfo.activeMatchIndex }} of {{ grid.lastSearchInfo.matchCount }}{{ grid.lastSearchInfo.complete ? '' : '+' }}</span>
+        @if (showSearchInfo) {
+            <span class="search-info">{{ grid.lastSearchInfo.activeMatchIndex }} of {{ grid.lastSearchInfo.matchCount }}{{ grid.lastSearchInfo.complete ? '' : '+' }}</span>
+        }
         <igx-grid #grid [data]="data" primaryKey="ID" width="600px" height="300px" [cellMergeMode]="'always'"
             [mergeStrategy]="mergeStrategy" (searchProgress)="onSearchProgress($event)">
             <igx-column field="ID" dataType="number"></igx-column>
@@ -59,6 +61,7 @@ class SlicedSearchComponent {
     public paging = false;
     public perPage = 5;
     public mergeCity = false;
+    public showSearchInfo = true;
     public mergeStrategy: IGridMergeStrategy = new DefaultMergeStrategy();
     public progress: ISearchProgressEventArgs[] = [];
     /** Bound in the template, so that a listener that runs during change detection would throw NG0100. */
@@ -87,7 +90,7 @@ class SearchOnInitComponent extends SlicedSearchComponent implements AfterViewIn
     public result: Promise<IGridSearchResult>;
 
     public ngAfterViewInit() {
-        this.result = this.grid.findNext('an');
+        this.result = this.grid.findNextAsync('an');
     }
 }
 
@@ -144,7 +147,7 @@ describe('IgxGrid - sliced search #grid', () => {
     async function blockingResult(text: string, steps: Step[]) {
         hooks.recordsPerSlice = Infinity;
         for (const step of steps) {
-            await (step === 'next' ? grid.findNext(text) : grid.findPrev(text));
+            await (step === 'next' ? grid.findNextAsync(text) : grid.findPrevAsync(text));
         }
         const result = { match: activeMatch(), index: grid.lastSearchInfo.activeMatchIndex, count: grid.lastSearchInfo.matchCount };
         grid.clearSearch();
@@ -162,7 +165,7 @@ describe('IgxGrid - sliced search #grid', () => {
         it('should resolve with the final count, the same as the blocking search', async () => {
             const expected = await blockingResult('an', ['next']);
 
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             expect(grid.lastSearchInfo.complete).toBe(false);
             expect(grid.lastSearchInfo.matchCount).toBeLessThan(expected.count);
             expect(hooks.pendingSlices).toBe(1);
@@ -178,7 +181,7 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should activate the first match synchronously, in the call', () => {
-            grid.findNext('an');
+            grid.findNextAsync('an');
 
             expect(grid.lastSearchInfo.complete).toBe(false);
             expect(grid.lastSearchInfo.activeMatchIndex).toBe(0);
@@ -186,8 +189,8 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should resolve right away with 0 for calls that do not search', async () => {
-            await expect(grid.findNext('')).resolves.toMatchObject({ matchCount: 0, cancelled: false });
-            await expect(grid.refreshSearch()).resolves.toMatchObject({ matchCount: 0, cancelled: false });
+            await expect(grid.findNextAsync('')).resolves.toMatchObject({ matchCount: 0, cancelled: false });
+            await expect(grid.refreshSearchAsync()).resolves.toMatchObject({ matchCount: 0, cancelled: false });
             expect(hooks.pendingSlices).toBe(0);
         });
 
@@ -195,7 +198,7 @@ describe('IgxGrid - sliced search #grid', () => {
             fix = TestBed.createComponent(SlicedSearchComponent);
             const notRendered = fix.componentInstance.grid;
 
-            await expect(notRendered.findNext('an')).resolves.toMatchObject({ searchText: 'an', matchCount: 0, cancelled: false });
+            await expect(notRendered.findNextAsync('an')).resolves.toMatchObject({ searchText: 'an', matchCount: 0, cancelled: false });
         });
 
         it('should complete in the call when slices cannot be scheduled (SSR)', async () => {
@@ -216,11 +219,69 @@ describe('IgxGrid - sliced search #grid', () => {
             const expected = searchData().filter(r => /an/i.test(r.Name)).length +
                 searchData().filter(r => /an/i.test(r.City)).length;
 
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
 
             expect(grid.lastSearchInfo.complete).toBe(true);
             expect(grid.lastSearchInfo.matchCount).toBe(expected);
             await expect(result).resolves.toMatchObject({ matchCount: expected });
+        });
+    });
+
+    describe('Deprecated synchronous methods', () => {
+        // they search again inside the grid's pipes, as before the search was sliced, which throws NG0100 for a
+        // binding before the grid
+        beforeEach(() => create(component => component.showSearchInfo = false));
+
+        const sortByCity = () => {
+            grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
+            fix.detectChanges();
+        };
+
+        it('should search all records in the call and return the count', async () => {
+            const expected = await blockingResult('an', ['next', 'next', 'prev', 'prev']);
+
+            expect(grid.findNext('an')).toBe(expected.count);
+            expect(grid.lastSearchInfo.complete).toBe(true);
+            expect(hooks.pendingSlices).toBe(0);
+            grid.findNext('an');
+            grid.findPrev('an');
+            expect(grid.findPrev('an')).toBe(expected.count);
+
+            expect(slicedResult()).toEqual(expected);
+        });
+
+        it('should search all records again in the call when the data is sorted', () => {
+            const count = grid.findNext('an');
+            grid.findNext('an');
+            expect(activeMatch()).toBe('2/Name/0');
+
+            sortByCity();
+
+            expect(hooks.pendingSlices).toBe(0);
+            expect(grid.lastSearchInfo.complete).toBe(true);
+            expect(grid.lastSearchInfo.matchCount).toBe(count);
+            expect(activeMatch()).toBe('2/Name/0');
+            expect(grid.lastSearchInfo.matchInfoCache[grid.lastSearchInfo.activeMatchIndex].row.ID).toBe(2);
+        });
+
+        it('should search all records again on the grid\'s repaint, as before the search was sliced', () => {
+            expect(grid.findNext('Tom')).toBe(1);
+
+            grid.data[0].Name = 'Tommy';
+            grid.notifyChanges(true);
+            fix.detectChanges();
+
+            expect(grid.lastSearchInfo.matchCount).toBe(2);
+            expect(hooks.pendingSlices).toBe(0);
+        });
+
+        it('should return the count of refreshSearch in the call', () => {
+            expect(grid.refreshSearch()).toBe(0);
+            grid.findNext('Tom');
+
+            grid.data[0].Name = 'Tommy';
+            expect(grid.refreshSearch()).toBe(2);
+            expect(hooks.pendingSlices).toBe(0);
         });
     });
 
@@ -230,10 +291,10 @@ describe('IgxGrid - sliced search #grid', () => {
         it('should activate a match past the found ones when a slice finds it', async () => {
             const expected = await blockingResult('an', ['next', 'next', 'next', 'next']);
 
-            grid.findNext('an');
-            grid.findNext('an');
-            grid.findNext('an');
-            grid.findNext('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
             expect(grid.lastSearchInfo.activeMatchIndex).toBeLessThan(expected.index);
 
             while (grid.lastSearchInfo.activeMatchIndex !== expected.index && hooks.pendingSlices) {
@@ -251,7 +312,7 @@ describe('IgxGrid - sliced search #grid', () => {
             const steps: Step[] = ['next', 'next', 'next', 'next', 'next', 'next', 'next'];
             const expected = await blockingResult('an', steps);
 
-            steps.forEach(() => grid.findNext('an'));
+            steps.forEach(() => grid.findNextAsync('an'));
             hooks.runAllSlices();
             await flush();
 
@@ -262,7 +323,7 @@ describe('IgxGrid - sliced search #grid', () => {
             const steps: Step[] = ['next', 'next', 'next', 'next', 'next', 'prev'];
             const expected = await blockingResult('an', steps);
 
-            steps.forEach(step => step === 'next' ? grid.findNext('an') : grid.findPrev('an'));
+            steps.forEach(step => step === 'next' ? grid.findNextAsync('an') : grid.findPrevAsync('an'));
             hooks.runAllSlices();
             await flush();
 
@@ -272,8 +333,8 @@ describe('IgxGrid - sliced search #grid', () => {
         it('should activate the last match after the search completes for findPrev from the first match', async () => {
             const expected = await blockingResult('an', ['next', 'prev']);
 
-            grid.findNext('an');
-            const result = grid.findPrev('an');
+            grid.findNextAsync('an');
+            const result = grid.findPrevAsync('an');
             expect(activeMatch()).toBe('1/Name/0');
 
             hooks.runNextSlice();
@@ -288,7 +349,7 @@ describe('IgxGrid - sliced search #grid', () => {
             const steps: Step[] = ['next', 'prev', 'prev', 'next', 'next'];
             const expected = await blockingResult('an', steps);
 
-            steps.forEach(step => step === 'next' ? grid.findNext('an') : grid.findPrev('an'));
+            steps.forEach(step => step === 'next' ? grid.findNextAsync('an') : grid.findPrevAsync('an'));
             hooks.runAllSlices();
             await flush();
 
@@ -306,7 +367,7 @@ describe('IgxGrid - sliced search #grid', () => {
             for (const steps of sequences) {
                 const expected = await blockingResult('an', steps);
 
-                steps.forEach(step => step === 'next' ? grid.findNext('an') : grid.findPrev('an'));
+                steps.forEach(step => step === 'next' ? grid.findNextAsync('an') : grid.findPrevAsync('an'));
                 hooks.runAllSlices();
                 await flush();
 
@@ -316,26 +377,26 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should navigate through the found matches synchronously while the search runs', () => {
-            grid.findNext('an');
+            grid.findNextAsync('an');
             hooks.runNextSlice();
             hooks.runNextSlice();
 
-            grid.findNext('an');
+            grid.findNextAsync('an');
             expect(grid.lastSearchInfo.activeMatchIndex).toBe(1);
             expect(activeMatch()).toBe('2/Name/0');
 
-            grid.findPrev('an');
+            grid.findPrevAsync('an');
             expect(grid.lastSearchInfo.activeMatchIndex).toBe(0);
             expect(activeMatch()).toBe('1/Name/0');
         });
 
         it('should clear the previous active highlight when the first slice of a new text finds no match', async () => {
-            const previous = grid.findNext('Anna');
+            const previous = grid.findNextAsync('Anna');
             hooks.runAllSlices();
             await previous;
             expect(activeMatch()).toBe('1/Name/0');
 
-            grid.findNext('Tom');
+            grid.findNextAsync('Tom');
             expect(highlight.highlightGroupsMap.get(grid.id).index).toBe(-1);
             expect(activeMatch()).toBe('none');
 
@@ -346,7 +407,7 @@ describe('IgxGrid - sliced search #grid', () => {
 
         it('should scroll to a match activated later, even after the grid was scrolled', async () => {
             const scrollSpy = vi.spyOn(grid, 'scrollToSearchMatch');
-            grid.findNext('Tom');
+            grid.findNextAsync('Tom');
             expect(scrollSpy).not.toHaveBeenCalled();
 
             grid.navigateTo(0);
@@ -361,7 +422,7 @@ describe('IgxGrid - sliced search #grid', () => {
             fix.destroy();
             create(component => component.paging = true);
 
-            const result = grid.findNext('Tom');
+            const result = grid.findNextAsync('Tom');
             hooks.runAllSlices();
             await result;
             fix.detectChanges();
@@ -384,8 +445,8 @@ describe('IgxGrid - sliced search #grid', () => {
             fix.detectChanges();
             expect(grid.groupsRecords.every(g => !grid.isExpandedGroup(g))).toBe(true);
 
-            grid.findNext('an');
-            const result = grid.findPrev('an');
+            grid.findNextAsync('an');
+            const result = grid.findPrevAsync('an');
             hooks.runAllSlices();
 
             await expect(result).resolves.toMatchObject({ matchCount: expected.count, activeMatchIndex: expected.index });
@@ -400,8 +461,8 @@ describe('IgxGrid - sliced search #grid', () => {
         beforeEach(() => create());
 
         it('should resolve the promise as cancelled when a new text replaces the search', async () => {
-            const first = grid.findNext('an');
-            const second = grid.findNext('a');
+            const first = grid.findNextAsync('an');
+            const second = grid.findNextAsync('a');
 
             await expect(first).resolves.toMatchObject({ searchText: 'an', cancelled: true });
             hooks.runAllSlices();
@@ -409,7 +470,7 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should resolve the promise as cancelled on clearSearch', async () => {
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             grid.clearSearch();
 
             await expect(result).resolves.toMatchObject({ searchText: 'an', cancelled: true });
@@ -419,7 +480,7 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should resolve the promise as cancelled when the grid is destroyed', async () => {
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             fix.destroy();
 
             await expect(result).resolves.toMatchObject({ searchText: 'an', cancelled: true });
@@ -428,9 +489,9 @@ describe('IgxGrid - sliced search #grid', () => {
 
         it('should settle the promises in call order', async () => {
             const order: string[] = [];
-            grid.findNext('a').then(r => order.push(r.searchText));
-            grid.findNext('an').then(r => order.push(r.searchText));
-            const last = grid.findNext('ann').then(r => order.push(r.searchText));
+            grid.findNextAsync('a').then(r => order.push(r.searchText));
+            grid.findNextAsync('an').then(r => order.push(r.searchText));
+            const last = grid.findNextAsync('ann').then(r => order.push(r.searchText));
             hooks.runAllSlices();
             await last;
 
@@ -439,8 +500,8 @@ describe('IgxGrid - sliced search #grid', () => {
 
         it('should not emit progress for a cancelled search', async () => {
             const progress = fix.componentInstance.progress;
-            grid.findNext('an');
-            grid.findNext('Tom');
+            grid.findNextAsync('an');
+            grid.findNextAsync('Tom');
             hooks.runAllSlices();
             await flush();
 
@@ -450,7 +511,7 @@ describe('IgxGrid - sliced search #grid', () => {
 
         it('should not emit progress after clearSearch for a search that completed', async () => {
             hooks.recordsPerSlice = Infinity;
-            grid.findNext('an');
+            grid.findNextAsync('an');
             expect(grid.lastSearchInfo.complete).toBe(true);
             grid.clearSearch();
             await flush();
@@ -460,8 +521,8 @@ describe('IgxGrid - sliced search #grid', () => {
 
         it('should not emit progress for a completed search that a new text replaced', async () => {
             hooks.recordsPerSlice = Infinity;
-            grid.findNext('an');
-            grid.findNext('Tom');
+            grid.findNextAsync('an');
+            grid.findNextAsync('Tom');
             await flush();
 
             const progress = fix.componentInstance.progress;
@@ -474,8 +535,8 @@ describe('IgxGrid - sliced search #grid', () => {
         beforeEach(() => create());
 
         it('should restart on sorting during the search and keep the active match', async () => {
-            grid.findNext('an');
-            grid.findNext('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
             expect(activeMatch()).toBe('2/Name/0');
 
             grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
@@ -490,10 +551,10 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should move a pending findNext from the active match when sorting restarts the search', async () => {
-            grid.findNext('an');
-            grid.findNext('an');
-            grid.findNext('an');
-            grid.findNext('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
             // the fourth match is not found yet: the jump waits, 3 matches after the active one
             const active = activeMatch();
             const steps = 3 - grid.lastSearchInfo.activeMatchIndex;
@@ -511,9 +572,9 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should activate the last match in the sorted data for a pending findPrev to the last match', async () => {
-            grid.findNext('an');
+            grid.findNextAsync('an');
             // the last match is not found yet
-            grid.findPrev('an');
+            grid.findPrevAsync('an');
 
             grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
             fix.detectChanges();
@@ -530,7 +591,7 @@ describe('IgxGrid - sliced search #grid', () => {
             fix.destroy();
             create(component => component.paging = true);
             const scrollSpy = vi.spyOn(grid, 'scrollToSearchMatch');
-            grid.findNext('Tom');
+            grid.findNextAsync('Tom');
             expect(scrollSpy).not.toHaveBeenCalled();
 
             // the restart searches all records in its first slice
@@ -549,8 +610,8 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should restart on filtering during the search and keep the active match', async () => {
-            const result = grid.findNext('an');
-            grid.findNext('an');
+            const result = grid.findNextAsync('an');
+            grid.findNextAsync('an');
 
             grid.filter('City', 'i', IgxStringFilteringOperand.instance().condition('contains'), true);
             fix.detectChanges();
@@ -565,7 +626,7 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should restart when a column is hidden during the search', async () => {
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             hooks.runNextSlice();
 
             grid.getColumnByName('City').hidden = true;
@@ -578,7 +639,7 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should restart when a row is pinned during the search', async () => {
-            const result = grid.findNext('Tom');
+            const result = grid.findNextAsync('Tom');
             grid.pinRow(20);
             fix.detectChanges();
             // the restart runs after change detection
@@ -590,7 +651,7 @@ describe('IgxGrid - sliced search #grid', () => {
         });
 
         it('should not restart on the grid\'s repaint when the data did not change, while refreshSearch does', async () => {
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             hooks.runAllSlices();
             await result;
             const matches = grid.lastSearchInfo.matchInfoCache;
@@ -600,26 +661,26 @@ describe('IgxGrid - sliced search #grid', () => {
             expect(grid.lastSearchInfo.matchInfoCache).toBe(matches);
             expect(hooks.pendingSlices).toBe(0);
 
-            const refreshed = grid.refreshSearch();
+            const refreshed = grid.refreshSearchAsync();
             expect(grid.lastSearchInfo.matchInfoCache).not.toBe(matches);
             hooks.runAllSlices();
             await expect(refreshed).resolves.toMatchObject({ matchCount: matches.length });
         });
 
         it('should search again on refreshSearch when the data was changed in place', async () => {
-            const result = grid.findNext('Tom');
+            const result = grid.findNextAsync('Tom');
             hooks.runAllSlices();
             await expect(result).resolves.toMatchObject({ matchCount: 1 });
 
             grid.data[0].Name = 'Tommy';
-            const refreshed = grid.refreshSearch();
+            const refreshed = grid.refreshSearchAsync();
             hooks.runAllSlices();
 
             await expect(refreshed).resolves.toMatchObject({ matchCount: 2 });
         });
 
         it('should keep the promise waiting across a restart', async () => {
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             let settled = false;
             result.then(() => settled = true);
 
@@ -661,7 +722,7 @@ describe('IgxGrid - sliced search #grid', () => {
 
         it('should not be emitted synchronously when sorting restarts the search', async () => {
             create();
-            grid.findNext('an');
+            grid.findNextAsync('an');
             await flush();
 
             const matches = grid.lastSearchInfo.matchInfoCache;
@@ -679,7 +740,7 @@ describe('IgxGrid - sliced search #grid', () => {
 
         it('should be throttled while the search runs, and the last event should be complete', async () => {
             create();
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             hooks.runAllSlices();
             const { matchCount } = await result;
             await flush();
@@ -698,10 +759,10 @@ describe('IgxGrid - sliced search #grid', () => {
             const progress = fix.componentInstance.progress;
             progress.length = 0;
 
-            grid.findNext('an');
-            grid.findNext('an');
-            grid.findNext('an');
-            grid.findNext('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
+            grid.findNextAsync('an');
             await flush();
             progress.length = 0;
             while (grid.lastSearchInfo.activeMatchIndex !== expected.index && hooks.pendingSlices) {
@@ -720,7 +781,7 @@ describe('IgxGrid - sliced search #grid', () => {
         beforeEach(() => create());
 
         it('should give the cells the search text and options without the matches', async () => {
-            const result = grid.findNext('an');
+            const result = grid.findNextAsync('an');
             fix.detectChanges();
             const cellInfo = grid.cellSearchInfo;
             const cell = grid.gridAPI.get_cell_by_index(0, 'Name') as any;
@@ -730,7 +791,7 @@ describe('IgxGrid - sliced search #grid', () => {
 
             hooks.runAllSlices();
             await result;
-            await grid.findNext('an');
+            await grid.findNextAsync('an');
             fix.detectChanges();
             expect(grid.cellSearchInfo).toBe(cellInfo);
             expect(cell._lastSearchInfo).toBe(cellInfo);
@@ -761,12 +822,12 @@ describe('IgxGrid - sliced search #grid', () => {
                 component.paging = true;
             });
 
-            const result = grid.findNext('X', false, true);
+            const result = grid.findNextAsync('X', false, true);
             hooks.runAllSlices();
             // page 0 shows one merged X (rows 3 to 5), page 1 shows the X of row 6 again
             await expect(result).resolves.toMatchObject({ matchCount: 2 });
 
-            await grid.findNext('X', false, true);
+            await grid.findNextAsync('X', false, true);
             fix.detectChanges();
             expect(grid.page).toBe(1);
             expect(activeMatch()).toBe('6/City/0');
@@ -778,7 +839,7 @@ describe('IgxGrid - sliced search #grid', () => {
                 component.mergeCity = true;
             });
 
-            const result = grid.findNext('X', false, true);
+            const result = grid.findNextAsync('X', false, true);
             expect(hooks.pendingSlices).toBe(1);
             hooks.runAllSlices();
 
@@ -796,7 +857,7 @@ describe('IgxGrid - sliced search #grid', () => {
             });
             const rendered = strategy.calls;
 
-            const result = grid.findNext('X', false, true);
+            const result = grid.findNextAsync('X', false, true);
             hooks.runAllSlices();
 
             await expect(result).resolves.toMatchObject({ matchCount: 2 });
@@ -811,7 +872,7 @@ describe('IgxGrid - sliced search #grid', () => {
                 component.mergeStrategy = new CustomMergeStrategy();
             });
 
-            const result = grid.findNext('X', false, true);
+            const result = grid.findNextAsync('X', false, true);
             hooks.runAllSlices();
 
             await expect(result).resolves.toMatchObject({ matchCount: 1 });

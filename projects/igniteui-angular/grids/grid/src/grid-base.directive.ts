@@ -5600,13 +5600,73 @@ export abstract class IgxGridBaseDirective implements GridType,
     /**
      * Finds the next occurrence of a given string in the grid and scrolls to the cell if it isn't visible.
      *
+     * @deprecated in version 22.4.0. Use `findNextAsync` instead, which does not block the page while it searches.
      * @remarks
-     * The records are searched in slices, between frames. Until `lastSearchInfo.complete` is `true`,
+     * Searches all records in the call, and returns how many times the grid contains the string.
+     * @example
+     * ```typescript
+     * this.grid.findNext("financial");
+     * ```
+     * @param text the string to search.
+     * @param caseSensitive optionally, if the search should be case sensitive (defaults to false).
+     * @param exactMatch optionally, if the text should match the entire value  (defaults to false).
+     * @returns How many times the grid contains the string.
+     */
+    public findNext(text: string, caseSensitive?: boolean, exactMatch?: boolean): number {
+        this.searchService.find(text, 1, caseSensitive, exactMatch, true);
+        return this.lastSearchInfo.matchCount;
+    }
+
+    /**
+     * Finds the previous occurrence of a given string in the grid and scrolls to the cell if it isn't visible.
+     *
+     * @deprecated in version 22.4.0. Use `findPrevAsync` instead, which does not block the page while it searches.
+     * @remarks
+     * Searches all records in the call, and returns how many times the grid contains the string.
+     * @example
+     * ```typescript
+     * this.grid.findPrev("financial");
+     * ```
+     * @param text the string to search.
+     * @param caseSensitive optionally, if the search should be case sensitive (defaults to false).
+     * @param exactMatch optionally, if the text should match the entire value (defaults to false).
+     * @returns How many times the grid contains the string.
+     */
+    public findPrev(text: string, caseSensitive?: boolean, exactMatch?: boolean): number {
+        this.searchService.find(text, -1, caseSensitive, exactMatch, true);
+        return this.lastSearchInfo.matchCount;
+    }
+
+    /**
+     * Reapplies the existing search.
+     *
+     * @deprecated in version 22.4.0. Use `refreshSearchAsync` instead, which does not block the page while it searches.
+     * @remarks
+     * Searches all records in the call, and returns how many times the grid contains the last search.
+     * @example
+     * ```typescript
+     * this.grid.refreshSearch();
+     * ```
+     * @param updateActiveInfo optionally, keep the active match active (defaults to false, which keeps its index).
+     * @param endEdit optionally, end the editing before the search (defaults to true).
+     * @returns How many times the grid contains the last search.
+     */
+    public refreshSearch(updateActiveInfo?: boolean, endEdit = true): number {
+        this.searchService.refresh(updateActiveInfo, endEdit, true);
+        return this.lastSearchInfo.matchCount;
+    }
+
+    /**
+     * Finds the next occurrence of a given string in the grid and scrolls to the cell if it isn't visible.
+     *
+     * @remarks
+     * The records are searched in slices, between frames, so the page does not freeze. The matches in the rendered
+     * cells are highlighted and the first match is activated in the call. Until `lastSearchInfo.complete` is `true`,
      * `lastSearchInfo.matchCount` holds the matches found so far. The promise never rejects: a search stopped by
      * another search, `clearSearch()` or the grid's destruction resolves with `cancelled: true`.
      * @example
      * ```typescript
-     * const { matchCount, cancelled } = await this.grid.findNext("financial");
+     * const { matchCount, cancelled } = await this.grid.findNextAsync("financial");
      * if (!cancelled) {
      *     this.status = `${this.grid.lastSearchInfo.activeMatchIndex + 1} of ${matchCount}`;
      * }
@@ -5616,7 +5676,7 @@ export abstract class IgxGridBaseDirective implements GridType,
      * @param exactMatch optionally, if the text should match the entire value  (defaults to false).
      * @returns A promise that resolves with the result of the search when all records have been searched.
      */
-    public findNext(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+    public findNextAsync(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
         return this.searchService.find(text, 1, caseSensitive, exactMatch);
     }
 
@@ -5624,19 +5684,19 @@ export abstract class IgxGridBaseDirective implements GridType,
      * Finds the previous occurrence of a given string in the grid and scrolls to the cell if it isn't visible.
      *
      * @remarks
-     * The records are searched in slices, between frames. A match not found yet (for example the last one) is
-     * activated when it is found. The promise never rejects: a search stopped by another search, `clearSearch()` or
-     * the grid's destruction resolves with `cancelled: true`.
+     * The records are searched in slices, between frames, so the page does not freeze. A match not found yet (for
+     * example the last one) is activated when it is found. The promise never rejects: a search stopped by another
+     * search, `clearSearch()` or the grid's destruction resolves with `cancelled: true`.
      * @example
      * ```typescript
-     * const { matchCount } = await this.grid.findPrev("financial");
+     * const { matchCount } = await this.grid.findPrevAsync("financial");
      * ```
      * @param text the string to search.
      * @param caseSensitive optionally, if the search should be case sensitive (defaults to false).
      * @param exactMatch optionally, if the text should match the entire value (defaults to false).
      * @returns A promise that resolves with the result of the search when all records have been searched.
      */
-    public findPrev(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+    public findPrevAsync(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
         return this.searchService.find(text, -1, caseSensitive, exactMatch);
     }
 
@@ -5644,18 +5704,27 @@ export abstract class IgxGridBaseDirective implements GridType,
      * Reapplies the existing search.
      *
      * @remarks
-     * Searches all records again, for example after the data was changed in place. Resolves right away with
-     * `matchCount: 0` when there is no search.
+     * Searches all records again in slices, for example after the data was changed in place. Resolves right away
+     * with `matchCount: 0` when there is no search.
      * @example
      * ```typescript
-     * const { matchCount } = await this.grid.refreshSearch();
+     * const { matchCount } = await this.grid.refreshSearchAsync();
      * ```
      * @param updateActiveInfo optionally, keep the active match active (defaults to false, which keeps its index).
      * @param endEdit optionally, end the editing before the search (defaults to true).
      * @returns A promise that resolves with the result of the search when all records have been searched.
      */
-    public refreshSearch(updateActiveInfo?: boolean, endEdit = true): Promise<IGridSearchResult> {
+    public refreshSearchAsync(updateActiveInfo?: boolean, endEdit = true): Promise<IGridSearchResult> {
         return this.searchService.refresh(updateActiveInfo, endEdit);
+    }
+
+    /**
+     * @hidden @internal
+     * Searches again after a change to the data, the same way as the last search call: in the call after the
+     * deprecated methods, in slices after the asynchronous ones.
+     */
+    public updateSearch() {
+        this.searchService.update();
     }
 
     /**

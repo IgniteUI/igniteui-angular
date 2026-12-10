@@ -44,14 +44,14 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             const changes = vi.fn();
             treeGrid.expansionStatesChange.subscribe(changes);
 
-            await treeGrid.findNext('ev');
-            await treeGrid.findNext('ev');
+            await treeGrid.findNextAsync('ev');
+            await treeGrid.findNextAsync('ev');
 
             expect(changes).not.toHaveBeenCalled();
         });
 
         it('Search highlights should work within tree cell', async () => {
-            let actualCount = (await treeGrid.findNext('ev')).matchCount;
+            let actualCount = (await treeGrid.findNextAsync('ev')).matchCount;
 
             // Verify total number of occurrences in treeGrid.
             verifySearchResult(fixNativeElement, 10, 0, actualCount);
@@ -67,7 +67,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             expect(activeSpan).toBe(spans[0]);
 
             // Find next
-            await treeGrid.findNext('ev');
+            await treeGrid.findNextAsync('ev');
 
             // Active highlight is still in second tree cell.
             spans = getHighlightSpans(treeCell.nativeElement);
@@ -76,7 +76,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             expect(activeSpan).toBe(spans[1]);
 
             // Find next
-            await treeGrid.findNext('ev');
+            await treeGrid.findNextAsync('ev');
 
             // Active highlight is no longer in the second tree cell.
             spans = getHighlightSpans(treeCell.nativeElement);
@@ -96,22 +96,22 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Search highlights should work for root and child rows', async () => {
-            let actualCount = (await treeGrid.findNext('Software Developer')).matchCount;
+            let actualCount = (await treeGrid.findNextAsync('Software Developer')).matchCount;
             verifySearchResult(fixNativeElement, 6, 0, actualCount);
 
-            actualCount = (await treeGrid.findNext('Software Developer')).matchCount;
+            actualCount = (await treeGrid.findNextAsync('Software Developer')).matchCount;
             verifySearchResult(fixNativeElement, 6, 1, actualCount);
 
-            actualCount = (await treeGrid.findPrev('Software Developer')).matchCount;
+            actualCount = (await treeGrid.findPrevAsync('Software Developer')).matchCount;
             verifySearchResult(fixNativeElement, 6, 0, actualCount);
 
-            actualCount = (await treeGrid.findNext('Software Developer')).matchCount;
+            actualCount = (await treeGrid.findNextAsync('Software Developer')).matchCount;
             verifySearchResult(fixNativeElement, 6, 1, actualCount);
 
-            actualCount = (await treeGrid.findNext('Software Developer')).matchCount;
+            actualCount = (await treeGrid.findNextAsync('Software Developer')).matchCount;
             verifySearchResult(fixNativeElement, 6, 2, actualCount);
 
-            actualCount = (await treeGrid.findPrev('Software Developer')).matchCount;
+            actualCount = (await treeGrid.findPrevAsync('Software Developer')).matchCount;
             verifySearchResult(fixNativeElement, 6, 1, actualCount);
         });
     });
@@ -125,7 +125,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Search highlights should work for tree cells', async () => {
-            await treeGrid.findNext('1');
+            await treeGrid.findNextAsync('1');
             fix.detectChanges();
 
             const cell = TreeGridFunctions.getCell(fix, 0, 'ID').nativeElement;
@@ -137,27 +137,27 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Search highlights should work for root and child rows', async () => {
-            let actualCount = (await treeGrid.findNext('re')).matchCount;
+            let actualCount = (await treeGrid.findNextAsync('re')).matchCount;
             verifySearchResult(fixNativeElement, 7, 0, actualCount);
 
-            actualCount = (await treeGrid.findNext('re')).matchCount;
+            actualCount = (await treeGrid.findNextAsync('re')).matchCount;
             verifySearchResult(fixNativeElement, 7, 1, actualCount);
 
-            actualCount = (await treeGrid.findPrev('re')).matchCount;
+            actualCount = (await treeGrid.findPrevAsync('re')).matchCount;
             verifySearchResult(fixNativeElement, 7, 0, actualCount);
 
-            actualCount = (await treeGrid.findNext('re')).matchCount;
+            actualCount = (await treeGrid.findNextAsync('re')).matchCount;
             verifySearchResult(fixNativeElement, 7, 1, actualCount);
 
-            actualCount = (await treeGrid.findNext('re')).matchCount;
+            actualCount = (await treeGrid.findNextAsync('re')).matchCount;
             verifySearchResult(fixNativeElement, 7, 2, actualCount);
 
-            actualCount = (await treeGrid.findPrev('re')).matchCount;
+            actualCount = (await treeGrid.findPrevAsync('re')).matchCount;
             verifySearchResult(fixNativeElement, 7, 1, actualCount);
         });
 
         it('Should update search highlights when filtering', async () => {
-            await treeGrid.findNext('Software Developer');
+            await treeGrid.findNextAsync('Software Developer');
 
             verifySearchResult(fixNativeElement, 3, 0);
 
@@ -173,7 +173,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             treeGrid.filter('JobTitle', 'Associate', IgxStringFilteringOperand.instance().condition('contains'));
             fix.detectChanges();
 
-            await treeGrid.findNext('Software Developer');
+            await treeGrid.findNextAsync('Software Developer');
 
             verifySearchResult(fixNativeElement, 2, 0);
 
@@ -185,7 +185,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Should update search highlights when sorting', async () => {
-            await treeGrid.findNext('er');
+            await treeGrid.findNextAsync('er');
 
             verifySearchResult(fixNativeElement, 6, 0);
 
@@ -211,7 +211,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             treeGrid.sort({ fieldName: 'JobTitle', dir: SortingDirection.Asc, ignoreCase: true });
             fix.detectChanges();
 
-            await treeGrid.findNext('er');
+            await treeGrid.findNextAsync('er');
 
             verifySearchResult(fixNativeElement, 6, 0);
 
@@ -223,7 +223,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Should update search highlights when a column is pinned/unpinned', async () => {
-            await treeGrid.findNext('casey');
+            await treeGrid.findNextAsync('casey');
             fix.detectChanges();
 
             // Verify a 'Name' cell is unpinned and has active search result in it.
@@ -255,7 +255,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Should update search highlights when a column that doesnt contain search results is hidden/shown', async () => {
-            await treeGrid.findNext('casey');
+            await treeGrid.findNextAsync('casey');
 
             let cell = TreeGridFunctions.getCell(fix, 0, 'Name');
             verifySearchResult(cell.nativeElement, 1, 0);
@@ -277,7 +277,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Should update search highlights when a column that contains search results is hidden/shown', async () => {
-            await treeGrid.findNext('casey');
+            await treeGrid.findNextAsync('casey');
 
             let cell = TreeGridFunctions.getCell(fix, 0, 'Name');
             verifySearchResult(cell.nativeElement, 1, 0);
@@ -300,19 +300,19 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('Search highlights should work for case sensitive and exact match searches', async () => {
-            let actualCount = (await treeGrid.findNext('er')).matchCount;
+            let actualCount = (await treeGrid.findNextAsync('er')).matchCount;
             fix.detectChanges();
             verifySearchResult(fixNativeElement, 6, 0, actualCount);
 
-            actualCount = (await treeGrid.findNext('er', true, false)).matchCount;
+            actualCount = (await treeGrid.findNextAsync('er', true, false)).matchCount;
             fix.detectChanges();
             verifySearchResult(fixNativeElement, 5, 0, actualCount);
 
-            actualCount = (await treeGrid.findNext('Software Developer')).matchCount;
+            actualCount = (await treeGrid.findNextAsync('Software Developer')).matchCount;
             fix.detectChanges();
             verifySearchResult(fixNativeElement, 3, 0, actualCount);
 
-            actualCount = (await treeGrid.findNext('Software Developer', false, true)).matchCount;
+            actualCount = (await treeGrid.findNextAsync('Software Developer', false, true)).matchCount;
             fix.detectChanges();
             verifySearchResult(fixNativeElement, 1, 0, actualCount);
         });
@@ -337,9 +337,9 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         });
 
         it('should expand the collapsed parent of a match that a later slice finds', async () => {
-            treeGrid.findNext('an');
+            treeGrid.findNextAsync('an');
             // findPrev from the first match: the last one, a collapsed child that is not searched yet
-            const result = treeGrid.findPrev('an');
+            const result = treeGrid.findPrevAsync('an');
             expect(hooks.pendingSlices).toBe(1);
             hooks.runAllSlices();
 
@@ -369,11 +369,11 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             treeGrid.cellMergeMode = 'always';
             treeGrid.getColumnByName('lastName').merge = true;
             fix.detectChanges();
-            await treeGrid.findNext('an');
+            await treeGrid.findNextAsync('an');
             const matches = treeGrid.lastSearchInfo.matchInfoCache;
 
             // the second match is in a collapsed row: the search expands its parent
-            await treeGrid.findNext('an');
+            await treeGrid.findNextAsync('an');
             await nextFrame();
             fix.detectChanges();
 
@@ -384,7 +384,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         it('findNext should navigate search highlights with collapsed rows', async () => {
             for (let i = 0; i < 14; i++) {
                 const expectedValue = expectedValues[i % expectedValues.length];
-                const actualCount = (await treeGrid.findNext('an')).matchCount;
+                const actualCount = (await treeGrid.findNextAsync('an')).matchCount;
                 await nextFrame();
                 fix.detectChanges();
                 expect(actualCount).toBe(expectedValues.length);
@@ -395,7 +395,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
         it('findPrev should navigate search highlights with collapsed rows', async () => {
             for (let i = 13; i >= 0; i--) {
                 const expectedValue = expectedValues[i % expectedValues.length];
-                const actualCount = (await treeGrid.findPrev('an')).matchCount;
+                const actualCount = (await treeGrid.findPrevAsync('an')).matchCount;
                 await nextFrame();
                 fix.detectChanges();
                 expect(actualCount).toBe(expectedValues.length);
@@ -416,7 +416,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             for (let i = 0; i < 14; i++) {
                 const index = i % expectedValues.length;
                 const expectedValue = expectedValues[index];
-                const actualCount = (await treeGrid.findNext('an')).matchCount;
+                const actualCount = (await treeGrid.findNextAsync('an')).matchCount;
                 await nextFrame();
                 fix.detectChanges();
 
@@ -439,7 +439,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             for (let i = 0; i < 13; i++) {
                 const index = i % expectedValues.length;
                 const expectedValue = expectedValues[index];
-                const actualCount = (await treeGrid.findNext('an')).matchCount;
+                const actualCount = (await treeGrid.findNextAsync('an')).matchCount;
                 await nextFrame();
                 fix.detectChanges();
 

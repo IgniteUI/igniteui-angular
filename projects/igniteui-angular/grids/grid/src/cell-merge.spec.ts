@@ -902,7 +902,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 const cell3 = grid.gridAPI.get_cell_by_index(3, 'ProductName').nativeElement;
                 const fixNativeElem = fix.debugElement.nativeElement;
 
-                const matches = (await grid.findNext('JavaScript')).matchCount;
+                const matches = (await grid.findNextAsync('JavaScript')).matchCount;
                 fix.detectChanges();
 
                 expect(matches).toBe(2);
@@ -910,13 +910,13 @@ describe('IgxGrid - Cell merging #grid', () => {
                 let activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
                 expect(activeHighlight[0].closest("igx-grid-cell")).toBe(cell0);
 
-                await grid.findNext('JavaScript');
+                await grid.findNextAsync('JavaScript');
                 fix.detectChanges();
 
                 activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
                 expect(activeHighlight[0].closest("igx-grid-cell")).toBe(cell3);
 
-                await grid.findPrev('JavaScript');
+                await grid.findPrevAsync('JavaScript');
                 fix.detectChanges();
 
                 activeHighlight = fixNativeElem.querySelectorAll(HIGHLIGHT_ACTIVE_CSS_CLASS);
@@ -924,7 +924,7 @@ describe('IgxGrid - Cell merging #grid', () => {
             });
 
             it('should update matches if a cell becomes unmerged.', async () => {
-                let matches = (await grid.findNext('JavaScript')).matchCount;
+                let matches = (await grid.findNextAsync('JavaScript')).matchCount;
                 fix.detectChanges();
 
                 expect(matches).toBe(2);
@@ -933,7 +933,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 await wait(1);
                 fix.detectChanges();
 
-                matches = (await grid.findNext('JavaScript')).matchCount;
+                matches = (await grid.findNextAsync('JavaScript')).matchCount;
                 fix.detectChanges();
                 expect(matches).toBe(3);
             });
@@ -941,8 +941,8 @@ describe('IgxGrid - Cell merging #grid', () => {
             it('should keep the active match on its cell when clicking a merged cell unmerges it.', async () => {
                 const fixNativeElem = fix.debugElement.nativeElement;
                 const activeCell = () => fixNativeElem.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS).closest('igx-grid-cell');
-                await grid.findNext('JavaScript');
-                await grid.findNext('JavaScript');
+                await grid.findNextAsync('JavaScript');
+                await grid.findNextAsync('JavaScript');
                 fix.detectChanges();
                 expect(activeCell()).toBe(grid.gridAPI.get_cell_by_index(3, 'ProductName').nativeElement);
 
@@ -963,7 +963,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 fix.detectChanges();
 
                 // the grid shows the three 'Ignite UI for JavaScript' cells apart, one per ReleaseDate group
-                expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
+                expect((await grid.findNextAsync('JavaScript')).matchCount).toBe(3);
             });
 
             it('should unmerge the active record in a grouped grid, as the grid does.', async () => {
@@ -977,7 +977,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 fix.detectChanges();
 
                 // the active record is shown apart, which splits the merged range in 3
-                expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
+                expect((await grid.findNextAsync('JavaScript')).matchCount).toBe(3);
             });
 
             it('should count the values that a detail row splits as separate matches.', async () => {
@@ -987,13 +987,13 @@ describe('IgxGrid - Cell merging #grid', () => {
                 fix.detectChanges();
 
                 // the detail row of the first record splits the first two 'Ignite UI for JavaScript' cells
-                expect((await grid.findNext('JavaScript')).matchCount).toBe(3);
+                expect((await grid.findNextAsync('JavaScript')).matchCount).toBe(3);
             });
 
             it('should update the matches when a detail row is expanded or collapsed during a search.', async () => {
                 grid.detailTemplate = fix.componentInstance.detailTemplate;
                 fix.detectChanges();
-                expect((await grid.findNext('JavaScript')).matchCount).toBe(2);
+                expect((await grid.findNextAsync('JavaScript')).matchCount).toBe(2);
 
                 GridFunctions.toggleMasterRow(fix, grid.rowList.first);
                 fix.detectChanges();
@@ -1012,13 +1012,13 @@ describe('IgxGrid - Cell merging #grid', () => {
                 fix.detectChanges();
 
                 // pinned: JavaScript; unpinned: the ghost row and the next JavaScript row do not merge
-                expect((await grid.findNext('JavaScript')).matchCount).toBe(4);
+                expect((await grid.findNextAsync('JavaScript')).matchCount).toBe(4);
 
                 grid.pinRow(data[1]);
                 fix.detectChanges();
 
                 // the two pinned rows merge, and so do their two ghost rows
-                expect((await grid.refreshSearch()).matchCount).toBe(3);
+                expect((await grid.refreshSearchAsync()).matchCount).toBe(3);
             });
 
         });
@@ -1123,11 +1123,11 @@ describe('IgxGrid - Cell merging #grid', () => {
                 fix.detectChanges();
 
                 // the child grid of the first record splits the two 'Product A' cells
-                expect((await grid.findNext('Product A')).matchCount).toBe(2);
+                expect((await grid.findNextAsync('Product A')).matchCount).toBe(2);
             });
 
             it('search should update the matches when a child grid is expanded during a search.', async () => {
-                expect((await grid.findNext('Product A')).matchCount).toBe(1);
+                expect((await grid.findNextAsync('Product A')).matchCount).toBe(1);
 
                 (grid.gridAPI.get_row_by_index(0) as IgxHierarchicalRowComponent).toggle();
                 fix.detectChanges();
@@ -1145,7 +1145,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                     { value: 'Product B', span: 2 }
                 ]);
                 // 'Product B' is shown again at the top of the second page
-                expect((await hgrid.findNext('Product B')).matchCount).toBe(2);
+                expect((await hgrid.findNextAsync('Product B')).matchCount).toBe(2);
             });
 
             it('should allow configuring and merging cells on each level of hierarchy.', () => {
@@ -1365,7 +1365,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 expect(grid.dataView.length).toBe(grid.filteredSortedData.length);
                 const expected = displayedFalseCount();
 
-                const result = await grid.findNext('false', false, true);
+                const result = await grid.findNextAsync('false', false, true);
 
                 expect(result.matchCount).toBe(expected);
                 expect(expected).toBeLessThan(grid.filteredSortedData.filter(r => r.OnPTO === false).length);
@@ -1376,7 +1376,7 @@ describe('IgxGrid - Cell merging #grid', () => {
                 fix.detectChanges();
                 const expected = displayedFalseCount();
 
-                const result = await grid.findNext('false', false, true);
+                const result = await grid.findNextAsync('false', false, true);
 
                 expect(result.matchCount).toBe(expected);
             });
