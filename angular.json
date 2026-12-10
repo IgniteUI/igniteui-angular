@@ -392,6 +392,7 @@
               ],
               "sass": { "silenceDeprecations": ["if-function"] }
             },
+            "allowedCommonJsDependencies": ["core-js", "html2canvas", "raf", "rgbcolor"],
             "browser": "projects/igniteui-angular-elements/src/main.ts"
           },
           "configurations": {
