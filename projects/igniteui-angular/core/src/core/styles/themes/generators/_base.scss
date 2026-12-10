@@ -103,7 +103,6 @@ $_shared-parts: (core, palette, elevations, markers);
     $enhanced-accessibility: null,
     $print-layout: true
 ) {
-    $dropped-themes: () !global;
     $theme: map.get($schema, '_meta', 'theme');
     $parts: ();
     $excluded-components: ();
@@ -601,10 +600,6 @@ $_shared-parts: (core, palette, elevations, markers);
         );
         $watermark-theme-map: meta.call($theme-handler, $watermark-theme-map);
         @include watermark($watermark-theme-map);
-    }
-
-    @if list.length($dropped-themes) > 0 {
-        @warn string.unquote('You have excluded the following components from the theme: "#{$dropped-themes}".');
     }
 }
 
