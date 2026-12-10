@@ -13,6 +13,7 @@ Quick-reference for writing a `SKILL.md` that agents can discover and load relia
 - Internal, contributor-facing skills: `.agents/skills/<name>/SKILL.md`
 - Public skills that ship with the package: `skills/<name>/SKILL.md`
 - The folder name must match the `name` field.
+- Claude Code reads project skills only from `.claude/skills/`. After adding or renaming an internal skill, or changing its `name` or `description`, run `node scripts/sync-agents.mjs` to regenerate its pointer skill there. Never edit the pointer; CI fails when it is out of date. Write `name` and `description` on single lines so the generator can copy them.
 
 ## Frontmatter
 
@@ -58,7 +59,8 @@ Follow the existing wording in [`igniteui-angular-components`](../../../skills/i
 2. The description includes `WHEN TO USE:` and `WHEN NOT TO USE:`.
 3. The body is under 500 lines, and every reference file is linked from `SKILL.md`.
 4. Public skills include the required MCP server check: `igniteui-cli` for component usage, `igniteui-theming` for theming.
-5. The skill is listed in the Skills table in [AGENTS.md](../../../AGENTS.md). Internal skills are also listed in [.agents/README.md](../../README.md) and [.github/copilot-instructions.md](../../../.github/copilot-instructions.md).
+5. The skill is listed in the Skills table in [AGENTS.md](../../../AGENTS.md). Internal skills are also listed in [.agents/README.md](../../README.md).
+6. For internal skills, `node scripts/sync-agents.mjs --check` passes.
 
 ## Related Skills
 

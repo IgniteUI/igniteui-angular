@@ -84,6 +84,26 @@ describe('IgxSnackbar', () => {
         snackbar.close();
     });
 
+    it('should clear the previous auto hide timer and restart it when reopened', async () => {
+        useFakeClock();
+        const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+        const displayTime = 1000;
+        snackbar.displayTime = displayTime;
+        snackbar.open();
+        const firstTimeoutId = snackbar.timeoutId;
+
+        await advance(fixture, 600);
+        snackbar.open();
+        expect(clearTimeoutSpy).toHaveBeenCalledWith(firstTimeoutId);
+        expect(snackbar.timeoutId).not.toBe(firstTimeoutId);
+
+        await advance(fixture, 600);
+        expect(snackbar.isVisible).toBeTruthy();
+
+        await advance(fixture, displayTime - 600 + 100);
+        expect(snackbar.isVisible).toBeFalsy();
+    });
+
     it('should trigger on action', async () => {
         snackbar.actionText = 'undo';
         snackbar.displayTime = 100;
@@ -96,6 +116,17 @@ describe('IgxSnackbar', () => {
         fixture.detectChanges();
 
         expect(snackbar.clicked.emit).toHaveBeenCalledWith(snackbar);
+    });
+
+    it('should render the action button with type="button" to prevent form submission', async () => {
+        snackbar.actionText = 'undo';
+        snackbar.displayTime = 100;
+
+        snackbar.open();
+        fixture.detectChanges();
+
+        const button = fixture.debugElement.query(By.css('button')).nativeElement as HTMLButtonElement;
+        expect(button.getAttribute('type')).toBe('button');
     });
 
     it('should emit opening when snackbar is shown', async () => {

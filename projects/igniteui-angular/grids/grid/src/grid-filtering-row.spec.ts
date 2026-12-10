@@ -30,7 +30,8 @@ import {
     IgxGridFilteringMCHComponent,
     IgxGridFilteringTemplateComponent,
     IgxGridDatesFilteringComponent,
-    IgxGridFilteringNumericComponent
+    IgxGridFilteringNumericComponent,
+    IgxGridInShadowRootComponent
 } from '../../../test-utils/grid-samples.spec';
 import { ControlsFunction } from '../../../test-utils/controls-functions.spec';
 import {
@@ -388,6 +389,80 @@ describe('IgxGrid - Filtering Row UI actions #grid', () => {
             // The new condition is shown as a chip in the filter row.
             const chips = fix.debugElement.query(By.css(FILTER_UI_ROW)).queryAll(By.directive(IgxChipComponent));
             expect(chips.length).toBe(1);
+        });
+
+        it('Should keep the focus in the calendar after Alt + ArrowDown in the date input', async () => {
+            GridFunctions.clickFilterCellChip(fix, 'ReleaseDate');
+            fix.detectChanges();
+
+            const filterUIRow = fix.debugElement.query(By.css(FILTER_UI_ROW));
+            const datePicker = filterUIRow.query(By.directive(IgxDatePickerComponent)).componentInstance as IgxDatePickerComponent;
+            (datePicker.getEditElement() as HTMLElement).focus();
+            const opened = firstValueFrom(datePicker.opened);
+            await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+            await opened;
+            await fix.whenStable();
+            fix.detectChanges();
+
+            expect(document.querySelector('igx-calendar').contains(document.activeElement)).toBe(true);
+
+            await userEvent.keyboard('{ArrowRight}{Enter}');
+            await fix.whenStable();
+            fix.detectChanges();
+
+            const tomorrow = new Date(today);
+            tomorrow.setDate(today.getDate() + 1);
+            const expr = (grid.filteringExpressionsTree.filteringOperands[0] as IFilteringExpressionsTree)
+                .filteringOperands[0] as IFilteringExpression;
+            expect((expr.searchVal as Date).toDateString()).toBe(tomorrow.toDateString());
+        });
+
+        it('Should open the conditions drop-down instead of the calendar after Alt + ArrowDown on the prefix', async () => {
+            GridFunctions.clickFilterCellChip(fix, 'ReleaseDate');
+            await fix.whenStable();
+            fix.detectChanges();
+
+            const filterUIRow = fix.debugElement.query(By.css(FILTER_UI_ROW));
+            const datePicker = filterUIRow.query(By.directive(IgxDatePickerComponent)).componentInstance as IgxDatePickerComponent;
+            (filterUIRow.query(By.css('igx-prefix')).nativeElement as HTMLElement).focus();
+            await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+            await fix.whenStable();
+            fix.detectChanges();
+
+            GridFunctions.verifyFilteringDropDownIsOpened(fix);
+            expect(datePicker.collapsed).toBe(true);
+        });
+
+        it('Should open the conditions drop-down instead of the picker after Alt + ArrowDown with a unary condition', async () => {
+            const unaryConditions: [string, string][] = [
+                ['ReleaseDate', 'Today'],
+                ['ReleaseTime', 'Empty']
+            ];
+
+            for (const [field, condition] of unaryConditions) {
+                GridFunctions.clickFilterCellChipUI(fix, field);
+                await fix.whenStable();
+                fix.detectChanges();
+                await selectFilterRowCondition(fix, condition);
+
+                const filterUIRow = fix.debugElement.query(By.css(FILTER_UI_ROW));
+                const picker = filterUIRow.query(By.css('igx-date-picker, igx-time-picker'))
+                    .componentInstance as IgxDatePickerComponent | IgxTimePickerComponent;
+                const input = picker.getEditElement() as HTMLInputElement;
+                expect(input.readOnly, `the ${field} input is not read-only`).toBe(true);
+
+                input.focus();
+                await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+                await fix.whenStable();
+                fix.detectChanges();
+
+                GridFunctions.verifyFilteringDropDownIsOpened(fix);
+                expect(picker.collapsed, `the ${field} picker is opened`).toBe(true);
+
+                GridFunctions.getFilterRowCloseButton(fix).nativeElement.click();
+                await fix.whenStable();
+                fix.detectChanges();
+            }
         });
 
         it('Should correctly select month from month view datepicker/calendar component', async () => {
@@ -1771,6 +1846,30 @@ describe('IgxGrid - Filtering Row UI actions #grid', () => {
 
             // Verify first chip is in view.
             verifyChipVisibility(fix, 0, true);
+        });
+    });
+
+    describe('in a shadow root', () => {
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [IgxGridInShadowRootComponent],
+                providers: [{ provide: INPUT_DEBOUNCE_TIME, useValue: 0 }]
+            }).compileComponents();
+        });
+
+        it('should filter by the value typed in the filter row', async () => {
+            const fix = TestBed.createComponent(IgxGridInShadowRootComponent);
+            fix.detectChanges();
+            const grid = fix.componentInstance.grid;
+            expect(grid.nativeElement.getRootNode()).toBe(fix.nativeElement.shadowRoot);
+
+            GridFunctions.clickFilterCellChip(fix, 'Col0');
+            // The filter row handles the input after a debounce. The browser clears the target of
+            // an event in a shadow tree when the dispatch ends.
+            await typeFilterRowValue(fix, 'r1c0');
+
+            expect(grid.dataView.length).toBe(1);
+            expect(grid.dataView[0].ID).toBe(1);
         });
     });
 });

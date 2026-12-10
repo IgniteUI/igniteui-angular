@@ -3,6 +3,7 @@ import { FilteringExpressionsTree, FilteringLogic, IExpressionTree, IFilteringEx
 import { IBaseChipEventArgs, IgxChipComponent } from 'igniteui-angular/chips';
 import { IDragBaseEventArgs } from 'igniteui-angular/directives';
 import { IgxComboComponent } from 'igniteui-angular/combo';
+import { IgxDropDownComponent } from 'igniteui-angular/drop-down';
 import { IgxIconComponent } from 'igniteui-angular/icon';
 import { IgxInputGroupComponent } from 'igniteui-angular/input-group';
 import { IgxSelectComponent } from 'igniteui-angular/select';
@@ -17,6 +18,7 @@ import { QueryBuilderFunctions, SampleEntities } from './query-builder-functions
 import { UIInteractions } from '../../../test-utils/ui-interactions.spec';
 import { advance, useFakeClock } from '../../../test-utils/helper-utils.spec';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { NgTemplateOutlet } from '@angular/common';
 import { ExpressionGroupItem, ExpressionOperandItem, QueryBuilderSelectors } from './query-builder.common';
 import { IgxQueryBuilderComponent } from './query-builder.component';
@@ -33,6 +35,7 @@ describe('IgxQueryBuilder', () => {
                 NoopAnimationsModule,
                 IgxQueryBuilderComponent,
                 IgxQueryBuilderSampleTestComponent,
+                IgxQueryBuilderInFormSampleTestComponent,
                 IgxQueryBuilderCustomTemplateSampleTestComponent,
                 IgxComboComponent
             ]
@@ -1111,6 +1114,37 @@ describe('IgxQueryBuilder', () => {
             expect(QueryBuilderFunctions.getQueryBuilderTreeExpressionActionsContainer(fix, [0]), 'actions container is visible').toBeNull();
         });
 
+        it('Should render the add expression and group buttons with type="button" to prevent form submission.', async () => {
+            queryBuilder.expressionTree = QueryBuilderFunctions.generateExpressionTree();
+            fix.detectChanges();
+
+            UIInteractions.hoverElement(QueryBuilderFunctions.getQueryBuilderTreeItem(fix, [0]) as HTMLElement);
+            await fix.whenStable();
+            fix.detectChanges();
+
+            const addButton = QueryBuilderFunctions.getQueryBuilderTreeExpressionActionsContainer(fix, [0]).querySelector('button');
+            const groupButton = fix.nativeElement.querySelector('button.igx-filter-tree__button--and, button.igx-filter-tree__button--or');
+            expect(addButton.getAttribute('type')).toBe('button');
+            expect(groupButton.getAttribute('type')).toBe('button');
+        });
+
+        it('Should prevent the implicit submission of a surrounding form on Enter in the value input.', async () => {
+            const formFix = TestBed.createComponent(IgxQueryBuilderInFormSampleTestComponent);
+            formFix.detectChanges();
+            formFix.componentInstance.queryBuilder.expressionTree = QueryBuilderFunctions.generateExpressionTree();
+            formFix.detectChanges();
+
+            QueryBuilderFunctions.clickQueryBuilderTreeExpressionChip(formFix, [0]);
+            await formFix.whenStable();
+            formFix.detectChanges();
+
+            const input = QueryBuilderFunctions.getQueryBuilderValueInput(formFix)!.querySelector('input')!;
+            expect(input.form).toBe(formFix.nativeElement.querySelector('form'));
+            const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, composed: true });
+            input.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(true);
+        });
+
         it('Should have disabled adding buttons when an expression is in edit mode.', async () => {
             queryBuilder.expressionTree = QueryBuilderFunctions.generateExpressionTree();
             fix.detectChanges();
@@ -2108,6 +2142,30 @@ describe('IgxQueryBuilder', () => {
             QueryBuilderFunctions.verifyContextMenuItemDisabled(fix, 1, false);
         });
 
+        it('Should close the open group context menu when its button is clicked.', async () => {
+            queryBuilder.expressionTree = QueryBuilderFunctions.generateExpressionTreeWithSubGroup();
+            fix.detectChanges();
+            const dropDown: IgxDropDownComponent = QueryBuilderFunctions.getQueryBuilderGroupContextMenus(fix)[2]
+                .query(By.directive(IgxDropDownComponent)).componentInstance;
+
+            const opened = firstValueFrom(dropDown.opened);
+            QueryBuilderFunctions.clickQueryBuilderGroupContextMenu(fix, 2);
+            fix.detectChanges();
+            await opened;
+            expect(queryBuilder.isContextMenuVisible).toBe(true);
+
+            const closed = firstValueFrom(dropDown.closed);
+            const opening = vi.fn();
+            dropDown.opening.subscribe(opening);
+            QueryBuilderFunctions.clickQueryBuilderGroupContextMenu(fix, 2);
+            fix.detectChanges();
+            await closed;
+            fix.detectChanges();
+
+            expect(opening).not.toHaveBeenCalled();
+            expect(queryBuilder.isContextMenuVisible).toBe(false);
+        });
+
         it(`Should insert a reversed group after the expression when 'Add group' is chosen from its add menu.`, async () => {
             queryBuilder.expressionTree = QueryBuilderFunctions.generateExpressionTree();
             fix.detectChanges();
@@ -2975,10 +3033,32 @@ describe('IgxQueryBuilder', () => {
         let chipComponents = [];
         // Post-drop chip focus timeout (DEFAULT_CHIP_FOCUS_DELAY in query-builder-tree.component.ts)
         const CHIP_FOCUS_DELAY = 50;
-        // A mouse drag keeps an RxJS sampleTime() timer alive in the drag service (and dropping on a chip
-        // never unsubscribes it), so the fixture never becomes stable. Specs calling this install a fake
-        // clock first and advance it past the post-drop chip focus timeout instead of fix.whenStable().
+        // A mouse drag in progress keeps an RxJS sampleTime() timer alive in the drag service, so the fixture
+        // does not become stable until the drag ends. Specs calling this install a fake clock first and
+        // advance it past the post-drop chip focus timeout instead of fix.whenStable().
         const waitForMouseDragToSettle = (ms = CHIP_FOCUS_DELAY) => advance(fix, ms);
+        // Mouse drags a condition over another condition's chip, keeping the pointer down
+        const dragOverChip = async (draggedChip: IgxChipComponent, targetChip: IgxChipComponent) => {
+            const dragDir = draggedChip.dragDirective;
+            const draggedChipCenter = QueryBuilderFunctions.getElementCenter(draggedChip.chipArea.nativeElement);
+            dragDir.onPointerDown({ pointerId: 1, pageX: draggedChipCenter.X, pageY: draggedChipCenter.Y } as PointerEvent);
+            await QueryBuilderFunctions.dragMove(dragDir, draggedChipCenter.X + 10, draggedChipCenter.Y + 10);
+            fix.detectChanges();
+
+            // The dragged condition collapses and the drop ghost is rendered, so the target is measured after each move
+            for (let i = 0; i < 2; i++) {
+                const targetChipCenter = QueryBuilderFunctions.getElementCenter(targetChip.chipArea.nativeElement);
+                await QueryBuilderFunctions.dragMove(dragDir, targetChipCenter.X, targetChipCenter.Y);
+                fix.detectChanges();
+            }
+        };
+        // Releases the pointer over the target chip, so the drop is executed by the target chip (dragDrop)
+        // before the dragged chip ends its move (moveEnd)
+        const releaseOverChip = (draggedChip: IgxChipComponent, targetChip: IgxChipComponent) => {
+            const targetChipCenter = QueryBuilderFunctions.getElementCenter(targetChip.chipArea.nativeElement);
+            draggedChip.dragDirective.onPointerUp({ pointerId: 1, pageX: targetChipCenter.X, pageY: targetChipCenter.Y } as PointerEvent);
+            fix.detectChanges();
+        };
         beforeEach(() => {
             queryBuilder.expressionTree = QueryBuilderFunctions.generateExpressionTreeWithSubGroup();
             fix.detectChanges();
@@ -3526,9 +3606,9 @@ describe('IgxQueryBuilder', () => {
             const dropGhostContent = QueryBuilderFunctions.GetChipsContentAsArray(fix)[1];
 
             //pass 1 down to bottom
-            let keyPress = new KeyboardEvent('keydown', { key: 'ArrowDown' });
+            let key = 'ArrowDown';
             for (let i = 0; i <= 5; i++) {
-                tree.nativeElement.dispatchEvent(keyPress);
+                tree.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { key }));
                 await fix.whenStable();
                 fix.detectChanges();
 
@@ -3563,9 +3643,9 @@ describe('IgxQueryBuilder', () => {
             }
 
             //pass 2 up to top
-            keyPress = new KeyboardEvent('keydown', { key: 'ArrowUp' });
+            key = 'ArrowUp';
             for (let i = 0; i <= 10; i++) {
-                tree.nativeElement.dispatchEvent(keyPress);
+                tree.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { key }));
                 await fix.whenStable();
                 fix.detectChanges();
 
@@ -3606,9 +3686,9 @@ describe('IgxQueryBuilder', () => {
             }
 
             //pass 3 down to bottom again
-            keyPress = new KeyboardEvent('keydown', { key: 'ArrowDown' });
+            key = 'ArrowDown';
             for (let i = 0; i <= 10; i++) {
-                tree.nativeElement.dispatchEvent(keyPress);
+                tree.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { key }));
                 await fix.whenStable();
                 fix.detectChanges();
 
@@ -3831,6 +3911,57 @@ describe('IgxQueryBuilder', () => {
             chipComponents = QueryBuilderFunctions.getVisibleChips(fix);
             expect(QueryBuilderFunctions.getChipContent(chipComponents[2].nativeElement)).toBe("OrderName  Ends With  a");
             expect(QueryBuilderFunctions.getChipContent(chipComponents[3].nativeElement)).toBe("OrderDate  Today");
+        });
+
+        describe('Keyboard drag keys', () => {
+            let tree: HTMLElement;
+            const chipTexts = () => QueryBuilderFunctions.getVisibleChips(fix)
+                .map(chip => QueryBuilderFunctions.getChipContent(chip.nativeElement));
+            const pressKey = async (key: string, init?: KeyboardEventInit) => {
+                const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
+                tree.dispatchEvent(event);
+                await fix.whenStable();
+                fix.detectChanges();
+                return event;
+            };
+
+            beforeEach(async () => {
+                const draggedIndicator = fix.debugElement.queryAll(By.css('.igx-drag-indicator'))[4];
+                tree = fix.debugElement.query(By.css('.igx-filter-tree')).nativeElement;
+                draggedIndicator.triggerEventHandler('focus', {});
+                draggedIndicator.nativeElement.focus();
+
+                await pressKey('ArrowDown');
+                expect(QueryBuilderFunctions.getDropGhost(fix)).not.toBeNull();
+            });
+
+            it('Should prevent a held arrow key but move the drop ghost only once.', async () => {
+                const afterFirstMove = chipTexts();
+
+                const repeated = await pressKey('ArrowDown', { repeat: true });
+
+                expect(repeated.defaultPrevented).toBe(true);
+                expect(chipTexts()).toEqual(afterFirstMove);
+            });
+
+            it('Should keep Tab and Shift + Tab from moving the focus away from the drop ghost.', async () => {
+                expect((await pressKey('Tab')).defaultPrevented).toBe(true);
+                expect((await pressKey('Tab', { shiftKey: true })).defaultPrevented).toBe(true);
+            });
+
+            it('Should not move or drop the drop ghost with the keys pressed with a modifier.', async () => {
+                const afterFirstMove = chipTexts();
+
+                for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const) {
+                    for (const key of ['ArrowDown', 'ArrowUp', 'Enter', ' ']) {
+                        const event = await pressKey(key, { [modifier]: true });
+
+                        expect(event.defaultPrevented, `${modifier} + ${key}`).toBe(false);
+                        expect(chipTexts(), `${modifier} + ${key}`).toEqual(afterFirstMove);
+                        expect(QueryBuilderFunctions.getDropGhost(fix), `${modifier} + ${key}`).not.toBeNull();
+                    }
+                }
+            });
         });
 
         it('Should ignore drag events while no drag operation is in progress.', () => {
@@ -4176,6 +4307,119 @@ describe('IgxQueryBuilder', () => {
             expect((queryBuilder.expressionTree.filteringOperands[1] as IFilteringExpression).fieldName).toBe('OrderName');
         });
 
+        it('Should stop listening to the drag ghost and the keyboard when a condition is dropped on another condition.', async () => {
+            useFakeClock();
+
+            const dragService = queryBuilder.queryTree.dragService;
+            const draggedChip = chipComponents[0].componentInstance; // "OrderName Equals foo" chip
+            const targetChip = chipComponents[1].componentInstance; // "OrderId In Products / OrderId" chip
+            const targetChipDropSpy = vi.spyOn(targetChip.dragDrop, 'emit');
+            const moveEndSpy = vi.spyOn(draggedChip.moveEnd, 'emit');
+
+            await dragOverChip(draggedChip, targetChip);
+            expect(QueryBuilderFunctions.getDropGhost(fix)).not.toBeNull();
+            const ghostMousemoveSubscription = (dragService as any)._ghostChipMousemoveSubscription$;
+            const keyboardObserver = (dragService as any)._treeObserver;
+            const keyboardObserverUnsubscribeSpy = vi.spyOn(keyboardObserver, 'unsubscribe');
+            expect(ghostMousemoveSubscription.closed).toBe(false);
+
+            releaseOverChip(draggedChip, targetChip);
+            await waitForMouseDragToSettle();
+            fix.detectChanges();
+
+            expect(targetChipDropSpy).toHaveBeenCalledTimes(1);
+            expect(moveEndSpy).toHaveBeenCalledTimes(1);
+            expect(targetChipDropSpy.mock.invocationCallOrder[0]).toBeLessThan(moveEndSpy.mock.invocationCallOrder[0]);
+            expect((queryBuilder.expressionTree.filteringOperands[0] as IFilteringExpression).fieldName).toBe('OrderId');
+            expect((queryBuilder.expressionTree.filteringOperands[1] as IFilteringExpression).fieldName).toBe('OrderName');
+            expect(ghostMousemoveSubscription.closed).toBe(true);
+            expect(keyboardObserverUnsubscribeSpy).toHaveBeenCalled();
+            expect((dragService as any)._treeObserver).toBeUndefined();
+        });
+
+        it('Should let the application become stable after a condition is dropped on another condition.', async () => {
+            const draggedChip = chipComponents[0].componentInstance; // "OrderName Equals foo" chip
+            const targetChip = chipComponents[1].componentInstance; // "OrderId In Products / OrderId" chip
+            const targetChipDropSpy = vi.spyOn(targetChip.dragDrop, 'emit');
+
+            await dragOverChip(draggedChip, targetChip);
+            releaseOverChip(draggedChip, targetChip);
+            expect(targetChipDropSpy).toHaveBeenCalledTimes(1);
+
+            // Only the post-drop chip focus timeout is left, the sampled drag ghost mousemove timer is gone
+            await vi.waitFor(() => expect(fix.isStable()).toBe(true), { timeout: 1000 });
+            expect((queryBuilder.expressionTree.filteringOperands[0] as IFilteringExpression).fieldName).toBe('OrderId');
+        });
+
+        it('Should listen to the drag ghost of a mouse drag that follows a drop on another condition.', async () => {
+            useFakeClock();
+
+            const dragService = queryBuilder.queryTree.dragService;
+            const firstChip = chipComponents[0].componentInstance; // "OrderName Equals foo" chip
+            const secondChip = chipComponents[1].componentInstance; // "OrderId In Products / OrderId" chip
+            const secondChipDropSpy = vi.spyOn(secondChip.dragDrop, 'emit');
+
+            // Drop the first condition on the second one
+            await dragOverChip(firstChip, secondChip);
+            releaseOverChip(firstChip, secondChip);
+            await waitForMouseDragToSettle();
+            fix.detectChanges();
+            expect(secondChipDropSpy).toHaveBeenCalledTimes(1);
+            const previousGhostMousemoveSubscription = (dragService as any)._ghostChipMousemoveSubscription$;
+
+            // Drag the condition that is first now (the "OrderId" one) over the next one
+            const draggedChip = QueryBuilderFunctions.getVisibleChips(fix)[0].componentInstance as IgxChipComponent;
+            UIInteractions.moveDragDirective(fix, draggedChip.dragDirective, 0, draggedChip.nativeElement.offsetHeight, false);
+            expect(QueryBuilderFunctions.getDropGhost(fix)).not.toBeNull();
+
+            const ghostMousemoveSubscription = (dragService as any)._ghostChipMousemoveSubscription$;
+            expect(ghostMousemoveSubscription).not.toBe(previousGhostMousemoveSubscription);
+            expect(ghostMousemoveSubscription.closed).toBe(false);
+
+            // A mouse move over the new drag ghost is sampled and checked against the drop ghost
+            const chipLeaveSpy = vi.spyOn(dragService, 'onChipLeave');
+            draggedChip.dragDirective.ghostElement.dispatchEvent(new MouseEvent('mousemove'));
+            await advance(fix, 100);
+            expect(chipLeaveSpy).toHaveBeenCalled();
+        });
+
+        it('Should stop listening to the drag ghost and the keyboard when destroyed during a mouse drag.', async () => {
+            useFakeClock();
+
+            const dragService = queryBuilder.queryTree.dragService;
+            const draggedChip = chipComponents[0].componentInstance; // "OrderName Equals foo" chip
+
+            UIInteractions.moveDragDirective(fix, draggedChip.dragDirective, 0, draggedChip.nativeElement.offsetHeight, false);
+            expect(QueryBuilderFunctions.getDropGhost(fix)).not.toBeNull();
+            const ghostMousemoveSubscription = (dragService as any)._ghostChipMousemoveSubscription$;
+            const keyboardObserverUnsubscribeSpy = vi.spyOn((dragService as any)._treeObserver, 'unsubscribe');
+            const chipLeaveSpy = vi.spyOn(dragService, 'onChipLeave');
+
+            // A mouse move over the drag ghost that is still to be sampled when the query builder is destroyed
+            draggedChip.dragDirective.ghostElement.dispatchEvent(new MouseEvent('mousemove'));
+            fix.destroy();
+            await vi.advanceTimersByTimeAsync(200);
+
+            expect(ghostMousemoveSubscription.closed).toBe(true);
+            expect(keyboardObserverUnsubscribeSpy).toHaveBeenCalled();
+            expect(chipLeaveSpy).not.toHaveBeenCalled();
+        });
+
+        it('Should remove the drop ghost when leaving a condition after the drag ghost is gone.', () => {
+            const dragService = queryBuilder.queryTree.dragService;
+            const draggedChip = chipComponents[0].componentInstance; // "OrderName Equals foo" chip
+
+            UIInteractions.moveDragDirective(fix, draggedChip.dragDirective, 0, draggedChip.nativeElement.offsetHeight, false);
+            expect(QueryBuilderFunctions.getDropGhost(fix)).not.toBeNull();
+
+            draggedChip.dragDirective.ghostElement.remove();
+            expect(() => dragService.onChipLeave()).not.toThrow();
+            fix.detectChanges();
+
+            expect(QueryBuilderFunctions.getDropGhost(fix)).toBeNull();
+            expect(dragService.dropGhostExpression).toBeFalsy();
+        });
+
         it('Should prevent the browser default action of the keys that move or drop a keyboard dragged condition.', async () => {
             const tree = fix.debugElement.query(By.css('.igx-filter-tree'));
             const dispatchKey = async (key: string, repeat = false) => {
@@ -4387,6 +4631,25 @@ export class IgxQueryBuilderSampleTestComponent implements OnInit {
     public ngOnInit(): void {
         this.entities = SampleEntities.map(a => ({ ...a }));
     }
+}
+
+@Component({
+    template: `
+     <form (submit)="$event.preventDefault()">
+        <igx-query-builder #queryBuilder [entities]="this.entities">
+        </igx-query-builder>
+        <button type="submit">Submit</button>
+     </form>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [
+        IgxQueryBuilderComponent
+    ]
+})
+export class IgxQueryBuilderInFormSampleTestComponent {
+    @ViewChild(IgxQueryBuilderComponent)
+    public queryBuilder!: IgxQueryBuilderComponent;
+    public entities: Array<any> = SampleEntities.map(a => ({ ...a }));
 }
 
 @Component({

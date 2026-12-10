@@ -317,11 +317,12 @@ export class IgxGridFilteringRowComponent implements OnInit, AfterViewInit, OnDe
      * Event handler for keydown on the input group's prefix.
      */
     public onPrefixKeyDown(event: KeyboardEvent) {
-        if (this.platform.isActivationKey(event) && this.dropDownConditions.collapsed) {
+        if ((this.platform.isActivationKey(event) || (event.altKey && event.key === this.platform.KEYMAP.ARROW_DOWN))
+            && this.dropDownConditions.collapsed) {
             this.toggleConditionsDropDown(this.inputGroupPrefix.nativeElement);
             event.stopImmediatePropagation();
         } else if (event.key === this.platform.KEYMAP.TAB && !this.dropDownConditions.collapsed) {
-            this.toggleConditionsDropDown(this.inputGroupPrefix.nativeElement);
+            this.dropDownConditions.close();
         }
     }
 
@@ -343,7 +344,7 @@ export class IgxGridFilteringRowComponent implements OnInit, AfterViewInit, OnDe
                 return;
             }
             this.commitInput();
-        } else if (event.altKey && (event.key === this.platform.KEYMAP.ARROW_DOWN)) {
+        } else if (event.altKey && (event.key === this.platform.KEYMAP.ARROW_DOWN) && (!event.defaultPrevented || this.isUnaryCondition)) {
             this.inputGroupPrefix.nativeElement.focus();
             this.toggleConditionsDropDown(this.inputGroupPrefix.nativeElement);
         } else if (this.platform.isFilteringKeyCombo(event)) {
@@ -380,7 +381,12 @@ export class IgxGridFilteringRowComponent implements OnInit, AfterViewInit, OnDe
 
         // The 'iskeyPressed' flag is needed for a case in IE, because the input event is fired on focus and for some reason,
         // when you have a japanese character as a placeholder, on init the value here is empty string .
-        const target = (eventArgs as InputEvent).target as HTMLInputElement;
+        // Read the input, not the event target: the debounced call runs after the dispatch, when the browser
+        // has cleared the target of an event in a shadow tree.
+        const target = this.input?.nativeElement;
+        if (!target) {
+            return;
+        }
         if (this.platform.isEdge && target.type !== 'number'
             || this.isKeyPressed || target.value || target.checkValidity()) {
             this.value = target.value;

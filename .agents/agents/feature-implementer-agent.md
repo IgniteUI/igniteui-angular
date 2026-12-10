@@ -1,15 +1,14 @@
 ---
 name: feature-implementer-agent
 description: Implements features (GREEN phase) and refactors for quality in igniteui-angular. Satisfies the real feature contract, not just the literal failing tests. Does not own theming/style follow-through.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - read/problems
-  - execute/runTests
-  - read/terminalLastCommand
-  - web
+copilot:
+  tools:
+    - read
+    - search
+    - edit
+    - execute
+    - web
+  include-custom-instructions: true
 ---
 
 # Implementer — GREEN + REFACTOR Phases
@@ -69,7 +68,7 @@ When reporting a backtrack action, state:
 ## GREEN Phase — Make Tests Pass
 
 1. Write the **minimum code** to make each failing test pass.
-2. Follow the conventions from `.github/copilot-instructions.md`.
+2. Follow the Coding Conventions in `AGENTS.md`.
 3. Handle **deprecations** if applicable:
    - Add `@deprecated` JSDoc: `@deprecated in version X.Y.0. Use \`newName\` instead.`
    - Keep old API functional — delegate to the new API internally.

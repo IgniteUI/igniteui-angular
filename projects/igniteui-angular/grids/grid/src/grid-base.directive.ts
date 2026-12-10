@@ -38,6 +38,7 @@ import {
 import {
     areEqualArrays,
     columnFieldPath,
+    getResizeObserver,
     resizeObservable,
     Transaction,
     TransactionType,
@@ -103,7 +104,8 @@ import {
     runAfterRenderOnce,
     GridStyleCSSProperty,
     I18N_FORMATTER,
-    IgxStylesRegistrar
+    IgxStylesRegistrar,
+    preventImplicitSubmission
 } from 'igniteui-angular/core';
 import { IgcTrialWatermark } from 'igniteui-trial-watermark';
 import {
@@ -322,6 +324,7 @@ export abstract class IgxGridBaseDirective implements GridType,
     /** @hidden @internal */
     public i18nFormatter = inject(I18N_FORMATTER);
     private readonly THROTTLE_TIME_MULTIPLIER = inject(SCROLL_THROTTLE_TIME_MULTIPLIER);
+    private readonly _styles = inject(IgxStylesRegistrar);
     private throttleTime$ = new BehaviorSubject<number>(this.THROTTLE_TIME_MULTIPLIER);
     /** @hidden @internal */
     public throttleScheduler = animationFrameScheduler;
@@ -3275,6 +3278,8 @@ export abstract class IgxGridBaseDirective implements GridType,
     protected _expansionStates: Map<any, boolean> = new Map<any, boolean>();
     protected _defaultExpandState = false;
     protected _headerFeaturesWidth = NaN;
+    private _headerFeaturesObserver: ResizeObserver | null = null;
+    private _observedHeaderFeatures: HTMLElement[] = [];
     protected _init = true;
     protected _firstAutoResize = true;
     protected _autoSizeColumnsNotify = new Subject<void>();
@@ -3336,6 +3341,7 @@ export abstract class IgxGridBaseDirective implements GridType,
     private _loadingGridTemplate!: TemplateRef<IgxGridTemplateContext>;
 
     private _cdrRequests = false;
+    private _repaintAfterRender = false;
     private _defaultResourceStrings = getCurrentResourceStrings(GridResourceStringsEN);
     private _emptyGridMessage: string = null!;
     private _emptyFilteredGridMessage: string = null!;
@@ -3596,9 +3602,7 @@ export abstract class IgxGridBaseDirective implements GridType,
     }
 
     constructor() {
-        const styles = inject(IgxStylesRegistrar);
-        styles.register(GRID_STYLES_ID, GRID_BASE_CSS);
-        styles.retain(
+        this._styles.retain(
             IgxBadgeComponent, IgxChipComponent, IgxCheckboxComponent,
             IgxInputGroupComponent, IgxDatePickerComponent, IgxCircularProgressBarComponent
         );
@@ -3806,6 +3810,12 @@ export abstract class IgxGridBaseDirective implements GridType,
      */
     public _setupListeners() {
         const destructor = takeUntil<any>(this.destroy$);
+        // Capture phase, since internal handlers (filtering row, editors, dialogs) stop the propagation of key events.
+        // The keypress is also handled, as a picker selecting on Enter may move the focus to its input before it.
+        merge(
+            fromEvent<KeyboardEvent>(this.nativeElement, 'keydown', { capture: true }),
+            fromEvent<KeyboardEvent>(this.nativeElement, 'keypress', { capture: true })
+        ).pipe(destructor).subscribe(preventImplicitSubmission);
         fromEvent(this.nativeElement, 'focusout').pipe(filter(() => !!this.navigation.activeNode), destructor).subscribe((event) => {
             const activeNode = this.navigation.activeNode;
             if (!this.crudService.cell && !!activeNode &&
@@ -3997,6 +4007,8 @@ export abstract class IgxGridBaseDirective implements GridType,
      * @hidden
      */
     public ngOnInit() {
+        // Registered once the grid is attached, so that a grid in a shadow root gets the styles in that shadow root.
+        this._styles.register(GRID_STYLES_ID, GRID_BASE_CSS, this.nativeElement);
         this._setupServices();
         this._setupListeners();
         this.rowListDiffer = this.differs.find([]).create(null!);
@@ -4421,13 +4433,16 @@ export abstract class IgxGridBaseDirective implements GridType,
         this.transactionChange$.next();
         this.transactionChange$.complete();
         this._destroyed = true;
+        this._headerFeaturesObserver?.disconnect();
 
         this.textHighlightService.destroyGroup(this.id);
 
-        if (this._advancedFilteringOverlayId) {
+        // The overlay service detaches the dialog on its own when Angular destroys it, which happens
+        // before this hook because the dialog is created in the grid's view container.
+        if (this._advancedFilteringOverlayId && this.overlayService.getOverlayById(this._advancedFilteringOverlayId)) {
             this.overlayService.detach(this._advancedFilteringOverlayId);
-            this._advancedFilteringOverlayId = '';
         }
+        this._advancedFilteringOverlayId = '';
 
         this.overlayIDs.forEach(overlayID => {
             const overlay = this.overlayService.getOverlayById(overlayID);
@@ -4698,8 +4713,31 @@ export abstract class IgxGridBaseDirective implements GridType,
                 this.headerGroupContainer.nativeElement.getBoundingClientRect().width : 0;
             const expanderWidth = expander?.nativeElement?.getBoundingClientRect ? expander.nativeElement.getBoundingClientRect().width : 0;
             this._headerFeaturesWidth = rowSelectArea + rowDragArea + groupableArea + expanderWidth;
+            this.observeHeaderFeatures([this.headerSelectorContainer, this.headerDragContainer, this.headerGroupContainer, expander]);
         }
         return this._headerFeaturesWidth;
+    }
+
+    private observeHeaderFeatures(refs: (ElementRef<HTMLElement> | undefined)[]) {
+        const elements = refs.map(ref => ref?.nativeElement).filter((el): el is HTMLElement => !!el);
+        const ResizeObserverCtor = getResizeObserver();
+        if (!ResizeObserverCtor || this._destroyed ||
+            (elements.length === this._observedHeaderFeatures.length && elements.every((el, i) => el === this._observedHeaderFeatures[i]))) {
+            return;
+        }
+        this._observedHeaderFeatures = elements;
+        this._headerFeaturesObserver?.disconnect();
+        this._headerFeaturesObserver ??= this.zone.runOutsideAngular(() => new ResizeObserverCtor(() => {
+            const width = this._headerFeaturesWidth;
+            if (Number.isNaN(width) || this._destroyed) {
+                return;
+            }
+            this._headerFeaturesWidth = NaN;
+            if (this.featureColumnsWidth() !== width) {
+                this.resizeNotify.next();
+            }
+        }));
+        elements.forEach(el => this._headerFeaturesObserver!.observe(el, { box: 'border-box' }));
     }
 
     /**
@@ -5740,9 +5778,13 @@ export abstract class IgxGridBaseDirective implements GridType,
         const combinedBlocksSize = colsPerBlock.reduce((acc, item) => acc + item.length, 0);
         colsPerBlock.forEach(blockCols => visibleCols = visibleCols.concat(blockCols) as MRLColumnSizeInfo[]);
 
-        const columnsWithSetWidths = this.hasColumnLayouts ?
+        let columnsWithSetWidths = this.hasColumnLayouts ?
             visibleCols.filter(c => c.widthSetByUser) :
             visibleChildColumns.filter(c => (c.widthSetByUser || c.widthConstrained) && c.width !== 'fit-content');
+
+        if (!this.hasColumnLayouts && !this.isColumnWidthSum && columnsWithSetWidths.length === visibleChildColumns.length) {
+            columnsWithSetWidths = visibleChildColumns.filter(c => c.widthSetByUser);
+        }
 
         const columnsToSize = this.hasColumnLayouts ?
             combinedBlocksSize - columnsWithSetWidths.length :
@@ -5776,6 +5818,11 @@ export abstract class IgxGridBaseDirective implements GridType,
         // valid column widths.
         if (columnsToSize <= 0 && this.isColumnWidthSum) {
             return '0px';
+        }
+
+        // Avoids an `Infinitypx` width for a hidden column without a width
+        if (columnsToSize <= 0 && !this.hasColumnLayouts) {
+            return this.minColumnWidth + 'px';
         }
 
         computedWidth -= this.featureColumnsWidth();
@@ -6895,6 +6942,7 @@ export abstract class IgxGridBaseDirective implements GridType,
     protected resetNotifyChanges() {
         this._cdrRequestRepaint = false;
         this._cdrRequests = false;
+        this._repaintAfterRender = false;
     }
 
     /** @hidden @internal */
@@ -7178,6 +7226,11 @@ export abstract class IgxGridBaseDirective implements GridType,
             this.zone.run(() => {
                 this._applyWidthHostBinding();
                 this.cdr.detectChanges();
+                if (this._cdrRequestRepaint) {
+                    // repaint again after the deferred repaints; the flag survives a plain notifyChanges() in between
+                    this._repaintAfterRender = true;
+                    Promise.resolve().then(() => this._repaintAfterRender && this.notifyChanges(true));
+                }
             });
         });
         this.resetCaches(recalcFeatureWidth);
@@ -7645,11 +7698,15 @@ export abstract class IgxGridBaseDirective implements GridType,
         for (const col of columnsInView) {
             if (!col.autoSize && col.headerCell) {
                 const cellsContentWidths: number[] = [];
-                if (col._cells.length !== this.rowList.length) {
-                    this.rowList.forEach(x => x.cdr.detectChanges());
+                const cells = this._dataRowList
+                    .map(x => x.cells.find(c => c.column === col))
+                    .filter(cell => !!cell);
+                if (this._dataRowList.length > 0 && cells.length === 0) {
+                    // The column is in a partly visible group, but its cells are virtualized out of the rows.
+                    // Skip it until it is scrolled into view, instead of sizing it by its header alone.
+                    continue;
                 }
-                const cells = this._dataRowList.map(x => x.cells.find(c => c.column === col));
-                cells.forEach((cell) => cellsContentWidths.push(cell?.nativeElement?.offsetWidth || 0));
+                cells.forEach((cell) => cellsContentWidths.push(cell.nativeElement?.offsetWidth || 0));
                 let maxForCells = Math.max(...cellsContentWidths);
                 const header = this.headerCellList.find(x => x.column === col);
                 cellsContentWidths.push(header!.nativeElement.offsetWidth);
@@ -7659,7 +7716,7 @@ export abstract class IgxGridBaseDirective implements GridType,
                 // and initially renders as empty, skip measuring it.
                 let emptyCellWithPaddingOnly = 0;
                 if (cells.length > 0 && !!col.bodyTemplate) {
-                    const cellStyle = this.document.defaultView!.getComputedStyle(cells[0]!.nativeElement!);
+                    const cellStyle = this.document.defaultView!.getComputedStyle(cells[0].nativeElement!);
                     emptyCellWithPaddingOnly = parseFloat(cellStyle.paddingLeft) + parseFloat(cellStyle.paddingRight);
                 } else {
                     maxForCells = max;
@@ -7835,6 +7892,9 @@ export abstract class IgxGridBaseDirective implements GridType,
             }
             width = currentWidth + 'px';
             this.resetCaches();
+        }
+        if (this._hostWidth === width) {
+            return;
         }
         this._hostWidth = width;
         this.cdr.markForCheck();

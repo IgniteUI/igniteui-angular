@@ -7,6 +7,7 @@ import {
     OnDestroy,
     booleanAttribute,
     inject,
+    signal,
     ChangeDetectionStrategy,
     ViewEncapsulation,
 } from '@angular/core';
@@ -60,7 +61,13 @@ export class IgxGridToolbarComponent implements OnDestroy {
      * and an exporting is in progress.
      */
     @Input({ transform: booleanAttribute })
-    public showProgress = false;
+    public get showProgress(): boolean {
+        return this._showProgress();
+    }
+
+    public set showProgress(value: boolean) {
+        this._showProgress.set(value);
+    }
 
     /**
      * Gets the grid component the toolbar belongs to.
@@ -106,6 +113,7 @@ export class IgxGridToolbarComponent implements OnDestroy {
     public role = 'presentation';
 
     protected sub!: Subscription;
+    private readonly _showProgress = signal(false);
 
     constructor() {
         this.iconService.addSvgIconFromText(pinLeft.name, pinLeft.value, 'imx-icons', true);
