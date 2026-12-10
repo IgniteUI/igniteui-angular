@@ -489,6 +489,43 @@ describe('IgxGrid - sliced search #grid', () => {
             expect(grid.lastSearchInfo.matchInfoCache[grid.lastSearchInfo.activeMatchIndex].row.ID).toBe(2);
         });
 
+        it('should move a pending findNext from the active match when sorting restarts the search', async () => {
+            grid.findNext('an');
+            grid.findNext('an');
+            grid.findNext('an');
+            grid.findNext('an');
+            // the fourth match is not found yet: the jump waits, 3 matches after the active one
+            const active = activeMatch();
+            const steps = 3 - grid.lastSearchInfo.activeMatchIndex;
+            expect(steps).toBeGreaterThan(0);
+
+            grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
+            fix.detectChanges();
+            await flush();
+            hooks.runAllSlices();
+            await flush();
+
+            const matches = grid.lastSearchInfo.matchInfoCache;
+            const from = matches.findIndex(m => `${m.row.ID}/${m.column}/${m.index}` === active);
+            expect(grid.lastSearchInfo.activeMatchIndex).toBe((from + steps) % matches.length);
+        });
+
+        it('should activate the last match in the sorted data for a pending findPrev to the last match', async () => {
+            grid.findNext('an');
+            // the last match is not found yet
+            grid.findPrev('an');
+
+            grid.sort({ fieldName: 'City', dir: SortingDirection.Desc, ignoreCase: true, strategy: DefaultSortingStrategy.instance() });
+            fix.detectChanges();
+            await flush();
+            hooks.runAllSlices();
+            await flush();
+
+            expect(grid.lastSearchInfo.activeMatchIndex).toBe(grid.lastSearchInfo.matchCount - 1);
+            // Berlin is the last city in descending order
+            expect(activeMatch()).toBe('1/Name/0');
+        });
+
         it('should scroll after change detection when sorting restarts the search while a jump to a match is pending', async () => {
             fix.destroy();
             create(component => component.paging = true);

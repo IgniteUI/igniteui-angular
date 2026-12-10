@@ -437,23 +437,38 @@ export class IgxGridSearchService implements OnDestroy {
         });
     }
 
-    /** Rescans, keeping the active match. */
+    /**
+     * Rescans, keeping the active match. A pending jump counts from the active match, so it moves as many matches
+     * from the same cell in the new data; a jump to the last match goes to the last one in the new data.
+     */
     private restart(updateActiveInfo: boolean) {
         const target = this.target;
         if (target?.kind === 'restore') {
             target.checked = 0;
         } else if (!target) {
-            const active = updateActiveInfo ? this.textHighlightService.highlightGroupsMap.get(this.grid.id) : null;
-            this.target = {
-                kind: 'restore',
-                match: active && active.row !== undefined ? active : null,
-                fallback: this._info.activeMatchIndex,
-                delta: 0,
-                checked: 0,
-                scroll: false
-            };
+            this.target = this.createRestoreTarget(updateActiveInfo, 0, false);
+        } else if (!target.fromEnd) {
+            const active = this.textHighlightService.highlightGroupsMap.get(this.grid.id);
+            // without an active match, the jump is to the first match of a new search
+            if (active && active.row !== undefined) {
+                const delta = target.position - this._info.activeMatchIndex;
+                this.target = this.createRestoreTarget(updateActiveInfo, delta, target.scroll);
+            }
         }
         this.startScan(false);
+    }
+
+    /** The active match, by its cell when `updateActiveInfo`, otherwise by its index, moved by `delta` matches. */
+    private createRestoreTarget(updateActiveInfo: boolean, delta: number, scroll: boolean): SearchTarget {
+        const active = updateActiveInfo ? this.textHighlightService.highlightGroupsMap.get(this.grid.id) : null;
+        return {
+            kind: 'restore',
+            match: active && active.row !== undefined ? active : null,
+            fallback: this._info.activeMatchIndex,
+            delta,
+            checked: 0,
+            scroll
+        };
     }
 
     private startScan(newSearch: boolean) {
