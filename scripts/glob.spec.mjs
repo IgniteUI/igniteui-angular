@@ -49,7 +49,6 @@ describe("glob", () => {
   });
 
   test("passes an exclude function the whole path of each file, not only its name", async () => {
-    // Node's own exclude callback gets bare names for files ("o.json"), so a path check would never match.
     const exclude = (p) => p === "a/b/o.json";
     assert.deepEqual(globSync("**/*.json", { cwd: root, exclude }), [
       "a/n.json",

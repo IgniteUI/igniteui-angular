@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { HOOK_FILES, copyGitHooks } from "./copy-git-hooks.mjs";
+import { copyGitHooks } from "./copy-git-hooks.mjs";
+
+const HOOK_FILES = ["prepare-commit-msg", "scripts/validate.js", "scripts/utils/line-limits.js"];
 
 describe("copyGitHooks", () => {
   let root;

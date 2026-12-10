@@ -77,18 +77,14 @@ afterEach(() => {
     expect(console.warn, 'Components & tests should be free of @for track DOM re-creation warnings').not.toHaveBeenCalledWith(expect.stringContaining('NG0956'));
 });
 
-//
-// vitest.config.ts inlines the web fonts the specs were written against (test-assets/fonts). Load their
-// faces before any spec runs, so size-dependent assertions (autosizing, column widths) measure the real
-// glyphs. A face that does not load fails the run instead of letting the specs measure fallback text.
-
+// Load every face of the inlined test fonts (test-assets/fonts, see vitest.config.ts) before any spec runs, so
+// size-dependent assertions measure the real glyphs; a face that fails to load fails the run.
 beforeAll(async () => {
-    for (const font of ['24px "Material Icons"', '16px "Titillium Web"']) {
-        const faces = await document.fonts.load(font);
-        if (!faces.length) {
-            throw new Error(`The test font ${font} did not load. vitest.config.ts inlines it from test-assets/fonts.`);
-        }
+    const faces = [...document.fonts];
+    if (!faces.length) {
+        throw new Error('The test page has no fonts. vitest.config.ts inlines them from test-assets/fonts.');
     }
+    await Promise.all(faces.map(face => face.load()));
 });
 
 export {};

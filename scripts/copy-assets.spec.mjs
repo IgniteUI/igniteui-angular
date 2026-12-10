@@ -33,8 +33,7 @@ describe("copyAssets", () => {
       "dist/igniteui-angular/migrations/migration-collection.json",
       "dist/igniteui-angular/migrations/update-21_0_0/changes/selectors.json",
     ]);
-    // The copy is finished when copyAssets returns, so the tsc step that follows can rely on it.
-    assert.equal(
+      assert.equal(
       readFileSync(path.join(root, "dist/igniteui-angular/migrations/migration-collection.json"), "utf8"),
       '{"schematics":{}}'
     );

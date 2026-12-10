@@ -6,8 +6,6 @@ import path from "node:path";
  *
  * @param {string} p - A file path
  * @returns {string} The path with `/` separators
- * @example
- * toPosix("projects\\igniteui-angular\\core"); // "projects/igniteui-angular/core"
  */
 export function toPosix(p) {
   return String(p).replaceAll("\\", "/");
@@ -41,8 +39,8 @@ function onlyFiles(matches, cwd, exclude) {
  *
  * @param {string | string[]} patterns - One or more glob patterns
  * @param {{ cwd?: string, exclude?: string[] | ((path: string) => boolean) }} [options] -
- *   `cwd` (default: `process.cwd()`) and `exclude`: glob patterns, or a function that gets each matched
- *   file's path (in the same form as the results) and returns `true` to leave it out
+ *   `cwd` (default `process.cwd()`); `exclude`: glob patterns, or a predicate that gets each result path
+ *   and returns `true` to drop it
  * @returns {Promise<string[]>} The matching file paths
  * @example
  * const styles = await glob("projects/igniteui-angular/**\/*.component.scss", {
@@ -64,8 +62,6 @@ export async function glob(patterns, options = {}) {
  * @param {string | string[]} patterns - One or more glob patterns
  * @param {{ cwd?: string, exclude?: string[] | ((path: string) => boolean) }} [options] - See {@link glob}
  * @returns {string[]} The matching file paths
- * @example
- * const changes = globSync("**\/*.json", { cwd: "projects/igniteui-angular/migrations", exclude: ["**\/tsconfig.json"] });
  */
 export function globSync(patterns, options = {}) {
   const opts = nodeOptions(options);

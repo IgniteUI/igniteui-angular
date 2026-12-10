@@ -1,8 +1,7 @@
 import { watch } from 'node:fs';
 import path from 'node:path';
-import * as sass from 'sass-embedded';
 import report from './report.mjs';
-import { createStylesBuilder } from './sass.mjs';
+import { buildStyleEntries, lazyCompiler } from './sass.mjs';
 import getArgs from './get-args.mjs';
 
 const { 'no-initial': skipInitial } = getArgs();
@@ -11,32 +10,29 @@ const WATCH_DIR = 'projects/igniteui-angular';
 // Editors save a file as several events (write, rename, change); rebuild once they settle.
 const DEBOUNCE_MS = 50;
 
-const compiler = await sass.initAsyncCompiler();
-const builder = createStylesBuilder(compiler);
+const compiler = lazyCompiler();
 
 if (!skipInitial) {
-  await builder.build();
+  await buildStyleEntries(compiler.get);
 }
 
 const pending = new Set();
 let timer;
 let running = Promise.resolve();
 
+// A build compiles only the entries whose files changed, so one build covers every file in the batch.
 async function rebuildPending() {
-  const changed = [...pending];
+  for (const changedPath of pending) {
+    report.warn(`Change detected: ${changedPath}`);
+  }
   pending.clear();
 
-  for (const changedPath of changed) {
-    report.warn(`Change detected: ${changedPath}`);
-
-    try {
-      await builder.rebuild(changedPath);
-    } catch (err) {
-      report.error(err);
-    }
+  try {
+    await buildStyleEntries(compiler.get);
+    report.success('Styles rebuilt 🎨');
+  } catch (err) {
+    report.error(err);
   }
-
-  report.success('Styles rebuilt 🎨');
 }
 
 const watcher = watch(WATCH_DIR, { recursive: true }, (_, filename) => {

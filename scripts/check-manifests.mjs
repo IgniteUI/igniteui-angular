@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import semver from "semver";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = path.resolve(import.meta.dirname, "..");
 
 /** The published packages whose ranges must follow the root package.json, which the tests run with. */
 const LIBRARIES = ["projects/igniteui-angular", "projects/igniteui-angular-extras", "projects/igniteui-angular-i18n"];
@@ -47,7 +46,7 @@ export function findRangeProblems(rootManifest, libraryManifest, name) {
 
 const readJson = (file) => JSON.parse(readFileSync(path.join(repoRoot, file), "utf8"));
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const rootManifest = readJson("package.json");
   const problems = LIBRARIES.flatMap((dir) => {
     const manifest = readJson(`${dir}/package.json`);

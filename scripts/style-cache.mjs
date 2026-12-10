@@ -1,14 +1,40 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Bump when the shape of the cache file changes.
 const FORMAT = 1;
 
+const nodeModules = path.resolve(import.meta.dirname, "../node_modules");
+
 /**
- * Remembers which files each Sass entry loaded and their content hashes, so a later build compiles
- * only the entries whose files changed. Stored as JSON; a missing, unreadable or outdated file means
- * an empty cache, which makes the next build a full one.
+ * Reads the version of an installed package, for build fingerprints.
+ *
+ * @param {string} pkg - The package name
+ * @returns {string} The version, or `"missing"` when the package is not installed
+ */
+export function installedVersion(pkg) {
+  try {
+    return JSON.parse(readFileSync(path.join(nodeModules, pkg, "package.json"), "utf8")).version;
+  } catch {
+    return "missing";
+  }
+}
+
+/**
+ * Lists the files a Sass compilation loaded.
+ *
+ * @param {{ loadedUrls: URL[] }} result - A Sass compile result
+ * @returns {string[]} Absolute paths
+ */
+export function loadedFiles(result) {
+  return result.loadedUrls.filter((url) => url.protocol === "file:").map((url) => fileURLToPath(url));
+}
+
+/**
+ * Remembers which files each Sass entry loaded, with their content hashes, so a later build compiles only
+ * the entries whose files changed.
  */
 export class StyleCache {
   #file;
@@ -34,8 +60,6 @@ export class StyleCache {
    * @param {string} file - The cache file
    * @param {string} fingerprint - Identifies the current build settings
    * @returns {StyleCache} The cache
-   * @example
-   * const cache = StyleCache.load("node_modules/.cache/igx-component-styles/manifest.json", fingerprint);
    */
   static load(file, fingerprint) {
     try {
@@ -68,8 +92,6 @@ export class StyleCache {
    * @param {string} entry - The Sass entry file
    * @param {string} output - The file the build writes for the entry
    * @returns {boolean} `true` when the entry does not need compiling
-   * @example
-   * if (!cache.isFresh("button.component.scss", "button.component.css")) await compile("button.component.scss");
    */
   isFresh(entry, output) {
     const files = this.#entries[path.resolve(entry)];
@@ -77,25 +99,10 @@ export class StyleCache {
   }
 
   /**
-   * Lists the files an entry loaded when it was last compiled.
-   *
-   * @param {string} entry - The Sass entry file
-   * @returns {string[]} Absolute paths; empty when the entry has no record
-   * @example
-   * cache.dependencies("button.component.scss"); // ["/repo/.../button.component.scss", "/repo/.../_theme.scss"]
-   */
-  dependencies(entry) {
-    return Object.keys(this.#entries[path.resolve(entry)] ?? {});
-  }
-
-  /**
    * Records the files an entry loaded, with their current content hashes.
    *
    * @param {string} entry - The Sass entry file
    * @param {string[]} files - The files the compiler loaded for it, the entry included
-   * @returns {void}
-   * @example
-   * cache.record(srcPath, result.loadedUrls.map((url) => fileURLToPath(url)));
    */
   record(entry, files) {
     this.#entries[path.resolve(entry)] = Object.fromEntries(
@@ -107,9 +114,6 @@ export class StyleCache {
    * Drops the records of entries that are not in the list, such as deleted components.
    *
    * @param {string[]} entries - Every current entry
-   * @returns {void}
-   * @example
-   * cache.prune([...componentPaths, ...basePaths]);
    */
   prune(entries) {
     const keep = new Set(entries.map((entry) => path.resolve(entry)));
@@ -118,25 +122,7 @@ export class StyleCache {
     }
   }
 
-  /**
-   * Forgets the content hashes read so far, so the next check reads the files again.
-   * Call it at the start of every build in a long-running process.
-   *
-   * @returns {void}
-   * @example
-   * cache.resetHashes();
-   */
-  resetHashes() {
-    this.#hashes.clear();
-  }
-
-  /**
-   * Writes the cache file.
-   *
-   * @returns {void}
-   * @example
-   * cache.save();
-   */
+  /** Writes the cache file. */
   save() {
     mkdirSync(path.dirname(this.#file), { recursive: true });
     writeFileSync(this.#file, JSON.stringify({ format: FORMAT, fingerprint: this.#fingerprint, entries: this.#entries }));

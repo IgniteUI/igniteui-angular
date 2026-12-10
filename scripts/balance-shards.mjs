@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { toPosix } from "./glob.mjs";
 
 /**
  * Splits files into shards of similar total duration: the longest file goes to the shard with the least work so far
@@ -33,30 +34,41 @@ export function assignShards(files, count, durations) {
   return shards;
 }
 
+/** The run times the CI shards are balanced by, keyed by {@link specKey}. */
+export const SPEC_DURATIONS_FILE = path.resolve(import.meta.dirname, "../projects/igniteui-angular/test-utils/spec-durations.json");
+
+/**
+ * Turns a spec file path into its key in the durations file, the same whatever folder the path is under.
+ *
+ * @param {string} file - A spec file path
+ * @returns {string} The path from `projects/igniteui-angular/` on, with `/` separators
+ */
+export function specKey(file) {
+  const posix = toPosix(file);
+  return posix.slice(posix.lastIndexOf("projects/igniteui-angular/"));
+}
+
 /**
  * Reads the run time of each spec file from a Vitest JSON report (`--reporters=json --output-file=<file>`).
  *
  * @param {{ testResults: { name: string, startTime: number, endTime: number }[] }} report - The parsed JSON report
- * @param {string} root - The directory the spec paths are made relative to
- * @returns {Record<string, number>} Seconds per spec path, rounded to tenths, with the paths sorted
- * @example
- * durationsFromReport(JSON.parse(readFileSync("report.json", "utf8")), process.cwd());
+ * @returns {Record<string, number>} Seconds per {@link specKey}, rounded to tenths, sorted by key
  */
-export function durationsFromReport(report, root) {
+export function durationsFromReport(report) {
   const entries = report.testResults.map((result) => [
-    path.relative(root, result.name).replaceAll("\\", "/"),
+    specKey(result.name),
     Math.round((result.endTime - result.startTime) / 100) / 10,
   ]);
   return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [reportFile, outFile = "projects/igniteui-angular/test-utils/spec-durations.json"] = process.argv.slice(2);
+if (import.meta.main) {
+  const [reportFile, outFile = SPEC_DURATIONS_FILE] = process.argv.slice(2);
   if (!reportFile) {
     console.error("Usage: node scripts/balance-shards.mjs <vitest-json-report> [output]");
     process.exit(1);
   }
-  const durations = durationsFromReport(JSON.parse(readFileSync(reportFile, "utf8")), process.cwd());
+  const durations = durationsFromReport(JSON.parse(readFileSync(reportFile, "utf8")));
   writeFileSync(outFile, JSON.stringify(durations, null, 2) + "\n");
   console.log(`Wrote the durations of ${Object.keys(durations).length} spec files to ${outFile}.`);
 }

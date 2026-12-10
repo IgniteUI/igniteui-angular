@@ -1,8 +1,7 @@
 /*
  * The web fonts the specs measure, as fonts.googleapis.com served them on 2026-12-09:
  * Material Icons (Apache License 2.0, LICENSE-material-icons.txt) and Titillium Web 300, 400, 600 and 700
- * (SIL Open Font License 1.1, OFL-titillium-web.txt). vitest.config.ts inlines this file into the test page,
- * with each url() replaced by the font data, so the tests never load fonts from the network.
+ * (SIL Open Font License 1.1, OFL-titillium-web.txt). vitest.config.ts inlines them as data URLs.
  */
 /* fallback */
 @font-face {

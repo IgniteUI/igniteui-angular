@@ -1,17 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { assignShards, durationsFromReport } from "./balance-shards.mjs";
+import { assignShards, durationsFromReport, specKey } from "./balance-shards.mjs";
+
+describe("specKey", () => {
+  test("keeps the path from projects/igniteui-angular/ on, with forward slashes", () => {
+    assert.equal(specKey("/repo/projects/igniteui-angular/grids/grid.spec.ts"), "projects/igniteui-angular/grids/grid.spec.ts");
+    assert.equal(specKey("C:\\repo\\projects\\igniteui-angular\\a.spec.ts"), "projects/igniteui-angular/a.spec.ts");
+  });
+});
 
 describe("durationsFromReport", () => {
-  test("maps each spec file, relative to the root, to its run time in seconds", () => {
+  test("maps each spec file to its run time in seconds", () => {
     const report = {
       testResults: [
         { name: "/repo/projects/igniteui-angular/b.spec.ts", startTime: 1000, endTime: 13460 },
         { name: "/repo/projects/igniteui-angular/a.spec.ts", startTime: 0, endTime: 250 },
       ],
     };
-    assert.deepEqual(durationsFromReport(report, "/repo"), {
+    assert.deepEqual(durationsFromReport(report), {
       "projects/igniteui-angular/a.spec.ts": 0.3,
       "projects/igniteui-angular/b.spec.ts": 12.5,
     });

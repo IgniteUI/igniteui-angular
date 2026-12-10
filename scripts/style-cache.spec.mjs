@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
+import { pathToFileURL } from "node:url";
 
-import { StyleCache } from "./style-cache.mjs";
+import { installedVersion, loadedFiles, StyleCache } from "./style-cache.mjs";
 
 describe("StyleCache", () => {
   let dir, file, entry, partial, output;
@@ -32,7 +33,6 @@ describe("StyleCache", () => {
   test("reuses an entry when none of its files changed and its output exists", () => {
     const cache = savedCache();
     assert.equal(cache.isFresh(entry, output), true);
-    assert.deepEqual(cache.dependencies(entry), [entry, partial]);
   });
 
   test("rebuilds an entry when a file it loads changed", () => {
@@ -74,13 +74,23 @@ describe("StyleCache", () => {
     cache.save();
     assert.equal(StyleCache.load(file, "a").isFresh(entry, output), false);
   });
+});
 
-  test("sees a change made after an earlier check once its hashes are reset", () => {
-    // A long-running watcher checks the same files again after they change.
-    const cache = savedCache();
-    assert.equal(cache.isFresh(entry, output), true);
-    writeFileSync(partial, "$color: green;");
-    cache.resetHashes();
-    assert.equal(cache.isFresh(entry, output), false);
+describe("installedVersion", () => {
+  test("reads the version of an installed package", () => {
+    const { version } = JSON.parse(readFileSync("node_modules/semver/package.json", "utf8"));
+    assert.equal(installedVersion("semver"), version);
+  });
+
+  test("returns missing for a package that is not installed", () => {
+    assert.equal(installedVersion("igx-no-such-package"), "missing");
+  });
+});
+
+describe("loadedFiles", () => {
+  test("keeps the file URLs a compilation loaded, as paths", () => {
+    const file = path.resolve("button.component.scss");
+    const result = { loadedUrls: [pathToFileURL(file), new URL("sass:math")] };
+    assert.deepEqual(loadedFiles(result), [file]);
   });
 });

@@ -1,10 +1,9 @@
-import { cpSync, mkdirSync } from "node:fs";
+import { cpSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { globSync } from "./glob.mjs";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = path.resolve(import.meta.dirname, "..");
 
 /**
  * The non-TypeScript files each build copies into `dist`.
@@ -43,13 +42,11 @@ export const ASSET_TASKS = {
 
 /**
  * Copies the files of one asset task into `dist`, keeping their folders.
- * It copies synchronously, so the files are all in place when it returns.
+ * Synchronous: the tsc step that runs next needs the files in place.
  *
  * @param {string} taskName - A key of {@link ASSET_TASKS}
  * @param {string} [root] - The repository root (default: this repository)
  * @returns {string[]} The copied files, as forward-slash paths relative to `root`
- * @example
- * copyAssets("migrations"); // ["dist/igniteui-angular/migrations/migration-collection.json", ...]
  */
 export function copyAssets(taskName, root = repoRoot) {
   const task = ASSET_TASKS[taskName];
@@ -61,16 +58,14 @@ export function copyAssets(taskName, root = repoRoot) {
   const copied = [];
 
   for (const file of globSync(task.pattern, { cwd: from, exclude: task.exclude })) {
-    const target = path.join(root, task.to, file);
-    mkdirSync(path.dirname(target), { recursive: true });
-    cpSync(path.join(from, file), target);
+    cpSync(path.join(from, file), path.join(root, task.to, file));
     copied.push(`${task.to}/${file}`);
   }
 
   return copied;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const tasks = process.argv.slice(2);
   if (!tasks.length) {
     console.error(`Usage: node scripts/copy-assets.mjs <task...>\nTasks: ${Object.keys(ASSET_TASKS).join(", ")}`);
