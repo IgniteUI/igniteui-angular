@@ -459,14 +459,14 @@ CLAUDE.md                  ← imports AGENTS.md for Claude Code
 .claude/skills/            ← Claude Code pointer skills, generated from .agents/skills/
 scripts/sync-agents.mjs    ← generates the pointer files and skills; CI runs it with --check
 .claude/settings.json      ← Claude Code permission rules
-.github/workflows/dependency-changes.yml ← CI approval gate for manifest and lock file changes
+.github/workflows/nodejs.yml ← CI; waits for approval when a pull request changes dependencies
 ```
 
 The "Never" rules in `AGENTS.md` are enforced where a tool allows it:
 
 - `.claude/settings.json` makes Claude Code ask for approval before it edits a `package.json` or lock file, or runs `npm install <package>`, `npm uninstall`, `npm update`, `npm dedupe`, `npm audit fix`, `ng add`, or `ng update`. `ask` rules prompt in every permission mode, including auto and bypass, and are denied in non-interactive runs. It denies reads of `.env`, `.npmrc`, and key files.
-- The `Dependency changes` workflow fails a pull request that changes a `package.json` or lock file until a maintainer adds the `dependencies` label. Dependabot adds that label itself. This check covers every tool and every contributor.
-- Copilot has no file-level permission settings, so it relies on `AGENTS.md` and the CI check.
+- CI does not run on a pull request that changes a `package.json` or lock file until a maintainer approves the run, the same way runs from first-time contributors wait. The `dependency-changes` job in `nodejs.yml` finds those files, and the `dependency-approval` job waits on the `dependency-review` environment, whose required reviewers approve it. Until then no job installs packages, and a rejected run fails the required checks. This covers every tool and every contributor, including Dependabot.
+- Copilot has no file-level permission settings, so it relies on `AGENTS.md` and the CI approval.
 
 - Put new agents in `.agents/agents/` and new internal (contributor-facing) skills in `.agents/skills/<skill-name>/SKILL.md`.
 - Public, user-facing skills that ship with the package stay in the root [`skills/`](../skills/) folder.
