@@ -5,22 +5,23 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { UIInteractions, wait } from '../../../test-utils/ui-interactions.spec';
 import { DataParent, SampleTestData } from '../../../test-utils/sample-test-data.spec';
+import { PagingComponent } from '../../../test-utils/grid-base-components.spec';
 
 import { IgxGridComponent } from './grid.component';
 import { IgxColumnComponent, IgxGridNavigationService } from 'igniteui-angular/grids/core';
 import { IgxDragIndicatorIconDirective, IgxRowDragDirective, IgxRowDragGhostDirective } from 'igniteui-angular/grids/core';
 import { IRowDragStartEventArgs, IRowDragEndEventArgs } from 'igniteui-angular/grids/core';
-import { IgxDropDirective } from 'igniteui-angular/directives';
+import { IDropDroppedEventArgs, IgxDropDirective } from 'igniteui-angular/directives';
 
-import { GridSelectionMode } from 'igniteui-angular/grids/core';
+import { GridSelectionMode, RowPinningPosition } from 'igniteui-angular/grids/core';
 import { CellType, GridType, RowType } from 'igniteui-angular/grids/core';
 import { IgxRowDirective } from 'igniteui-angular/grids/core';
 import { NgStyle } from '@angular/common';
-import { IgxStringFilteringOperand, Point, SortingDirection } from 'igniteui-angular/core';
+import { IgxNumberFilteringOperand, IgxStringFilteringOperand, Point, SortingDirection } from 'igniteui-angular/core';
 import { IgxHierarchicalGridComponent, IgxRowIslandComponent } from 'igniteui-angular/grids/hierarchical-grid';
 import { IgxTreeGridComponent } from 'igniteui-angular/grids/tree-grid';
 import { IgxIconComponent } from 'igniteui-angular/icon';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 
 const DEBOUNCE_TIME = 50;
 const CSS_CLASS_DRAG_INDICATOR = '.igx-grid__drag-indicator';
@@ -593,6 +594,548 @@ describe('Row Drag Tests', () => {
                     expect(rowDragDirective.ghostElement).toBeFalsy();
                     expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
                 });
+
+                describe('Destroying the dragged row or removing its record', () => {
+                    const startRowDrag = (index: number) => {
+                        rowToDrag = rows[index];
+                        rowDragDirective = dragRows[index].injector.get(IgxRowDragDirective);
+                        startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                        dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                        rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                        fixture.detectChanges();
+                        expect(grid.rowDragging).toBe(true);
+                        expect(rowToDrag.dragging).toBe(true);
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(1);
+                        expect(document.getElementsByClassName(CSS_CLASS_DRAG_INDICATOR_OFF).length).toBeGreaterThan(0);
+                    };
+
+                    /** Removes the last record, which destroys the view of the last row. */
+                    const removeLastRecord = () => {
+                        const lastIndex = rows.length - 1;
+                        fixture.componentInstance.data = fixture.componentInstance.data.slice(0, lastIndex);
+                        fixture.detectChanges();
+                        expect(grid.rowList.toArray()).not.toContain(rows[lastIndex]);
+                    };
+
+                    /** The dragged row resolves its index and cells through the dragged record, wherever it is now. */
+                    const verifyDraggedRow = (dragRow: RowType, record: any) => {
+                        expect(dragRow.data).toBe(record);
+                        expect(dragRow.key).toBe(record.ID);
+                        expect(dragRow.index).toBe(grid.dataView.indexOf(record));
+                        expect(dragRow.cells.find(cell => cell.column.field === 'ID').value).toBe(record.ID);
+                    };
+
+                    const verifyRowDragEnded = () => {
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+                        expect(rowDragDirective.ghostElement).toBeFalsy();
+                        expect(grid.rowDragging).toBe(false);
+                        expect(grid.dragRowID).toBeNull();
+                        expect(grid.rowDragEnd.emit).toHaveBeenCalledTimes(1);
+                        expect(grid.rowDragEnd.emit).toHaveBeenCalledWith(expect.objectContaining({ dragDirective: rowDragDirective }));
+
+                        // The window keydown listener added when the drag started is removed, so Escape does not end the drag again.
+                        expect((rowDragDirective as any).subscription$.closed).toBe(true);
+                        UIInteractions.triggerKeyDownEvtUponElem('Escape', document.body);
+                        expect(grid.rowDragEnd.emit).toHaveBeenCalledTimes(1);
+                    };
+
+                    it('should cancel the drag when the record of the dragged row is removed during the drag.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(rows.length - 1);
+                        const dragEndSpy = vi.spyOn(rowDragDirective.dragEnd, 'emit');
+                        const dropAreaLeaveSpy = vi.spyOn(fixture.componentInstance.dropArea.leave, 'emit');
+
+                        removeLastRecord();
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect(dragEndSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cancelled: true }));
+                        // The drop area under the ghost is left without a drop.
+                        expect(dropAreaLeaveSpy).toHaveBeenCalledTimes(1);
+                        // The other rows show their drag indicators again.
+                        expect(document.getElementsByClassName(CSS_CLASS_DRAG_INDICATOR_OFF).length).toEqual(0);
+                    });
+
+                    it('should cancel the drag when the grid is destroyed during the drag.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(1);
+
+                        expect(() => fixture.destroy()).not.toThrow();
+                        await wait();
+
+                        verifyRowDragEnded();
+                    });
+
+                    it('should cancel the drag when row dragging is disabled during the drag.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(1);
+
+                        fixture.componentInstance.enableRowDraggable = false;
+                        fixture.detectChanges();
+                        expect(fixture.debugElement.queryAll(By.directive(IgxRowDragDirective)).length).toEqual(0);
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect(rowToDrag.dragging).toBe(false);
+                        expect(rowToDrag.nativeElement.classList).not.toContain(CSS_CLASS_DRAG_ROW);
+                    });
+
+                    it('should remove the ghost when the dragged row is destroyed and a dragEnd handler animates it back.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(rows.length - 1);
+                        const dragEndSub = rowDragDirective.dragEnd.subscribe(() => {
+                            dragEndSub.unsubscribe();
+                            rowDragDirective.transitionToOrigin({ duration: 0.1 });
+                        });
+
+                        removeLastRecord();
+                        await wait();
+                        fixture.detectChanges();
+
+                        // The row is gone, so there is no origin to animate the ghost back to.
+                        verifyRowDragEnded();
+                        // The pending return animation finishes without errors.
+                        await wait(DEBOUNCE_TIME);
+                        expect(rowDragDirective.animInProgress).toBe(false);
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+                    });
+
+                    it('should end the drag when a rowDragEnd handler removes the dragged row and the ghost animates back.', async () => {
+                        startRowDrag(rows.length - 1);
+                        const rowDragEndSub = grid.rowDragEnd.subscribe(() => {
+                            rowDragEndSub.unsubscribe();
+                            removeLastRecord();
+                        });
+                        const dragEndSub = rowDragDirective.dragEnd.subscribe(() => {
+                            dragEndSub.unsubscribe();
+                            rowDragDirective.transitionToOrigin({ duration: 0.1 });
+                        });
+                        const transitionedSpy = vi.spyOn(rowDragDirective.transitioned, 'emit');
+
+                        // Released outside a drop area.
+                        const releasePoint = UIInteractions.getPointFromElement(nonDroppableAreaElement);
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', releasePoint));
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', releasePoint));
+                        await wait();
+                        fixture.detectChanges();
+
+                        // The ghost finishes its return animation, which ends the row drag.
+                        await vi.waitFor(() => expect(transitionedSpy).toHaveBeenCalledTimes(1));
+                        fixture.detectChanges();
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+                        expect(grid.rowDragging).toBe(false);
+                        expect(grid.dragRowID).toBeNull();
+                        expect(document.getElementsByClassName(CSS_CLASS_DRAG_INDICATOR_OFF).length).toEqual(0);
+                    });
+
+                    it('should end the drag once when the dragged row is removed by a drop handler.', () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(rows.length - 1);
+                        const dragEndSpy = vi.spyOn(rowDragDirective.dragEnd, 'emit');
+                        fixture.componentInstance.dropArea.dropped.subscribe(() => removeLastRecord());
+
+                        expect(() => rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint))).not.toThrow();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        // The drag is dropped, not cancelled.
+                        expect(dragEndSpy).toHaveBeenCalledTimes(1);
+                        expect(dragEndSpy.mock.calls[0][0].cancelled).toBeUndefined();
+                        expect(document.getElementsByClassName(CSS_CLASS_DRAG_INDICATOR_OFF).length).toEqual(0);
+                    });
+
+                    it('should cancel the drag when the record of the dragged row is removed and the row shows another record.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(1);
+                        const draggedRecord = rowToDrag.data;
+                        const dragEndSpy = vi.spyOn(rowDragDirective.dragEnd, 'emit');
+
+                        fixture.componentInstance.data = fixture.componentInstance.data.filter(rec => rec !== draggedRecord);
+                        fixture.detectChanges();
+                        // The row is not destroyed, it shows the next record.
+                        expect(grid.rowList.toArray()).toContain(rowToDrag);
+                        expect(rowToDrag.data).not.toBe(draggedRecord);
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect(dragEndSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cancelled: true }));
+                        // The event carries the dragged record, not the one the row shows now.
+                        const dragRow: RowType = (grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData;
+                        expect(dragRow.data).toBe(draggedRecord);
+                        // The record is not in the grid, so its cells do not resolve another record.
+                        expect(dragRow.index).toBe(-1);
+                        expect(Array.from(dragRow.cells).every(cell => cell.value === undefined)).toBe(true);
+                        // Updating a cell edits no other record.
+                        expect(() => Array.from(dragRow.cells).find(cell => cell.column.field === 'ProductName').update('EDITED')).not.toThrow();
+                        expect(grid.data.some(rec => rec.ProductName === 'EDITED')).toBe(false);
+                        expect(document.getElementsByClassName(CSS_CLASS_DRAG_INDICATOR_OFF).length).toEqual(0);
+                    });
+
+                    it('should cancel the drag when the record of the dragged row is filtered out.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(1);
+                        const draggedRecord = rowToDrag.data;
+
+                        grid.filter('ID', draggedRecord.ID, IgxNumberFilteringOperand.instance().condition('doesNotEqual'));
+                        fixture.detectChanges();
+                        expect(rowToDrag.data).not.toBe(draggedRecord);
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    it('should keep the drag and its data when the dragged row shows another record after sorting.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        const droppedSpy = vi.spyOn(fixture.componentInstance.dropArea.dropped, 'emit');
+                        startRowDrag(1);
+                        const draggedRecord = rowToDrag.data;
+
+                        grid.sort({ fieldName: 'ID', dir: SortingDirection.Desc, ignoreCase: false });
+                        fixture.detectChanges();
+                        expect(rowToDrag.data).not.toBe(draggedRecord);
+                        await wait();
+                        fixture.detectChanges();
+
+                        // The dragged record is still in the grid, so the drag goes on.
+                        expect(grid.rowDragging).toBe(true);
+                        expect(grid.dragRowID).toBe(draggedRecord.ID);
+                        expect(grid.rowDragEnd.emit).not.toHaveBeenCalled();
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(1);
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+
+                        expect(grid.rowDragging).toBe(false);
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+                        // The drop and rowDragEnd carry the dragged record, not the one the row shows now.
+                        expect(grid.rowDragEnd.emit).toHaveBeenCalledTimes(1);
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                        expect(droppedSpy).toHaveBeenCalledTimes(1);
+                        expect((droppedSpy.mock.calls[0][0] as IDropDroppedEventArgs).dragData.data).toBe(draggedRecord);
+                        verifyDraggedRow((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData, draggedRecord);
+                        verifyDraggedRow((droppedSpy.mock.calls[0][0] as IDropDroppedEventArgs).dragData, draggedRecord);
+                    });
+
+                    it('should update the dragged record through the cells of the drag data after sorting.', async () => {
+                        startRowDrag(1);
+                        const draggedID = rowToDrag.data.ID;
+                        const otherID = rows[2].data.ID;
+                        fixture.componentInstance.dropArea.dropped.subscribe((args: IDropDroppedEventArgs) => {
+                            args.dragData.cells.find(cell => cell.column.field === 'ProductName').update('EDITED');
+                        });
+
+                        grid.sort({ fieldName: 'ID', dir: SortingDirection.Desc, ignoreCase: false });
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+
+                        expect(grid.data.find(rec => rec.ID === draggedID).ProductName).toBe('EDITED');
+                        expect(grid.data.filter(rec => rec.ProductName === 'EDITED').length).toBe(1);
+                        expect(grid.data.find(rec => rec.ID === otherID).ProductName).not.toBe('EDITED');
+                    });
+
+                    it('should resolve the drop data through the dragged record when a rowDragEnd handler sorts the grid.', () => {
+                        startRowDrag(1);
+                        const draggedRecord = rowToDrag.data;
+                        const droppedSpy = vi.spyOn(fixture.componentInstance.dropArea.dropped, 'emit');
+                        const rowDragEndSub = grid.rowDragEnd.subscribe(() => {
+                            rowDragEndSub.unsubscribe();
+                            grid.sort({ fieldName: 'ID', dir: SortingDirection.Desc, ignoreCase: false });
+                            fixture.detectChanges();
+                        });
+                        fixture.componentInstance.dropArea.dropped.subscribe((args: IDropDroppedEventArgs) => {
+                            args.dragData.cells.find(cell => cell.column.field === 'ProductName').update('EDITED');
+                        });
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+
+                        verifyDraggedRow((droppedSpy.mock.calls[0][0] as IDropDroppedEventArgs).dragData, draggedRecord);
+                        expect(grid.data.find(rec => rec.ID === draggedRecord.ID).ProductName).toBe('EDITED');
+                        expect(grid.data.filter(rec => rec.ProductName === 'EDITED').length).toBe(1);
+                    });
+
+                    it('should not match a group row whose value equals the key of the dragged record.', async () => {
+                        // A group row keeps the grouped value in its value property, which is the primary key here.
+                        fixture.componentInstance.data = fixture.componentInstance.data.map(rec => ({ ...rec, value: rec.ID }));
+                        grid.primaryKey = 'value';
+                        fixture.detectChanges();
+                        grid.groupBy({ fieldName: 'value', dir: SortingDirection.Asc, ignoreCase: false });
+                        fixture.detectChanges();
+                        const draggedRecord = grid.dataView.find(rec => !grid.isGroupByRecord(rec));
+                        rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                            .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                            .find(dir => dir.data.data === draggedRecord);
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                        dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                        rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                        fixture.detectChanges();
+
+                        grid.sort({ fieldName: 'value', dir: SortingDirection.Desc, ignoreCase: false });
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        expect(rowDragDirective.data.data).toBe(draggedRecord);
+                        expect(rowDragDirective.data.index).toBe(grid.dataView.indexOf(draggedRecord));
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    it('should resolve the drag data through the dragged record when records are added or removed above it.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(2);
+                        const draggedRecord = rowToDrag.data;
+                        const records = fixture.componentInstance.data;
+
+                        // A record is added on top.
+                        fixture.componentInstance.data = [{ ...records[3], ID: 100 }, ...records];
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        verifyDraggedRow(rowDragDirective.data, draggedRecord);
+
+                        // Two records above it are removed.
+                        fixture.componentInstance.data = fixture.componentInstance.data.slice(2);
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        verifyDraggedRow(rowDragDirective.data, draggedRecord);
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+                        verifyDraggedRow((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData, draggedRecord);
+                    });
+
+                    it('should remove the ghost when a cancelled drag animates it back and a rowDragEnd handler removes the row.', async () => {
+                        startRowDrag(rows.length - 1);
+                        const dragEndSub = rowDragDirective.dragEnd.subscribe(() => {
+                            dragEndSub.unsubscribe();
+                            rowDragDirective.transitionToOrigin({ duration: 0.3 });
+                        });
+                        const rowDragEndSub = grid.rowDragEnd.subscribe(() => {
+                            rowDragEndSub.unsubscribe();
+                            removeLastRecord();
+                        });
+
+                        rowDragDirective.cancelDrag();
+                        fixture.detectChanges();
+
+                        // The row is gone, so the ghost does not animate back to it.
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+                        expect(grid.rowDragging).toBe(false);
+                        await wait(500);
+                        fixture.detectChanges();
+                        expect(rowDragDirective.animInProgress).toBe(false);
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+                    });
+
+                    it('should cancel the drag when a rowDragStart handler removes the dragged record.', async () => {
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        rowToDrag = rows[1];
+                        const draggedRecord = rowToDrag.data;
+                        const rowDragStartSub = grid.rowDragStart.subscribe((args: IRowDragStartEventArgs) => {
+                            rowDragStartSub.unsubscribe();
+                            grid.deleteRow(args.dragData.key);
+                        });
+                        rowDragDirective = dragRows[1].injector.get(IgxRowDragDirective);
+                        startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                        dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                        rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                        fixture.detectChanges();
+                        // The row is not destroyed, it shows the next record.
+                        expect(grid.rowList.toArray()).toContain(rowToDrag);
+                        expect(rowToDrag.data).not.toBe(draggedRecord);
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    it('should keep the drag when the data is replaced with remote virtualization.', async () => {
+                        grid.totalItemCount = 100;
+                        fixture.detectChanges();
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(1);
+                        const draggedRecord = rowToDrag.data;
+
+                        // E.g. the grid scrolls during the drag and loads another chunk.
+                        fixture.componentInstance.data = fixture.componentInstance.data.map(rec => ({ ...rec, ID: rec.ID + 100 }));
+                        fixture.detectChanges();
+                        expect(rowToDrag.data).not.toBe(draggedRecord);
+                        await wait();
+                        fixture.detectChanges();
+
+                        expect(grid.rowDragging).toBe(true);
+                        expect(grid.rowDragEnd.emit).not.toHaveBeenCalled();
+                        expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(1);
+
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+                        expect(grid.rowDragging).toBe(false);
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    it('should keep the drag of a record that has a recordRef field when the data changes.', async () => {
+                        fixture.componentInstance.data[1].recordRef = { ID: 99 };
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startRowDrag(1);
+                        const draggedRecord = rowToDrag.data;
+
+                        grid.sort({ fieldName: 'ID', dir: SortingDirection.Desc, ignoreCase: false });
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+
+                        expect(grid.rowDragging).toBe(true);
+                        expect(grid.rowDragEnd.emit).not.toHaveBeenCalled();
+                        rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                        fixture.detectChanges();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    it('should cancel the drag when the dragged record has no primary key value and is removed.', async () => {
+                        fixture.componentInstance.data[1].ID = undefined;
+                        fixture.componentInstance.data = [...fixture.componentInstance.data];
+                        fixture.detectChanges();
+                        // Group rows have no primary key value either.
+                        grid.groupBy({ fieldName: 'Released', dir: SortingDirection.Asc, ignoreCase: false });
+                        fixture.detectChanges();
+                        const draggedRecord = fixture.componentInstance.data[1];
+                        rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                            .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                            .find(dir => dir.data.data === draggedRecord);
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                        dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                        rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                        fixture.detectChanges();
+                        expect(grid.rowDragging).toBe(true);
+
+                        fixture.componentInstance.data = fixture.componentInstance.data.filter(rec => rec !== draggedRecord);
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    it('should cancel the drag of the unpinned copy of a pinned row when its record is deleted.', async () => {
+                        const draggedRecord = rows[1].data;
+                        grid.pinRow(draggedRecord.ID);
+                        fixture.detectChanges();
+                        // The pinned record also has a disabled copy in the unpinned area.
+                        rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                            .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                            .find(dir => dir.data.data === draggedRecord && (dir as any)._data.disabled);
+                        expect(rowDragDirective).toBeDefined();
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                        dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                        rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                        fixture.detectChanges();
+                        expect(grid.rowDragging).toBe(true);
+
+                        grid.deleteRow(draggedRecord.ID);
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+
+                    /** Drags the pinned row or its unpinned copy, and changes the data while the record stays in place. */
+                    const verifyPinnedRowDrag = async (position: RowPinningPosition) => {
+                        const draggedRecord = rows[1].data;
+                        grid.pinning = { rows: position };
+                        grid.pinRow(draggedRecord.ID);
+                        fixture.detectChanges();
+                        await wait();
+                        fixture.detectChanges();
+                        for (const inPinnedArea of [true, false]) {
+                            rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                                .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                                .find(dir => dir.data.data === draggedRecord && !(dir as any)._data.disabled === inPinnedArea);
+                            const index = rowDragDirective.data.index;
+                            startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                            dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                            rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                            rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                            fixture.detectChanges();
+
+                            grid.sort({ fieldName: 'ID', dir: SortingDirection.Asc, ignoreCase: false });
+                            fixture.detectChanges();
+                            await wait();
+                            fixture.detectChanges();
+                            // The drag data resolves the dragged row, not the other row of the pinned record.
+                            expect(grid.rowDragging).toBe(true);
+                            expect(rowDragDirective.data.index).toBe(index);
+                            expect(rowDragDirective.data.disabled).toBe(!inPinnedArea);
+
+                            rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+                            fixture.detectChanges();
+                            grid.clearSort();
+                            fixture.detectChanges();
+                        }
+                    };
+
+                    it('should resolve the dragged pinned row or its unpinned copy after the data changes with rows pinned on top.', async () => {
+                        // The pinned row comes first in the data view.
+                        await verifyPinnedRowDrag(RowPinningPosition.Top);
+                    });
+
+                    it('should resolve the dragged pinned row or its unpinned copy after the data changes with rows pinned at the bottom.', async () => {
+                        // The unpinned copy comes first in the data view.
+                        await verifyPinnedRowDrag(RowPinningPosition.Bottom);
+                    });
+
+                    it('should cancel the drag when the record of the dragged row is removed and a group row takes its place.', async () => {
+                        grid.groupBy({ fieldName: 'ProductName', dir: SortingDirection.Asc, ignoreCase: false });
+                        fixture.detectChanges();
+                        // The last record of a group with other records, followed by another group.
+                        const view = grid.dataView;
+                        const draggedRecord = view.find((rec, i) => i > 0 && !grid.isGroupByRecord(rec) &&
+                            !grid.isGroupByRecord(view[i - 1]) && grid.isGroupByRecord(view[i + 1]));
+                        expect(draggedRecord).toBeDefined();
+                        rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                            .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                            .find(dir => dir.data.data === draggedRecord);
+                        vi.spyOn(grid.rowDragEnd, 'emit');
+                        startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                        dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+                        rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                        rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+                        fixture.detectChanges();
+                        expect(grid.rowDragging).toBe(true);
+
+                        fixture.componentInstance.data = fixture.componentInstance.data.filter(rec => rec !== draggedRecord);
+                        fixture.detectChanges();
+                        // The row view is cached, not destroyed, while the group row is shown in its place.
+                        expect(rowDragDirective.element.nativeElement.isConnected).toBe(false);
+                        await wait();
+                        fixture.detectChanges();
+
+                        verifyRowDragEnded();
+                        expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+                    });
+                });
             });
             describe('Custom ghost template tests', () => {
                 let grid: IgxGridComponent;
@@ -1121,6 +1664,48 @@ describe('Row Drag Tests', () => {
                 expect(dragCell.value).toEqual(cacheValue);
             });
         });
+
+        describe('Paging', () => {
+            beforeEach(async () => {
+                await TestBed.configureTestingModule({
+                    imports: [NoopAnimationsModule, PagingComponent]
+                }).compileComponents();
+            });
+
+            it('should cancel the drag when the page changes during the drag.', async () => {
+                fixture = TestBed.createComponent(PagingComponent);
+                fixture.componentInstance.paging = true;
+                fixture.detectChanges();
+                const grid = fixture.componentInstance.grid;
+                grid.rowDraggable = true;
+                grid.paginator.perPage = 3;
+                fixture.detectChanges();
+                await wait();
+                fixture.detectChanges();
+                vi.spyOn(grid.rowDragEnd, 'emit');
+
+                rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))[1].injector.get(IgxRowDragDirective);
+                const draggedRecord = rowDragDirective.data.data;
+                startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+                movePoint = { x: startPoint.x + 50, y: startPoint.y + 50 } as Point;
+                rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+                rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', movePoint));
+                fixture.detectChanges();
+                expect(grid.rowDragging).toBe(true);
+                expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(1);
+
+                grid.paginator.paginate(1);
+                fixture.detectChanges();
+                await wait();
+                fixture.detectChanges();
+
+                expect(grid.rowDragging).toBe(false);
+                expect(grid.dragRowID).toBeNull();
+                expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+                expect(grid.rowDragEnd.emit).toHaveBeenCalledTimes(1);
+                expect((grid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+            });
+        });
     });
 
     describe('Hierarchical Grid #hGrid', () => {
@@ -1150,6 +1735,39 @@ describe('Row Drag Tests', () => {
                 ]
             }).compileComponents();
         });
+        it('should keep the drag of a child grid row when its parent row is collapsed.', async () => {
+            fixture = TestBed.createComponent(IgxHierarchicalGridTestComponent);
+            fixture.detectChanges();
+            dragGrid = fixture.componentInstance.hDragGrid;
+            dropAreaElement = fixture.debugElement.query(By.directive(IgxDropDirective)).nativeElement;
+            const childGrid = dragGrid.gridAPI.getChildGrids(false)[0];
+            const draggedRecord = childGrid.dataView[0];
+            rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                .find(dir => dir.data.data === draggedRecord);
+            vi.spyOn(childGrid.rowDragEnd, 'emit');
+            startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+            dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+            rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+            rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+            fixture.detectChanges();
+            expect(childGrid.rowDragging).toBe(true);
+
+            // The child grid is cached, not destroyed, and its record is still in its data.
+            dragGrid.collapseRow(dragGrid.dataView[0].ID);
+            fixture.detectChanges();
+            await wait();
+            fixture.detectChanges();
+            expect(childGrid.rowDragging).toBe(true);
+            expect(childGrid.rowDragEnd.emit).not.toHaveBeenCalled();
+
+            rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+            fixture.detectChanges();
+            expect(childGrid.rowDragging).toBe(false);
+            expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+            expect((childGrid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+        });
+
         it('should be able to drag row on every hierarchical level', () => {
             fixture = TestBed.createComponent(IgxHierarchicalGridTestComponent);
             fixture.detectChanges();
@@ -1304,6 +1922,88 @@ describe('Row Drag Tests', () => {
             dropAreaElement = fixture.debugElement.query(By.directive(IgxDropDirective)).nativeElement;
             dragIndicatorElements = fixture.debugElement.queryAll(By.css(CSS_CLASS_DRAG_INDICATOR));
             dragRows = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective));
+        });
+
+        const startTreeRowDrag = (record: any) => {
+            rowDragDirective = fixture.debugElement.queryAll(By.directive(IgxRowDragDirective))
+                .map(debugEl => debugEl.injector.get(IgxRowDragDirective))
+                .find(dir => dir.data.data === record);
+            startPoint = UIInteractions.getPointFromElement(rowDragDirective.element.nativeElement);
+            dropPoint = UIInteractions.getPointFromElement(dropAreaElement);
+            rowDragDirective.onPointerDown(UIInteractions.createPointerEvent('pointerdown', startPoint));
+            rowDragDirective.onPointerMove(UIInteractions.createPointerEvent('pointermove', dropPoint));
+            fixture.detectChanges();
+            expect(dragGrid.rowDragging).toBe(true);
+        };
+
+        it('should keep the drag when the data changes and summary rows come before the dragged row.', async () => {
+            dragGrid.height = null;
+            dragGrid.getColumnByName('Salary').hasSummary = true;
+            fixture.detectChanges();
+            await wait();
+            fixture.detectChanges();
+            // The summary rows before the last record place it past the record count in the data view.
+            const lastDataRecord = [...dragGrid.dataView].reverse().find(rec => dragGrid.isTreeRow(rec));
+            expect(dragGrid.dataView.indexOf(lastDataRecord)).toBeGreaterThanOrEqual(dragGrid.filteredSortedData.length);
+            const draggedRecord = lastDataRecord.data;
+            // A child of another parent with more children, so filtering it out keeps the summary rows.
+            const filteredOutRecord = dragGrid.dataView.find(rec => dragGrid.isTreeRow(rec) && rec !== lastDataRecord &&
+                rec.parent && rec.parent !== lastDataRecord.parent && rec.parent.children.length > 1 && !rec.children?.length).data;
+            vi.spyOn(dragGrid.rowDragEnd, 'emit');
+            startTreeRowDrag(draggedRecord);
+
+            dragGrid.filter('employeeID', filteredOutRecord.employeeID, IgxNumberFilteringOperand.instance().condition('doesNotEqual'));
+            fixture.detectChanges();
+            // The dragged record is still in the grid, past the record count in the data view.
+            expect(dragGrid.dataView.findIndex(rec => rec.data === draggedRecord)).toBeGreaterThanOrEqual(dragGrid.filteredSortedData.length);
+            await wait();
+            fixture.detectChanges();
+
+            expect(dragGrid.rowDragging).toBe(true);
+            expect(dragGrid.rowDragEnd.emit).not.toHaveBeenCalled();
+            expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(1);
+
+            rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+            fixture.detectChanges();
+            expect(dragGrid.rowDragging).toBe(false);
+            expect((dragGrid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
+        });
+
+        it('should resolve the drag data through the dragged record after sorting.', async () => {
+            const draggedRecord = dragGrid.dataView[1].data;
+            vi.spyOn(dragGrid.rowDragEnd, 'emit');
+            startTreeRowDrag(draggedRecord);
+
+            dragGrid.sort({ fieldName: 'employeeID', dir: SortingDirection.Desc, ignoreCase: false });
+            fixture.detectChanges();
+            await wait();
+            fixture.detectChanges();
+            expect(dragGrid.rowDragging).toBe(true);
+
+            rowDragDirective.onPointerUp(UIInteractions.createPointerEvent('pointerup', dropPoint));
+            fixture.detectChanges();
+            const dragRow: RowType = (dragGrid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData;
+            expect(dragRow.data).toBe(draggedRecord);
+            expect(dragRow.index).toBe(dragGrid.dataView.findIndex(rec => rec.data === draggedRecord));
+            expect(dragRow.cells.find(cell => cell.column.field === 'employeeID').value).toBe(draggedRecord.employeeID);
+            expect(dragRow.treeRow.data).toBe(draggedRecord);
+        });
+
+        it('should cancel the drag when the parent of the dragged row is collapsed.', async () => {
+            const draggedRecord = dragGrid.dataView.find(rec => rec.level === 1).data;
+            vi.spyOn(dragGrid.rowDragEnd, 'emit');
+            startTreeRowDrag(draggedRecord);
+
+            dragGrid.collapseRow(draggedRecord.PID);
+            fixture.detectChanges();
+            await wait();
+            fixture.detectChanges();
+
+            expect(dragGrid.rowDragging).toBe(false);
+            expect(dragGrid.dragRowID).toBeNull();
+            expect(document.getElementsByClassName(CSS_CLASS_GHOST_ROW).length).toEqual(0);
+            expect(dragGrid.rowDragEnd.emit).toHaveBeenCalledTimes(1);
+            expect((dragGrid.rowDragEnd.emit as Mock).mock.calls[0][0].dragData.data).toBe(draggedRecord);
         });
 
         it('should be able to drag row on every hierarchical level', () => {
