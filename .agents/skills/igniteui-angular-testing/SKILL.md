@@ -12,7 +12,7 @@ Quick-reference card for the core test commands for the main igniteui-angular li
 ## Prerequisites
 
 - Run `npm install` at the repo root.
-- Install the Playwright browser once: `npx playwright install chromium` (CI runs `npx playwright install`). Vitest launches Playwright's own Chromium, so no system Chrome is needed. Leave `CHROME_BIN` unset (a Karma-era leftover): the unit-test builder passes it to Playwright as the Chromium executable when present.
+- Install the Playwright browser once: `npx playwright install chromium` (CI installs only the headless shell, `npx playwright install --only-shell chromium`, which headless runs use). Vitest launches Playwright's own Chromium, so no system Chrome is needed. Leave `CHROME_BIN` unset (a Karma-era leftover): the unit-test builder passes it to Playwright as the Chromium executable when present.
 - Headless vs. headed: `test:lib` passes `--browsers=chromiumHeadless`; a plain `ng test` uses the `chromium` default from `angular.json` (headed locally, headless when `CI` is set). Add `--browsers=chromiumHeadless` on machines without a display.
 - The `test:lib*`, `test:extras*`, and `test:elements*` scripts run `npm run build:styles:components` first. When you call `ng test` directly, run that script once beforehand (and again after component SCSS changes). It compiles only the component styles whose Sass files changed since its last run, so a run with no changes takes well under a second; `node scripts/build-component-styles.mjs --force` compiles them all.
 - The `*:watch` scripts also run the style watcher, so a component SCSS change rebuilds its CSS and re-runs the affected specs.
@@ -75,7 +75,7 @@ Combine `--include` with `--filter '<regex>'` to narrow further by suite or test
 1. **Working on a grid component?** → Use `--include` with the matching grid glob.
 2. **Working on a non-grid component or directive?** → Use `--include` with that component's or directive's folder.
 3. **Iterating quickly during development?** → Use `npm run test:lib:watch -- --include '<glob>'`. Every `ng test` start compiles the code the included specs reach, about 13 seconds even for one small component; watch mode pays that once and then rebuilds in 1 to 2 seconds per change. A plain `ng test --include` is the better choice only for a one-off run.
-4. **Edited a migration or schematic?** → Use `test:schematics`. Build first only if you also need to validate compiled output.
+4. **Edited a migration or schematic?** → Use `test:schematics` (in a fresh clone, run `npm run build:lib` once first; see Prerequisites).
 5. **Changed Sass theme logic?** → Use `test:styles`.
 6. **Changed i18n resource strings?** → Use `test:i18n`.
 7. **Changed `igniteui-angular-extras` or `igniteui-angular-elements`?** → Use `test:extras` or `test:elements`.

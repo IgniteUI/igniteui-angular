@@ -56,7 +56,7 @@ Runs Stylelint on the same Sass files as step 2 above. Use when you only changed
 - **Always run `npm run lint:lib` before marking work complete** — this is a requirement from [AGENTS.md](../../../AGENTS.md).
 - Fix all lint errors before committing. Do not disable rules without justification.
 - If a lint rule conflicts with the intended change, investigate whether the rule is correct before suppressing it.
-- `.stylelintrc.json` turns off four rules that misread Sass: `nesting-selector-no-missing-scoping-root` and `no-invalid-position-declaration` (they do not see the selector an `@include` content block gets), `layer-name-pattern` (interpolated and dotted layer names) and `block-no-redundant-nested-style-rules` (the `& { … }` wrapper that keeps declarations ahead of nested rules). Keep them off.
+- `.stylelintrc.json` turns off four rules that misread Sass: `nesting-selector-no-missing-scoping-root` and `no-invalid-position-declaration` (they do not see the selector an `@include` content block gets), `layer-name-pattern` (interpolated and dotted layer names) and `block-no-redundant-nested-style-rules` (the `& { … }` wrapper that keeps declarations ahead of nested rules). TODO: after each Stylelint or `stylelint-scss` upgrade, turn each rule back on and keep it on if it no longer misreports. The config is JSON, which has no comments, so this note stands in for one.
 - To suppress a Stylelint finding on one line, put `// stylelint-disable-next-line <rule>` above it, with a `// TODO:` line that says what to fix. Use `//` comments: Sass drops them, so the CSS output does not change.
 
 ## Related Skills
