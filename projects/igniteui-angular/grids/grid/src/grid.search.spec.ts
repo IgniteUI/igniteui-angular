@@ -113,15 +113,15 @@ describe('IgxGrid - search API #grid', () => {
             expect(count).toBe(3);
             verifyActiveSpan(0);
 
-            count = (await grid.findPrev('Developer', true)).matchCount;
+            await grid.findPrev('Developer', true);
             fix.detectChanges();
             verifyActiveSpan(2);
 
-            count = (await grid.findNext('Developer', true)).matchCount;
+            await grid.findNext('Developer', true);
             fix.detectChanges();
             verifyActiveSpan(0);
 
-            count = (await grid.findNext('Developer', true)).matchCount;
+            await grid.findNext('Developer', true);
             fix.detectChanges();
             verifyActiveSpan(1);
 

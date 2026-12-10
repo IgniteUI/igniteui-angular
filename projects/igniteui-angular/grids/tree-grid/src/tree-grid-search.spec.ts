@@ -67,7 +67,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             expect(activeSpan).toBe(spans[0]);
 
             // Find next
-            actualCount = (await treeGrid.findNext('ev')).matchCount;
+            await treeGrid.findNext('ev');
 
             // Active highlight is still in second tree cell.
             spans = getHighlightSpans(treeCell.nativeElement);
@@ -76,7 +76,7 @@ describe('IgxTreeGrid - search API #tGrid', () => {
             expect(activeSpan).toBe(spans[1]);
 
             // Find next
-            actualCount = (await treeGrid.findNext('ev')).matchCount;
+            await treeGrid.findNext('ev');
 
             // Active highlight is no longer in the second tree cell.
             spans = getHighlightSpans(treeCell.nativeElement);
