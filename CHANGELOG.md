@@ -8,6 +8,8 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxQueryBuilderComponent`
     - Dropping a condition dragged with the mouse on another condition no longer leaves a timer running, so the application becomes stable again (`ApplicationRef.isStable`, `fixture.whenStable()`). Destroying the query builder while a condition is dragged no longer throws `Cannot read properties of null (reading 'getBoundingClientRect')` (#17804).
+- `IgxGridToolbarExporterComponent`
+    - When an export ends, the export button is enabled and the toolbar progress bar is hidden right away, also in zoneless apps and in OnPush views. Previously both stayed until the next change detection, such as a click on a grid cell (#17853).
 - `IgxForOfDirective`
     - In Safari, the horizontal scrollbar of a horizontally virtualized `igxFor` is now visible and usable when the list first renders. Previously it was collapsed until change detection ran again.
 - `IgxMaskDirective`, `IgxDateTimeEditorDirective`
@@ -17,6 +19,8 @@ All notable changes for each version of this project will be documented in this 
     - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 - `IgxExcelExporterService`
     - The export time of a grid with summaries grows in proportion to the number of rows. Previously it grew with the square of the row count, so a grid with 40,000 rows and summaries took about 2 minutes to export instead of a few seconds (#18114).
+- `IgxOverlayService`
+    - A modal overlay that is hidden in the same frame it is shown no longer shows its backdrop while it closes. Previously the backdrop appeared after the overlay was hidden and stayed until the close animation ended. In the grids, this left a grey backdrop over the rows after the loading indicator closed, when a grid with `autoGenerate`, such as a child grid of `IgxHierarchicalGridComponent` loaded on demand, got its data while `isLoading` was still `true` (#18008).
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
     - A grid in a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element, now gets its structural styles. The grid adds its stylesheet to that shadow root as well as to the document. Previously only the document had the stylesheet, so the grid had no layout in a shadow root (#17859).
     - In a shadow root, vertical scrolling and the filter row now work. Previously, in a grid that renders more than 100 cells, each scroll threw `Cannot read properties of null (reading 'scrollTop')` and the rows did not follow the scrollbar. Text typed in the filter row threw an error and did not filter the grid (#17860).

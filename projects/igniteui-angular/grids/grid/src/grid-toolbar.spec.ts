@@ -179,7 +179,7 @@ describe('IgxGrid - Grid Toolbar #grid - ', () => {
             $('#excelEntry').click();
             fixture.detectChanges();
 
-            expect(instance.exporterAction.isExporting).toBe(false);
+            expect(instance.exporterAction.isExporting()).toBe(false);
             expect(instance.exporterAction.toolbar.showProgress).toBe(false);
         });
 
@@ -260,7 +260,7 @@ describe('IgxGrid - Grid Toolbar #grid - ', () => {
             $('#pdfEntry').click();
             fixture.detectChanges();
 
-            expect(instance.exporterAction.isExporting).toBe(false);
+            expect(instance.exporterAction.isExporting()).toBe(false);
             expect(instance.exporterAction.toolbar.showProgress).toBe(false);
         });
 
@@ -337,6 +337,41 @@ describe('IgxGrid - Grid Toolbar #grid - ', () => {
 
             expect(instance.hidingAction.columnToggle.emit).toHaveBeenCalledTimes(1);
             expect(instance.hidingAction.columnToggle.emit).toHaveBeenCalledWith({ column: grid.getColumnByName('ProductID'), checked: true });
+        });
+    });
+
+    describe('Toolbar exporter in an OnPush host - ', () => {
+        let fixture: ComponentFixture<OnPushToolbarExporterComponent>;
+
+        const $ = (selector: string) => fixture.debugElement.nativeElement.querySelector(selector) as HTMLElement;
+
+        beforeEach(async () => {
+            fixture = TestBed.createComponent(OnPushToolbarExporterComponent);
+            // Render only when Angular is notified, as in an app, so the test cannot force a refresh.
+            fixture.autoDetectChanges();
+            await fixture.whenStable();
+        });
+
+        it('should enable the export button and hide the progress bar when the export ends (#17853)', async () => {
+            const excelExporter = TestBed.inject(IgxExcelExporterService);
+            vi.spyOn(excelExporter, 'export').mockImplementation(() => {});
+
+            const exporterButton = $(TOOLBAR_EXPORTER_TAG).querySelector('button');
+            exporterButton.click();
+            await fixture.whenStable();
+            $('#btnExportExcel').click();
+            await fixture.whenStable();
+
+            expect(excelExporter.export).toHaveBeenCalledTimes(1);
+            expect(exporterButton.disabled).toBe(true);
+            expect($('igx-linear-bar')).toBeInstanceOf(HTMLElement);
+
+            // The export ends outside of any template event handler.
+            excelExporter.exportEnded.emit({ xlsx: null });
+            await fixture.whenStable();
+
+            expect(exporterButton.disabled).toBe(false);
+            expect($('igx-linear-bar')).toBeNull();
         });
     });
 });
@@ -451,4 +486,26 @@ export class ToolbarActionsComponent {
             args.cancel = true;
         }
     }
+}
+
+@Component({
+    template: `
+    <igx-grid [data]="data" [autoGenerate]="true">
+        <igx-grid-toolbar>
+            <igx-grid-toolbar-actions>
+                <igx-grid-toolbar-exporter></igx-grid-toolbar-exporter>
+            </igx-grid-toolbar-actions>
+        </igx-grid-toolbar>
+    </igx-grid>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        IgxGridComponent,
+        IgxGridToolbarComponent,
+        IgxGridToolbarActionsComponent,
+        IgxGridToolbarExporterComponent
+    ]
+})
+export class OnPushToolbarExporterComponent {
+    public data = [...DATA];
 }
