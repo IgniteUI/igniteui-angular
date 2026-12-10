@@ -12,6 +12,7 @@ All notable changes for each version of this project will be documented in this 
 - `theme()` without `$elevations` uses the elevations of the schema's design system. The Indigo schemas get the Indigo elevations, so the shadows of the Indigo presets change. Pass `$elevations: $material-elevations` to keep the previous shadows.
 - The `--ig-theme`, `--ig-theme-variant`, `--ig-radius-factor` and `--ig-elevation-factor` custom properties go on the same selector as the rest of the theme.
 - `theme()` registers `--ig-theme` and `--ig-theme-variant` with the design system and variant of its schema. Before, they were always registered as `material` and `light`.
+- `theme()` warns only about the components excluded in that call. Before, each call also listed the components excluded by the earlier calls.
 - **Deprecation** - `core()` is deprecated. Existing `core()` and `theme()` calls keep working and emit the core styles once.
 - `theme()` declares `--ig-size-small`, `--ig-size-medium` and `--ig-size-large` in its scope, so the component sizes also work in a shadow root, where `@property` has no effect.
 - The theme no longer emits `--sb-size`, which had no effect. `scrollbar-theme()` takes `$sb-width` (`auto`, `thin` or `none`) for the scrollbar width, and its `$sb-size` parameter is deprecated.

@@ -103,6 +103,7 @@ $_shared-parts: (core, palette, elevations, markers);
     $enhanced-accessibility: null,
     $print-layout: true
 ) {
+    $dropped-themes: () !global;
     $theme: map.get($schema, '_meta', 'theme');
     $parts: ();
     $excluded-components: ();
