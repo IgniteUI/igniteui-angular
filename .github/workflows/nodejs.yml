@@ -14,15 +14,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# More heap for the builds and test runners; the date and time specs expect this time zone.
+env:
+  NODE_OPTIONS: --max_old_space_size=4096
+  TZ: America/New_York
+
 jobs:
-  # Classifies the files a pull request changes:
-  # - dependencies: a dependency manifest or lock file changed. Such a pull request waits for a
-  #   maintainer to approve the run before any job installs packages, the same way runs from
-  #   first-time contributors wait. The approval is the review of the `dependency-review`
-  #   environment, which lists the required reviewers.
-  # - code: anything besides documentation and agent files changed. When nothing else changed,
-  #   the builds and the browser tests are skipped; lint-test still runs.
-  # A push runs every job.
+  # Classifies a pull request's changed files (a push runs every job):
+  # - dependencies: a manifest or lock file changed; jobs wait for a maintainer to approve the
+  #   `dependency-review` environment, as runs from first-time contributors do.
+  # - code: anything besides docs and agent files changed; otherwise only lint-test runs.
   changes:
     runs-on: ubuntu-latest
 
@@ -91,57 +92,40 @@ jobs:
   # Lint, docs and the Node-only test suites that need no build.
   lint-test:
     needs: [ changes, dependency-approval ]
-    # Runs after an approval, or when none is needed (no dependency changes, or a push).
-    if: ${{ !cancelled() }}
+    # A skipped job fails ci-result unless it was meant to skip, so a rejected approval fails the run.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.dependency-approval.result == 'success' || needs.dependency-approval.result == 'skipped') }}
 
     runs-on: ubuntu-latest
 
     steps:
-      # A skipped job counts as passing for ci-result only when it was meant to skip, so a
-      # rejected or failed gate fails this job instead of skipping it.
-      - name: Require approval of dependency changes
-        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
-        run: |
-            echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
-            exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js and packages
         uses: ./.github/actions/setup
       - name: Test the repository scripts and check generated agent files
         run: |
-            node --test scripts/*.spec.mjs
+            npm run test:scripts
             node scripts/sync-agents.mjs --check
       - name: Lint
         run: |
             npm run lint:lib
             npm run lint:i18n
             npm run lint:manifests
-        env:
-            NODE_OPTIONS: --max_old_space_size=4096
       - name: Build TypeDoc & SassDoc
         run: npm run build:docs
       - name: Test Styles and i18n
         run: |
             npm run test:styles
             npm run test:i18n
-        env:
-            NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
-            TZ: America/New_York
 
   # The library build and everything that reads it from dist, plus the other packages.
   build:
     needs: [ changes, dependency-approval ]
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.dependency-approval.result == 'success' || needs.dependency-approval.result == 'skipped') && needs.changes.outputs.code == 'true' }}
 
     runs-on: ubuntu-latest
 
     steps:
-      - name: Require approval of dependency changes
-        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
-        run: |
-            echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
-            exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js and packages
@@ -156,9 +140,6 @@ jobs:
       # The ng-add specs read the built library manifest, dist/igniteui-angular/package.json.
       - name: Test Schematics and Migrations
         run: npm run test:schematics
-        env:
-            NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
-            TZ: America/New_York
       - name: Build Elements
         run: npm run elements:configure && npm run build:elements
       - name: Check for Elements config changes
@@ -173,9 +154,6 @@ jobs:
             npm run test:i18n:dist
       - name: Test SSR
         run: npm run test:ssr
-        env:
-            NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
-            TZ: America/New_York
       - name: Bundle Tree-Shake & SSR Test
         run: |
             set -o pipefail
@@ -191,7 +169,7 @@ jobs:
   test-lib:
     name: test-lib (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [ changes, dependency-approval ]
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.dependency-approval.result == 'success' || needs.dependency-approval.result == 'skipped') && needs.changes.outputs.code == 'true' }}
 
     runs-on: ubuntu-latest
 
@@ -202,11 +180,6 @@ jobs:
         shard: [ 1, 2, 3, 4 ]
 
     steps:
-      - name: Require approval of dependency changes
-        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
-        run: |
-            echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
-            exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js and packages
@@ -217,8 +190,6 @@ jobs:
         run: npm run test:coverage
         env:
             IGX_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-            NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
-            TZ: America/New_York
       - name: Upload coverage to coveralls.io
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
@@ -228,19 +199,13 @@ jobs:
             parallel: true
             flag-name: lib-${{ matrix.shard }}
 
-  # The extras and Elements browser suites with coverage.
   test-packages:
     needs: [ changes, dependency-approval ]
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.dependency-approval.result == 'success' || needs.dependency-approval.result == 'skipped') && needs.changes.outputs.code == 'true' }}
 
     runs-on: ubuntu-latest
 
     steps:
-      - name: Require approval of dependency changes
-        if: needs.changes.result == 'failure' || needs.dependency-approval.result == 'failure'
-        run: |
-            echo "::error::This pull request changes dependency manifests or lock files, and a maintainer has not approved the run."
-            exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js and packages
@@ -251,9 +216,6 @@ jobs:
         run: |
             npm run test:extras -- --coverage --coverage-reporters=lcovonly
             npm run test:elements -- --coverage --coverage-reporters=lcovonly
-        env:
-            NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
-            TZ: America/New_York
       - name: Upload coverage to coveralls.io
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
@@ -265,32 +227,25 @@ jobs:
             parallel: true
             flag-name: packages
 
-  # Coveralls merges the parallel uploads into one report once it gets this call. It runs after a
-  # failed shard too, so the Coveralls build never stays pending.
-  coverage:
-    needs: [ changes, test-lib, test-packages ]
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Finish the coveralls.io report
-        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
-        with:
-            github-token: ${{ github.token }}
-            parallel-finished: true
-
-  # The only required status check. It fails unless every job passed, or was skipped because it was
-  # meant to: dependency-approval when no dependency changed, the builds and browser tests when only
-  # documentation changed. Renaming or adding jobs never touches branch protection.
+  # The only required status check, so renaming or adding jobs never touches branch protection.
+  # It fails unless every job passed or was skipped by design (see the check calls below).
   ci-result:
-    needs: [ changes, dependency-approval, lint-test, build, test-lib, test-packages, coverage ]
+    needs: [ changes, dependency-approval, lint-test, build, test-lib, test-packages ]
     if: ${{ always() }}
 
     runs-on: ubuntu-latest
 
     steps:
+      # Coveralls merges the parallel uploads into one report on this call, also after a failed shard,
+      # so the Coveralls build never stays pending.
+      - name: Finish the coveralls.io report
+        if: ${{ !cancelled() && needs.test-lib.result != 'skipped' }}
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+            github-token: ${{ github.token }}
+            parallel-finished: true
       - name: Check the job results
+        if: ${{ always() }}
         shell: bash
         env:
             RESULTS: ${{ toJSON(needs) }}
@@ -318,5 +273,4 @@ jobs:
             # A matrix job reports one result for all its shards: failure if any shard failed.
             check test-lib "$docs_only"
             check test-packages "$docs_only"
-            check coverage "$docs_only"
             exit "$failed"

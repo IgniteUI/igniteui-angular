@@ -30,7 +30,7 @@
     "build:migrations": "node scripts/copy-assets.mjs migrations && tsc --listEmittedFiles --project ./projects/igniteui-angular/migrations/tsconfig.json",
     "build:schematics": "node scripts/copy-assets.mjs schematics && tsc --listEmittedFiles --project ./projects/igniteui-angular/schematics/tsconfig.json",
     "build:sbom": "node scripts/build-sbom.mjs",
-    "test:sbom": "node --test scripts/*.spec.mjs",
+    "test:scripts": "node --test scripts/*.spec.mjs",
     "test:ssr": "node --test scripts/ssr/*.spec.mjs",
     "build:docs": "npm run build:typedoc:en:production && npm run build:sassdoc:en:production",
     "lint:lib": "ng lint && npm run lint:styles",

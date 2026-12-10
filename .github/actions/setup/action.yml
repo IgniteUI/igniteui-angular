@@ -1,8 +1,7 @@
 name: Set up Node.js and packages
 description: >-
-  Installs Node.js and restores node_modules from the cache, keyed on the OS, the Node.js version
-  and package-lock.json. Runs npm ci only when the cache misses, that is when the lock file or the
-  Node.js version changed.
+  Installs Node.js and restores node_modules from the cache, keyed on the OS, the Node.js ABI version
+  and package-lock.json. Runs npm ci only when the cache misses.
 
 inputs:
   node-version:
@@ -13,14 +12,18 @@ runs:
   using: composite
   steps:
     - name: Use Node.js ${{ inputs.node-version }}
-      id: node
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
 
-    # A pull request reads the caches of its base branch but writes its own, so it cannot change
-    # the node_modules that master or a release branch restores.
-    # node_modules/.cache holds local tool caches (styles, ESLint, Stylelint) that CI does not reuse.
+    # Native modules depend on the ABI version, which a Node.js patch release keeps.
+    - name: Get the Node.js ABI version
+      id: node
+      shell: bash
+      run: echo "abi=$(node -p process.versions.modules)" >> "$GITHUB_OUTPUT"
+
+    # A pull request writes its own cache, so it cannot change what master or a release branch restores.
+    # node_modules/.cache holds local tool caches that CI does not reuse.
     - name: Restore node_modules
       id: modules
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -28,7 +31,7 @@ runs:
         path: |
           node_modules
           !node_modules/.cache
-        key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
+        key: node-modules-${{ runner.os }}-abi-${{ steps.node.outputs.abi }}-${{ hashFiles('package-lock.json') }}
 
     - name: Install packages
       if: steps.modules.outputs.cache-hit != 'true'

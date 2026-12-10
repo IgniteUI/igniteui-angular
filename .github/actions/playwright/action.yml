@@ -1,6 +1,6 @@
 name: Set up Playwright Chromium
 description: >-
-  Restores the Chromium build of the installed Playwright version from the cache, or installs it,
+  Restores the Chromium headless shell of the installed Playwright version from the cache, or installs it,
   and installs the system libraries it needs. Run after the setup action.
 
 runs:
@@ -11,17 +11,18 @@ runs:
       shell: bash
       run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
 
+    # Headless runs use only the headless shell, a third of the size of the full Chromium.
     - name: Cache Playwright browsers
       id: playwright-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+        key: playwright-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
     - name: Install Playwright Browsers
       if: steps.playwright-cache.outputs.cache-hit != 'true'
       shell: bash
-      run: npx playwright install --with-deps chromium
+      run: npx playwright install --with-deps --only-shell chromium
 
     - name: Install Playwright system dependencies
       if: steps.playwright-cache.outputs.cache-hit == 'true'
