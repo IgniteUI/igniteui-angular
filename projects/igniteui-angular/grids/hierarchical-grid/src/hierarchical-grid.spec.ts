@@ -1408,6 +1408,29 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
             expect(icon.getActive).toBe(false);
         });
 
+        it('should not show a backdrop over a child grid with auto-generated columns that finished loading on demand', fakeAsync(() => {
+            const hierarchicalGrid = fixture.componentInstance.instance;
+            spyOn(fixture.componentInstance, 'gridCreated').and.callFake(({ grid }) => {
+                grid.autoGenerate = true;
+                grid.isLoading = true;
+            });
+            fixture.componentInstance.databind();
+            fixture.detectChanges();
+
+            const row = hierarchicalGrid.gridAPI.get_row_by_index(0) as IgxHierarchicalRowComponent;
+            UIInteractions.simulateClickAndSelectEvent(row.expander);
+            fixture.detectChanges();
+            tick();
+
+            const childGrid = hierarchicalGrid.gridAPI.getChildGrids()[0];
+            childGrid.data = fixture.componentInstance.generateRowIslandData(5);
+            const wrapper = childGrid.loadingOverlay.element.closest('[class*="igx-overlay__wrapper"]');
+            childGrid.isLoading = false;
+            tick(16);
+
+            expect(wrapper.classList.contains('igx-overlay__wrapper--modal')).toBe(false);
+        }));
+
         it('should keep already expanded child grids\' data when expanding subsequent ones', fakeAsync(() => {
             const hierarchicalGrid = fixture.componentInstance.instance;
 
