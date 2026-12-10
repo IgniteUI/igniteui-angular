@@ -59,6 +59,7 @@ export class IgxTreeGridAPIService extends GridBaseAPIService<GridType> {
     public expand_path_to_record(record: ITreeGridRecord) {
         const grid = this.grid;
         const expandedStates = grid.expansionStates;
+        let changed = false;
 
         while (record.parent) {
             record = record.parent;
@@ -66,9 +67,13 @@ export class IgxTreeGridAPIService extends GridBaseAPIService<GridType> {
 
             if (!expanded) {
                 expandedStates.set(record.key, true);
+                changed = true;
             }
         }
-        grid.expansionStates = expandedStates;
+        // the setter runs the grid's pipes again, which is slow with many records
+        if (changed) {
+            grid.expansionStates = expandedStates;
+        }
 
         if (grid.rowEditable) {
             grid.gridAPI.crudService.endEdit(false);

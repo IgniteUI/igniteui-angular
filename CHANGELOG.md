@@ -37,6 +37,16 @@ All notable changes for each version of this project will be documented in this 
         ```html
         <igx-splitter style="--ig-size: var(--ig-size-large)">...</igx-splitter>
         ```
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
+    - Added `findNextAsync`, `findPrevAsync` and `refreshSearchAsync`, a search that does not block the page. They search the records in short slices, between frames. The matches in the rendered cells are highlighted and the first match is activated inside the call; the rest of the records are searched afterwards. Previously a search over 1,000,000 records blocked the page for about 3 seconds on every keystroke.
+
+        ```typescript
+        const { matchCount, cancelled } = await this.grid.findNextAsync('financial');
+        ```
+
+        The returned promise resolves with an `IGridSearchResult` when all records have been searched, with the final count. It never rejects: when another search, `clearSearch()` or the destruction of the grid stops the search, it resolves with `cancelled: true` and the count found so far. Until then, `lastSearchInfo.matchCount` and `lastSearchInfo.matchInfoCache` hold the matches found so far, and the new `lastSearchInfo.complete` is `false`. Filtering, sorting, paging, pinning and editing restart the search in slices as well.
+    - Added the `searchProgress` output. It is emitted while a search runs, with the matches found so far (`ISearchProgressEventArgs`: `searchText`, `matchCount`, `activeMatchIndex` and `complete`), throttled to one event per 100 ms, when a requested match that was not found yet is activated, and once more with `complete: true` when all records have been searched. It is never emitted synchronously, inside the call that started the search.
+    - **Deprecation** - `findNext`, `findPrev` and `refreshSearch` are deprecated in favor of `findNextAsync`, `findPrevAsync` and `refreshSearchAsync`. They work as before: they search all records in the call and return the match count, and after them filtering, sorting, paging, pinning and editing search all records again in the call.
 
 ### Behavioral Changes
 
@@ -79,6 +89,11 @@ All notable changes for each version of this project will be documented in this 
     - Setting `pinned` on a hidden column that has no `width` pins the column when it is shown. Previously, when every visible column had a `width` or was held at its `minWidth` or `maxWidth`, the grid `columnWidth` and the hidden column `width` returned `Infinitypx`, so the column was shown in the unpinned area while `pinned` was `true` (#18039).
     - A column that has no `width` and is held at its `maxWidth` shrinks again when the grid gets narrower. Previously it kept its `maxWidth`, the grid showed a horizontal scrollbar, and its `width` returned `Infinitypx`.
     - A row released outside a drop area animates back to its place until the end. Previously a transition in its drag ghost, such as a color change of a chip in a cell, ended the animation early.
+    - The grid no longer keeps the matches of a previous search in memory after `clearSearch()` or a new search. The cells kept them alive; after a search with millions of matches that was hundreds of MB.
+- `IgxGridComponent`
+    - With merged cells and paging, the search finds a merged value that the grid shows again at the top of the next page. Previously the search merged all records as one block, so it counted the value once and `findNext` never activated it on the next page.
+- `IgxTreeGridComponent`
+    - With merged cells, the search counts the values the tree grid displays. Previously the merge strategy compared the data records instead of the tree records, so the search treated all rows as one merged range and found only the matches in the first row.
 - `IgxGridToolbarExporterComponent`
     - When an export ends, the export button is enabled and the toolbar progress bar is hidden right away, also in zoneless apps and in OnPush views. Previously both stayed until the next change detection, such as a click on a grid cell (#17853).
 - `IgxExcelExporterService`

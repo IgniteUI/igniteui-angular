@@ -45,8 +45,8 @@ describe('IgxGrid - search API #grid', () => {
             fixNativeElement = fix.debugElement.nativeElement;
         });
 
-        it('Should clear all highlights', () => {
-            const count = grid.findNext('software');
+        it('Should clear all highlights', async () => {
+            const count = (await grid.findNextAsync('software')).matchCount;
             let spans = getSpans();
             expect(spans.length).toBe(5);
             expect(count).toBe(5);
@@ -57,75 +57,75 @@ describe('IgxGrid - search API #grid', () => {
             expect(spans.length).toBe(0);
         });
 
-        it('findNext highlights the correct cells', () => {
-            let count = grid.findNext('developer');
+        it('findNext highlights the correct cells', async () => {
+            const count = (await grid.findNextAsync('developer')).matchCount;
             fix.detectChanges();
             const spans = getSpans();
             expect(spans.length).toBe(4);
             expect(count).toBe(4);
             verifyActiveSpan(0);
 
-            count = grid.findNext('developer');
+            await grid.findNextAsync('developer');
             fix.detectChanges();
             verifyActiveSpan(1);
 
-            count = grid.findNext('developer');
+            await grid.findNextAsync('developer');
             fix.detectChanges();
             verifyActiveSpan(2);
 
-            count = grid.findNext('developer');
+            await grid.findNextAsync('developer');
             fix.detectChanges();
             verifyActiveSpan(3);
 
-            count = grid.findNext('developer');
+            await grid.findNextAsync('developer');
             fix.detectChanges();
             verifyActiveSpan(0);
         });
 
-        it('findPrev highlights the correct cells', () => {
-            let count = grid.findNext('developer');
+        it('findPrev highlights the correct cells', async () => {
+            const count = (await grid.findNextAsync('developer')).matchCount;
             const spans = getSpans();
             expect(spans.length).toBe(4);
             expect(count).toBe(4);
             verifyActiveSpan(0);
 
-            count = grid.findPrev('developer');
+            await grid.findPrevAsync('developer');
             verifyActiveSpan(3);
 
-            count = grid.findPrev('developer');
+            await grid.findPrevAsync('developer');
             verifyActiveSpan(2);
 
-            count = grid.findPrev('developer');
+            await grid.findPrevAsync('developer');
             verifyActiveSpan(1);
 
-            count = grid.findPrev('developer');
+            await grid.findPrevAsync('developer');
             verifyActiveSpan(0);
         });
 
-        it('findPrev and findNext work properly for case sensitive searches', () => {
+        it('findPrev and findNext work properly for case sensitive searches', async () => {
             grid.gridAPI.get_cell_by_index(4, 'JobTitle').update('Senior Software DEVELOPER');
             fix.detectChanges();
 
-            let count = grid.findNext('Developer', true);
+            let count = (await grid.findNextAsync('Developer', true)).matchCount;
             fix.detectChanges();
             let spans = getSpans();
             expect(spans.length).toBe(3);
             expect(count).toBe(3);
             verifyActiveSpan(0);
 
-            count = grid.findPrev('Developer', true);
+            await grid.findPrevAsync('Developer', true);
             fix.detectChanges();
             verifyActiveSpan(2);
 
-            count = grid.findNext('Developer', true);
+            await grid.findNextAsync('Developer', true);
             fix.detectChanges();
             verifyActiveSpan(0);
 
-            count = grid.findNext('Developer', true);
+            await grid.findNextAsync('Developer', true);
             fix.detectChanges();
             verifyActiveSpan(1);
 
-            count = grid.findPrev('developer', true);
+            count = (await grid.findPrevAsync('developer', true)).matchCount;
             fix.detectChanges();
             spans = getSpans();
             const activeSpan = getActiveSpan();
@@ -134,51 +134,51 @@ describe('IgxGrid - search API #grid', () => {
             expect(spans.length).toBe(0);
         });
 
-        it('findNext and findPrev highlight nothing when there is no exact match, regardless of case sensitivity.', () => {
-            let count = grid.findNext('Developer', false, true);
+        it('findNext and findPrev highlight nothing when there is no exact match, regardless of case sensitivity.', async () => {
+            let count = (await grid.findNextAsync('Developer', false, true)).matchCount;
             let spans = getSpans();
             expect(spans.length).toBe(0);
             expect(count).toBe(0);
 
-            count = grid.findNext('Developer', true, true);
+            count = (await grid.findNextAsync('Developer', true, true)).matchCount;
             spans = getSpans();
             expect(spans.length).toBe(0);
             expect(count).toBe(0);
 
-            count = grid.findPrev('Developer', false, true);
+            count = (await grid.findPrevAsync('Developer', false, true)).matchCount;
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(0);
             expect(count).toBe(0);
 
-            count = grid.findPrev('Developer', true, true);
+            count = (await grid.findPrevAsync('Developer', true, true)).matchCount;
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(0);
             expect(count).toBe(0);
         });
 
-        it('findNext and findPrev highlight only exact matches when searching by exact match', () => {
-            let count = grid.findNext('Software Developer', false, false);
+        it('findNext and findPrev highlight only exact matches when searching by exact match', async () => {
+            let count = (await grid.findNextAsync('Software Developer', false, false)).matchCount;
             fix.detectChanges();
             let spans = getSpans();
             expect(spans.length).toBe(4);
             expect(count).toBe(4);
 
-            count = grid.findNext('Software Developer', false, true);
+            count = (await grid.findNextAsync('Software Developer', false, true)).matchCount;
             fix.detectChanges();
             verifyActiveSpan(0);
             spans = getSpans();
             expect(spans.length).toBe(1);
             expect(count).toBe(1);
 
-            count = grid.findPrev('Software Developer', false, false);
+            count = (await grid.findPrevAsync('Software Developer', false, false)).matchCount;
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(4);
             expect(count).toBe(4);
 
-            count = grid.findPrev('Software Developer', false, true);
+            count = (await grid.findPrevAsync('Software Developer', false, true)).matchCount;
             fix.detectChanges();
             verifyActiveSpan(0);
             spans = getSpans();
@@ -186,39 +186,39 @@ describe('IgxGrid - search API #grid', () => {
             expect(count).toBe(1);
         });
 
-        it('findNext and findPrev highlight only exact matches by respecting case sensitivity', () => {
+        it('findNext and findPrev highlight only exact matches by respecting case sensitivity', async () => {
             grid.gridAPI.get_cell_by_index(5, 'JobTitle').update('director of Dev operations');
             fix.detectChanges();
 
             // Case INsensitive and exact match
-            let count = grid.findNext('director', false, true);
+            let count = (await grid.findNextAsync('director', false, true)).matchCount;
             fix.detectChanges();
             let spans = getSpans();
             verifyActiveSpan(0);
             expect(spans.length).toBe(2);
             expect(count).toBe(2);
 
-            count = grid.findPrev('director', false, true);
+            count = (await grid.findPrevAsync('director', false, true)).matchCount;
             verifyActiveSpan(1);
             expect(spans.length).toBe(2);
             expect(count).toBe(2);
 
             // Case sensitive and exact match
-            count = grid.findNext('director', true, true);
+            count = (await grid.findNextAsync('director', true, true)).matchCount;
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(0);
             expect(count).toBe(0);
 
-            count = grid.findPrev('director', true, true);
+            count = (await grid.findPrevAsync('director', true, true)).matchCount;
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(0);
             expect(count).toBe(0);
         });
 
-        it('Should update exact match highlights when filtering.', () => {
-            grid.findNext('Software Developer', false, true);
+        it('Should update exact match highlights when filtering.', async () => {
+            await grid.findNextAsync('Software Developer', false, true);
             let activeHighlight = getActiveHighlight();
             let highlights = getHighlights();
             expect(highlights.length).toBe(1);
@@ -240,7 +240,7 @@ describe('IgxGrid - search API #grid', () => {
             await wait(16);
             fix.detectChanges();
 
-            grid.findNext('Software Developer', false, true);
+            await grid.findNextAsync('Software Developer', false, true);
             let activeHighlight = getActiveHighlight();
             let highlights = getHighlights();
             expect(highlights.length).toBe(0);
@@ -249,13 +249,16 @@ describe('IgxGrid - search API #grid', () => {
             grid.clearFilter('JobTitle');
             await wait(16);
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             activeHighlight = getActiveHighlight();
             highlights = getHighlights();
             expect(highlights.length).toBe(1);
             verifyActiveHighlight(0);
         });
 
-        it('Should update the active highlight when sorting', () => {
+        it('Should update the active highlight when sorting', async () => {
             const allCells = fix.debugElement.queryAll(By.css(CELL_CSS_CLASS));
             const rv = allCells[6].nativeElement;
             const cell = grid.gridAPI.get_cell_by_index(0, 'JobTitle');
@@ -264,8 +267,8 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight !== null).toBeFalsy();
 
             cell.column.sortable = true;
-            grid.findNext(searchString);
-            grid.findNext(searchString);
+            await grid.findNextAsync(searchString);
+            await grid.findNextAsync(searchString);
 
             grid.sort({ fieldName: 'JobTitle', dir: SortingDirection.Asc, ignoreCase: true });
             fix.detectChanges();
@@ -322,42 +325,42 @@ describe('IgxGrid - search API #grid', () => {
             expect(grid.gridAPI.get_cell_by_index(6, 'JobTitle')?.nativeElement.getBoundingClientRect().top ?? Infinity)
                 .toBeGreaterThan(tbody.getBoundingClientRect().bottom);
 
-            grid.findNext(searchString);
+            await grid.findNextAsync(searchString);
             await verifyActiveMatch('findNext #1', 0, 6, 7);
 
-            grid.findNext(searchString);
+            await grid.findNextAsync(searchString);
             await verifyActiveMatch('findNext #2', 1, 1, 9);
 
-            grid.findPrev(searchString);
+            await grid.findPrevAsync(searchString);
             await verifyActiveMatch('findPrev', 0, 6, 7);
         });
 
-        it('Hidden columns shouldn\'t be part of the search', () => {
+        it('Hidden columns shouldn\'t be part of the search', async () => {
             grid.columnList.get(1).hidden = true;
             fix.detectChanges();
 
-            grid.findNext('casey');
+            await grid.findNextAsync('casey');
             const activeHighlight = getActiveHighlight();
             const highlights = getHighlights();
             expect(highlights.length).toBe(0);
             expect(activeHighlight).toBe(null);
         });
 
-        it('Search should honor the visible columns order', () => {
+        it('Search should honor the visible columns order', async () => {
             grid.columnList.get(3).pinned = true;
             const cell = grid.gridAPI.get_cell_by_index(0, 'HireDate').nativeElement;
 
-            grid.findNext('1');
+            await grid.findNextAsync('1');
             const highlights = cell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(5);
             verifyActiveHighlight(0);
         });
 
-        it('Active highlight should be updated when a column is pinned/unpinned', () => {
+        it('Active highlight should be updated when a column is pinned/unpinned', async () => {
             let cellName = grid.gridAPI.get_cell_by_index(0, 'Name').nativeElement;
             let highlights: NodeListOf<Element>;
 
-            grid.findNext('casey');
+            await grid.findNextAsync('casey');
             cellName = grid.gridAPI.get_cell_by_index(0, 'Name').nativeElement;
             highlights = cellName.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(1);
@@ -378,11 +381,11 @@ describe('IgxGrid - search API #grid', () => {
             verifyActiveHighlight(0);
         });
 
-        it('Active highlight should be updated when a column is hidden/shown', () => {
+        it('Active highlight should be updated when a column is hidden/shown', async () => {
             let cellName = grid.gridAPI.get_cell_by_index(0, 'Name').nativeElement;
             let highlights: NodeListOf<Element>;
 
-            grid.findNext('casey');
+            await grid.findNextAsync('casey');
             highlights = cellName.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(1);
             verifyActiveHighlight(0);
@@ -402,11 +405,11 @@ describe('IgxGrid - search API #grid', () => {
             verifyActiveHighlight(0);
         });
 
-        it('Highlights should be updated after a column is hidden and another column is already hidden', () => {
+        it('Highlights should be updated after a column is hidden and another column is already hidden', async () => {
             grid.columnList.get(0).hidden = true;
             fix.detectChanges();
 
-            grid.findNext('an');
+            await grid.findNextAsync('an');
             fix.detectChanges();
             let highlights = getHighlights();
             expect(highlights.length).toBe(3);
@@ -416,6 +419,9 @@ describe('IgxGrid - search API #grid', () => {
 
             grid.columnList.get(1).hidden = true;
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             highlights = getHighlights();
             expect(highlights.length).toBe(1);
             verifyActiveHighlight(0);
@@ -423,12 +429,12 @@ describe('IgxGrid - search API #grid', () => {
             expect(grid.lastSearchInfo.activeMatchIndex).toBe(0);
         });
 
-        it('Highlight should be updated when a column is hidden/shown and columns have different data types', () => {
+        it('Highlight should be updated when a column is hidden/shown and columns have different data types', async () => {
             grid.columnList.get(0).dataType = GridColumnDataType.Number;
             fix.detectChanges();
 
             let cell = grid.gridAPI.get_cell_by_index(0, 'ID').nativeElement;
-            grid.findNext('1');
+            await grid.findNextAsync('1');
             let highlights = cell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(1);
             verifyActiveHighlight(0);
@@ -444,25 +450,25 @@ describe('IgxGrid - search API #grid', () => {
             expect(cell.innerText).toBe('1');
         });
 
-        it('Highlight should be updated when a column is hidden and there are other hidden columns', () => {
+        it('Highlight should be updated when a column is hidden and there are other hidden columns', async () => {
             grid.columnList.get(1).hidden = true;
             fix.detectChanges();
 
-            let finds = grid.findNext('Director');
+            let finds = (await grid.findNextAsync('Director')).matchCount;
             expect(finds).toEqual(2);
 
             grid.columnList.get(2).hidden = true;
             fix.detectChanges();
 
-            finds = grid.findNext('Director');
+            finds = (await grid.findNextAsync('Director')).matchCount;
             expect(finds).toEqual(0);
         });
 
-        it('Clear filter properly updates the highlights', () => {
+        it('Clear filter properly updates the highlights', async () => {
             let gilbertoDirectorCell = grid.gridAPI.get_cell_by_index(1, 'JobTitle').nativeElement;
             let tanyaDirectorCell = grid.gridAPI.get_cell_by_index(2, 'JobTitle').nativeElement;
 
-            grid.findNext('director');
+            await grid.findNextAsync('director');
             fix.detectChanges();
             gilbertoDirectorCell = grid.gridAPI.get_cell_by_index(1, 'JobTitle').nativeElement;
             let activeHighlight = gilbertoDirectorCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
@@ -471,6 +477,9 @@ describe('IgxGrid - search API #grid', () => {
             verifyActiveHighlight(0);
 
             grid.filter('Name', 'Tanya', IgxStringFilteringOperand.instance().condition('contains'));
+            fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
             fix.detectChanges();
             tanyaDirectorCell = grid.gridAPI.get_cell_by_index(0, 'JobTitle').nativeElement;
             activeHighlight = tanyaDirectorCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
@@ -486,7 +495,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(highlights.length).toBe(1);
             expect(activeHighlight).toBe(highlights[0]);
 
-            grid.findNext('Director');
+            await grid.findNextAsync('Director');
             fix.detectChanges();
             gilbertoDirectorCell = grid.gridAPI.get_cell_by_index(1, 'JobTitle').nativeElement;
             activeHighlight = gilbertoDirectorCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
@@ -495,29 +504,29 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight).toBe(highlights[0]);
         });
 
-        it('Unsearchable column should not interfere with active highlight for other columns on its right', () => {
+        it('Unsearchable column should not interfere with active highlight for other columns on its right', async () => {
             grid.columnList.get(1).searchable = false;
             grid.columnList.get(3).searchable = false;
             fix.detectChanges();
 
-            const count = grid.findNext('Software');
+            const count = (await grid.findNextAsync('Software')).matchCount;
             const spans = getSpans();
             expect(spans.length).toBe(5);
             expect(count).toBe(5);
             verifyActiveSpan(0);
 
-            grid.findNext('Software');
+            await grid.findNextAsync('Software');
             verifyActiveSpan(1);
         });
 
-        it('Highlights should be properly updated when a row is deleted', () => {
+        it('Highlights should be properly updated when a row is deleted', async () => {
             // Specify primaryKey so record deletion is allowed.
             grid.primaryKey = 'ID';
             let jackSoftwareCell = grid.gridAPI.get_cell_by_index(3, 'JobTitle').nativeElement;
             let celiaSoftwareCell = grid.gridAPI.get_cell_by_index(4, 'JobTitle').nativeElement;
             let leslieSoftwareCell = grid.gridAPI.get_cell_by_index(8, 'JobTitle').nativeElement;
 
-            grid.findNext('software');
+            await grid.findNextAsync('software');
             jackSoftwareCell = grid.gridAPI.get_cell_by_index(3, 'JobTitle').nativeElement;
             let activeHighlight = jackSoftwareCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             let highlights = jackSoftwareCell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
@@ -526,13 +535,16 @@ describe('IgxGrid - search API #grid', () => {
 
             grid.deleteRow(4);
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             celiaSoftwareCell = grid.gridAPI.get_cell_by_index(3, 'JobTitle').nativeElement;
             activeHighlight = celiaSoftwareCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             highlights = celiaSoftwareCell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(1);
             expect(activeHighlight).toBe(highlights[0]);
 
-            grid.findPrev('software');
+            await grid.findPrevAsync('software');
             leslieSoftwareCell = grid.gridAPI.get_cell_by_index(7, 'JobTitle').nativeElement;
             activeHighlight = leslieSoftwareCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             highlights = leslieSoftwareCell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
@@ -540,11 +552,11 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight).toBe(highlights[0]);
         });
 
-        it('Highlights should be properly updated when a row is added', () => {
+        it('Highlights should be properly updated when a row is added', async () => {
             const tanyaDirectorCell = grid.gridAPI.get_cell_by_index(2, 'JobTitle').nativeElement;
 
-            grid.findNext('director');
-            grid.findNext('director');
+            await grid.findNextAsync('director');
+            await grid.findNextAsync('director');
             let activeHighlight = tanyaDirectorCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             let highlights = tanyaDirectorCell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(1);
@@ -562,7 +574,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(highlights.length).toBe(1);
             expect(activeHighlight).toBe(highlights[0]);
 
-            grid.findNext('director');
+            await grid.findNextAsync('director');
             const johnDirectorCell = grid.gridAPI.get_cell_by_index(grid.rowList.length - 1, 'JobTitle').nativeElement;
             activeHighlight = johnDirectorCell.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             highlights = johnDirectorCell.querySelectorAll(HIGHLIGHT_CSS_CLASS);
@@ -570,21 +582,24 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight).toBe(highlights[0]);
         });
 
-        it('Active highlight should be updated when filtering is applied', () => {
-            grid.findNext('developer');
+        it('Active highlight should be updated when filtering is applied', async () => {
+            await grid.findNextAsync('developer');
 
             grid.filter('JobTitle', 'Associate', IgxStringFilteringOperand.instance().condition('contains'));
+            fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
             fix.detectChanges();
             const highlights = getHighlights();
             expect(highlights.length).toBe(2);
             verifyActiveHighlight(0);
         });
 
-        it('Active highlight should be preserved when all rows are filtered out', () => {
+        it('Active highlight should be preserved when all rows are filtered out', async () => {
             grid.height = '500px';
             fix.detectChanges();
 
-            grid.findNext('casey');
+            await grid.findNextAsync('casey');
             let highlights = getHighlights();
             expect(highlights.length).toBe(1);
 
@@ -603,8 +618,8 @@ describe('IgxGrid - search API #grid', () => {
             verifyActiveHighlight(0);
         });
 
-        it('Active highlight should be preserved when a column is moved', () => {
-            grid.findNext('casey');
+        it('Active highlight should be preserved when a column is moved', async () => {
+            await grid.findNextAsync('casey');
 
             const columns = grid.columnList.toArray();
             grid.moveColumn(columns[0], columns[1]);
@@ -615,7 +630,7 @@ describe('IgxGrid - search API #grid', () => {
             verifyActiveHighlight(0);
         });
 
-        it('Should exit edit mode and search a cell', () => {
+        it('Should exit edit mode and search a cell', async () => {
             const cell = grid.getCellByColumn(0, 'Name');
             cell.column.editable = true;
             fix.detectChanges();
@@ -623,7 +638,7 @@ describe('IgxGrid - search API #grid', () => {
             fix.detectChanges();
             expect(cell.editMode).toBeTruthy();
 
-            grid.findNext('casey');
+            await grid.findNextAsync('casey');
             //grid.gridAPI.get_cell_by_index(0, 'Name').cdr.detectChanges();
             grid.gridAPI.get_cell_by_index(0, 'Name');
             grid.cdr.detectChanges();
@@ -638,8 +653,8 @@ describe('IgxGrid - search API #grid', () => {
             expect(grid.gridAPI.get_cell_by_index(0, 'Name').nativeElement.innerText.trim()).toBe('Casey Houston');
         });
 
-        it('Search should not change the cell\'s value', () => {
-            grid.findNext('12');
+        it('Search should not change the cell\'s value', async () => {
+            await grid.findNextAsync('12');
             const rowIndexes = [1, 3, 4, 5];
 
             rowIndexes.forEach((ind) => {
@@ -664,7 +679,7 @@ describe('IgxGrid - search API #grid', () => {
             });
         });
 
-        it('Search should close row edit mode', () => {
+        it('Search should close row edit mode', async () => {
             grid.primaryKey = 'ID';
             grid.rowEditable = true;
             grid.getColumnByName('Name').editable = true;
@@ -673,7 +688,7 @@ describe('IgxGrid - search API #grid', () => {
             const row = grid.getRowByIndex(0);
             const cell = grid.gridAPI.get_cell_by_index(0, 'Name');
 
-            grid.findNext('Casey');
+            await grid.findNextAsync('Casey');
             grid.cdr.detectChanges();
             fix.detectChanges();
             let highlights = cell.nativeElement.querySelectorAll(HIGHLIGHT_CSS_CLASS);
@@ -689,7 +704,7 @@ describe('IgxGrid - search API #grid', () => {
             cellInput.dispatchEvent(new Event('input'));
             fix.detectChanges();
 
-            grid.findNext('Casey');
+            await grid.findNextAsync('Casey');
             grid.cdr.detectChanges();
             fix.detectChanges();
             highlights = cell.nativeElement.querySelectorAll(HIGHLIGHT_CSS_CLASS);
@@ -697,7 +712,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(row.inEditMode).toBe(false);
         });
 
-        it('Should keep edit mode when tabbing, after search is applied', () => {
+        it('Should keep edit mode when tabbing, after search is applied', async () => {
             grid.primaryKey = 'ID';
             grid.getColumnByName('Name').editable = true;
             grid.getColumnByName('JobTitle').editable = true;
@@ -706,7 +721,7 @@ describe('IgxGrid - search API #grid', () => {
             const caseyCell = grid.gridAPI.get_cell_by_index(0, 'Name');
             const newVal = 'newCellValue';
 
-            grid.findNext('Casey');
+            await grid.findNextAsync('Casey');
             fix.detectChanges();
             let highlights = caseyCell.nativeElement.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(1);
@@ -756,30 +771,30 @@ describe('IgxGrid - search API #grid', () => {
         });
 
         it('findNext scrolls to cells out of view', async () => {
-            grid.findNext('30');
+            await grid.findNextAsync('30');
             await wait(100);
             fix.detectChanges();
             expect(isInView(29, grid.virtualizationState)).toBeTruthy();
 
-            grid.findNext('1887');
+            await grid.findNextAsync('1887');
             await wait(100);
             fix.detectChanges();
             expect(isInView(3, grid.rowList.first.virtDirRow.state)).toBeTruthy();
         });
 
         it('findPrev scrolls to cells out of view', async () => {
-            grid.findPrev('30');
+            await grid.findPrevAsync('30');
             await wait(100);
             fix.detectChanges();
             expect(isInView(29, grid.virtualizationState)).toBeTruthy();
 
-            grid.findPrev('1887');
+            await grid.findPrevAsync('1887');
             await wait(100);
             fix.detectChanges();
             expect(isInView(3, grid.rowList.first.virtDirRow.state)).toBeTruthy();
         });
 
-        it('should keep the active highlight when active cell enters and exits edit mode', () => {
+        it('should keep the active highlight when active cell enters and exits edit mode', async () => {
             const rv = fix.debugElement.query(By.css(CELL_CSS_CLASS)).nativeElement;
             const cell = grid.getCellByColumn(0, 'ID');
             const initialValue = rv.textContent.trim();
@@ -787,7 +802,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight).toBeNull();
 
             cell.column.editable = true;
-            grid.findNext('1');
+            await grid.findNextAsync('1');
             fix.detectChanges();
             activeHighlight = rv.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             expect(activeHighlight).not.toBeNull();
@@ -806,7 +821,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight).not.toBeNull();
         });
 
-        it('should update highlights when a new value is entered', () => {
+        it('should update highlights when a new value is entered', async () => {
             const rv = fix.debugElement.query(By.css(CELL_CSS_CLASS));
             const cell = grid.getCellByColumn(0, 'ID');
             cell.column.editable = true;
@@ -814,7 +829,7 @@ describe('IgxGrid - search API #grid', () => {
             let activeHighlight = rv.nativeElement.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             expect(activeHighlight).toBeNull();
 
-            grid.findNext('1');
+            await grid.findNextAsync('1');
             fix.detectChanges();
             activeHighlight = rv.nativeElement.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             expect(activeHighlight).not.toBeNull();
@@ -835,7 +850,7 @@ describe('IgxGrid - search API #grid', () => {
             verifyActiveHighlight(0);
         });
 
-        it('should update highlights when the cell value is cleared', () => {
+        it('should update highlights when the cell value is cleared', async () => {
             const rv = fix.debugElement.queryAll(By.css(CELL_CSS_CLASS))[1].nativeElement;
             const rv2 = fix.debugElement.queryAll(By.css(CELL_CSS_CLASS))[2].nativeElement;
             const cell = grid.getCellByColumn(0, 'Name');
@@ -843,7 +858,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight).toBeNull();
 
             cell.column.editable = true;
-            grid.findNext('c');
+            await grid.findNextAsync('c');
             fix.detectChanges();
             activeHighlight = rv.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             expect(activeHighlight).not.toBeNull();
@@ -856,6 +871,9 @@ describe('IgxGrid - search API #grid', () => {
             inputElem.value = '';
             cell.update(inputElem.value);
             fix.detectChanges();
+            // the search restarts after change detection
+            await wait();
+            fix.detectChanges();
             activeHighlight = rv.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             let highlights = rv.querySelectorAll(HIGHLIGHT_CSS_CLASS);
             expect(highlights.length).toBe(0);
@@ -867,13 +885,13 @@ describe('IgxGrid - search API #grid', () => {
             expect(activeHighlight).toBe(highlights[0]);
         });
 
-        it('Should update highlight when setting perPage option', () => {
+        it('Should update highlight when setting perPage option', async () => {
             fix.componentInstance.paging = true;
             fix.detectChanges();
 
             const searchString = 'casey';
-            grid.findNext(searchString);
-            grid.findNext(searchString);
+            await grid.findNextAsync(searchString);
+            await grid.findNextAsync(searchString);
             fix.detectChanges();
             let activeHighlight = getActiveHighlight();
             expect(activeHighlight).not.toBeNull();
@@ -902,7 +920,7 @@ describe('IgxGrid - search API #grid', () => {
             fixNativeElement = fix.debugElement.nativeElement;
         });
 
-        it('Should be able to navigate through highlights with grouping enabled', () => {
+        it('Should be able to navigate through highlights with grouping enabled', async () => {
             grid.groupBy({
                 fieldName: 'JobTitle',
                 dir: SortingDirection.Asc,
@@ -910,34 +928,34 @@ describe('IgxGrid - search API #grid', () => {
                 strategy: DefaultSortingStrategy.instance()
             });
             fix.detectChanges();
-            grid.findNext('Software');
+            await grid.findNextAsync('Software');
             fix.detectChanges();
             let spans = getSpans();
             expect(spans.length).toBe(5);
             verifyActiveHighlight(0);
 
-            grid.findNext('Software');
-            grid.findNext('Software');
+            await grid.findNextAsync('Software');
+            await grid.findNextAsync('Software');
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(5);
             verifyActiveHighlight(2);
 
-            grid.findPrev('Software');
+            await grid.findPrevAsync('Software');
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(5);
             verifyActiveHighlight(1);
 
-            grid.findPrev('Software');
-            grid.findPrev('Software');
+            await grid.findPrevAsync('Software');
+            await grid.findPrevAsync('Software');
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(5);
             verifyActiveHighlight(4);
         });
 
-        it('Should be able to react to changes in grouping', () => {
+        it('Should be able to react to changes in grouping', async () => {
             grid.groupBy({
                 fieldName: 'JobTitle',
                 dir: SortingDirection.Asc,
@@ -947,7 +965,7 @@ describe('IgxGrid - search API #grid', () => {
             fix.detectChanges();
 
             let cell = grid.gridAPI.get_cell_by_index(1, 'JobTitle');
-            grid.findNext('software');
+            await grid.findNextAsync('software');
             fix.detectChanges();
             let highlight = cell.nativeElement.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             expect(highlight !== null).toBeTruthy();
@@ -981,14 +999,14 @@ describe('IgxGrid - search API #grid', () => {
                 strategy: DefaultSortingStrategy.instance()
             });
             fix.detectChanges();
-            grid.findNext('software');
+            await grid.findNextAsync('software');
             fix.detectChanges();
             cell = grid.gridAPI.get_cell_by_index(5, 'JobTitle');
             highlight = cell.nativeElement.querySelector(HIGHLIGHT_ACTIVE_CSS_CLASS);
             expect(highlight !== null).toBeTruthy();
         });
 
-        it('Should be able to navigate through highlights with grouping and paging enabled', () => {
+        it('Should be able to navigate through highlights with grouping and paging enabled', async () => {
             grid.groupBy({
                 fieldName: 'JobTitle',
                 dir: SortingDirection.Asc,
@@ -1000,22 +1018,22 @@ describe('IgxGrid - search API #grid', () => {
             grid.paginator.perPage = 6;
             fix.detectChanges();
 
-            grid.findNext('Software');
+            await grid.findNextAsync('Software');
             fix.detectChanges();
             let spans = getSpans();
             expect(spans.length).toBe(2);
             verifyActiveSpan(0);
             expect(grid.paginator.page).toBe(0);
 
-            grid.findPrev('Software');
+            await grid.findPrevAsync('Software');
             fix.detectChanges();
             spans = getSpans();
             verifyActiveSpan(1);
             expect(spans.length).toBe(2);
             expect(grid.paginator.page).toBe(2);
 
-            grid.findPrev('Software');
-            grid.findPrev('Software');
+            await grid.findPrevAsync('Software');
+            await grid.findPrevAsync('Software');
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(1);
@@ -1023,7 +1041,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(grid.paginator.page).toBe(1);
         });
 
-        it('Should be able to properly handle perPage changes with grouping and paging', () => {
+        it('Should be able to properly handle perPage changes with grouping and paging', async () => {
             fix.componentInstance.paging = true;
             fix.detectChanges();
             grid.groupBy({
@@ -1036,9 +1054,9 @@ describe('IgxGrid - search API #grid', () => {
             grid.cdr.detectChanges();
             fix.detectChanges();
 
-            grid.findNext('Software');
-            grid.findNext('Software');
-            grid.findNext('Software');
+            await grid.findNextAsync('Software');
+            await grid.findNextAsync('Software');
+            await grid.findNextAsync('Software');
             fix.detectChanges();
             let spans = getSpans();
             verifyActiveSpan(2);
@@ -1061,7 +1079,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(grid.page).toBe(1);
         });
 
-        it('Should be able to properly handle navigating through collapsed rows', () => {
+        it('Should be able to properly handle navigating through collapsed rows', async () => {
             grid.groupBy({
                 fieldName: 'JobTitle',
                 dir: SortingDirection.Asc,
@@ -1070,9 +1088,9 @@ describe('IgxGrid - search API #grid', () => {
             });
             fix.detectChanges();
 
-            grid.findNext('software');
-            grid.findNext('software');
-            grid.findNext('software');
+            await grid.findNextAsync('software');
+            await grid.findNextAsync('software');
+            await grid.findNextAsync('software');
             fix.detectChanges();
 
             grid.toggleGroup(grid.groupsRecords[0]);
@@ -1081,9 +1099,9 @@ describe('IgxGrid - search API #grid', () => {
             expect(spans.length).toBe(3);
             verifyActiveSpan(0);
 
-            grid.findNext('software');
-            grid.findNext('software');
-            grid.findNext('software');
+            await grid.findNextAsync('software');
+            await grid.findNextAsync('software');
+            await grid.findNextAsync('software');
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(5);
@@ -1103,7 +1121,7 @@ describe('IgxGrid - search API #grid', () => {
                 strategy: DefaultSortingStrategy.instance()
             });
             fix.detectChanges();
-            grid.findNext('a');
+            await grid.findNextAsync('a');
             await wait();
             fix.detectChanges();
 
@@ -1126,7 +1144,7 @@ describe('IgxGrid - search API #grid', () => {
                 strategy: DefaultSortingStrategy.instance()
             });
             fix.detectChanges();
-            grid.findNext('Casey');
+            await grid.findNextAsync('Casey');
             await wait(100);
             fix.detectChanges();
             let row = grid.gridAPI.get_row_by_index(17);
@@ -1143,7 +1161,7 @@ describe('IgxGrid - search API #grid', () => {
             grid.toggleGroup(grid.groupsRecords[1]);
             fix.detectChanges();
 
-            grid.findNext('Casey');
+            await grid.findNextAsync('Casey');
             await wait(100);
             fix.detectChanges();
             row = grid.gridAPI.get_row_by_index(11);
@@ -1151,7 +1169,7 @@ describe('IgxGrid - search API #grid', () => {
             expect(spans.length).toBe(1);
         });
 
-        it('Should be able to properly handle navigating through collapsed rows with paging', () => {
+        it('Should be able to properly handle navigating through collapsed rows with paging', async () => {
             grid.groupBy({
                 fieldName: 'JobTitle',
                 dir: SortingDirection.Asc,
@@ -1162,20 +1180,20 @@ describe('IgxGrid - search API #grid', () => {
             fix.detectChanges();
             grid.paginator.perPage = 8;
             fix.detectChanges();
-            grid.findNext('software');
-            grid.findNext('software');
+            await grid.findNextAsync('software');
+            await grid.findNextAsync('software');
             fix.detectChanges();
             grid.toggleGroup(grid.groupsRecords[0]);
-            grid.findNext('software');
+            await grid.findNextAsync('software');
             fix.detectChanges();
             let spans = getSpans();
             expect(spans.length).toBe(3);
             verifyActiveSpan(0);
             expect(grid.paginator.page).toBe(1);
 
-            grid.findNext('software');
-            grid.findNext('software');
-            grid.findNext('software');
+            await grid.findNextAsync('software');
+            await grid.findNextAsync('software');
+            await grid.findNextAsync('software');
             fix.detectChanges();
             spans = getSpans();
             expect(spans.length).toBe(2);
@@ -1184,27 +1202,27 @@ describe('IgxGrid - search API #grid', () => {
             expect(grid.paginator.page).toBe(0);
         });
 
-        it('Should highlight search results in pinned and unpinned row areas separately', () => {
+        it('Should highlight search results in pinned and unpinned row areas separately', async () => {
             grid.getRowByIndex(2).pin();
             fix.detectChanges();
 
-            grid.findNext('Tanya Bennett');
+            await grid.findNextAsync('Tanya Bennett');
             fix.detectChanges();
 
             const spans = getSpans();
             expect(spans.length).toBe(2);
             verifyActiveSpan(0);
 
-            grid.findNext('Tanya Bennett');
+            await grid.findNextAsync('Tanya Bennett');
             fix.detectChanges();
             verifyActiveSpan(1);
         });
 
-        it('Should differentiate IgxHighlightDirective\'s metadata of pinned and unpinned rows', () => {
+        it('Should differentiate IgxHighlightDirective\'s metadata of pinned and unpinned rows', async () => {
             grid.getRowByIndex(2).pin();
             fix.detectChanges();
 
-            grid.findNext('Tanya Bennett');
+            await grid.findNextAsync('Tanya Bennett');
             fix.detectChanges();
 
             const highlightDirectives = fix.debugElement.queryAll(By.css('div[igxtexthighlight]')).filter((el) => {
@@ -1225,15 +1243,15 @@ describe('IgxGrid - search API #grid', () => {
             fix.detectChanges();
         });
 
-        it('Cells with no text should be excluded from the search', () => {
-            const matches = grid.findNext('https');
+        it('Cells with no text should be excluded from the search', async () => {
+            const matches = (await grid.findNextAsync('https')).matchCount;
             expect(matches).toBe(0);
         });
 
-        it('Cells with custom template should be excluded from search when pin/unpin', () => {
+        it('Cells with custom template should be excluded from search when pin/unpin', async () => {
             grid.columnList.get(1).pinned = true;
             fix.detectChanges();
-            const matches = grid.findNext('https');
+            const matches = (await grid.findNextAsync('https')).matchCount;
             expect(matches).toBe(0);
             let cell = grid.gridAPI.get_cell_by_index(0, 'Avatar').nativeElement;
             expect(cell.children.length).toBe(1);

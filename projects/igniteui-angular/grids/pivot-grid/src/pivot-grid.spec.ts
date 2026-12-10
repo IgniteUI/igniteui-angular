@@ -2345,7 +2345,7 @@ describe('IgxPivotGrid #pivotGrid', () => {
                 expect(pivotGrid.rowList.length).toBe(5);
             });
 
-            it('should not pin, hide, edit or search through the inherited grid APIs.', () => {
+            it('should not pin, hide, edit or search through the inherited grid APIs.', async () => {
                 const pivotGrid = fixture.componentInstance.pivotGrid;
                 const columnFields = pivotGrid.columns.map(x => x.field);
                 const column = pivotGrid.columns.find(x => !x.columnGroup);
@@ -2356,9 +2356,9 @@ describe('IgxPivotGrid #pivotGrid', () => {
                 expect(pivotGrid.unpinRow('All')).toBeUndefined();
                 expect(pivotGrid.isRecordPinnedByIndex(0)).toBe(false);
                 expect(pivotGrid.endEdit(true)).toBeUndefined();
-                expect(pivotGrid.findNext('Clothing')).toBe(0);
-                expect(pivotGrid.findPrev('Clothing')).toBe(0);
-                expect(pivotGrid.refreshSearch()).toBe(0);
+                expect((await pivotGrid.findNextAsync('Clothing')).matchCount).toBe(0);
+                expect((await pivotGrid.findPrevAsync('Clothing')).matchCount).toBe(0);
+                expect((await pivotGrid.refreshSearchAsync()).matchCount).toBe(0);
                 pivotGrid.toggleColumnVisibility({ column, newValue: true });
                 fixture.detectChanges();
 
