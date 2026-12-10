@@ -11,6 +11,12 @@ on:
   pull_request:
     branches: [ master, '[0-9]+.[0-9]+.x' ]
 
+# A new commit on a pull request cancels the run for the previous one. Pushes to master and the
+# release branches always finish, so every merged commit has a complete result and a coverage baseline.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   run-tests:
 
@@ -84,3 +90,22 @@ jobs:
         uses: coverallsapp/github-action@v2
         with:
             github-token: ${{ github.token }}
+
+  # The only required status check, so renaming or adding jobs never touches branch protection.
+  ci-result:
+    needs: [ run-tests ]
+    if: ${{ always() }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check the job results
+        env:
+            RESULT: ${{ needs.run-tests.result }}
+        run: |
+            if [ "$RESULT" = "success" ]; then
+                echo "run-tests: $RESULT"
+            else
+                echo "::error::run-tests: $RESULT"
+                exit 1
+            fi
