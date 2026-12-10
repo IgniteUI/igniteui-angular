@@ -20,7 +20,7 @@ $_theme: digest-schema($material-checkbox);
         margin-block: 0;
         color: var-get($_theme, 'label-color');
         user-select: none;
-        word-wrap: break-all;
+        overflow-wrap: break-all;
 
         &:empty {
             display: none;

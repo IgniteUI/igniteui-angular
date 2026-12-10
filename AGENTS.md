@@ -25,14 +25,12 @@ Ignite UI for Angular is a comprehensive UI component library built on the Angul
 .github/                           ← contributing docs, templates, workflows, Copilot agents and path-specific instructions
   agents/                          ← Copilot pointer files generated from `.agents/agents/` (do not edit)
   instructions/                    ← path-specific Copilot instructions (`*.instructions.md`)
-cypress/                           ← repository-level Cypress setup/tests
 projects/
   bundle-test/                     ← auxiliary bundle test project
   igniteui-angular/                ← main Angular component library
     <component>/                   ← component entry points (accordion, combo, slider, etc.)
     core/                          ← shared core code, styles, and related infrastructure
       src/core/styles/             ← shared Sass theme infrastructure used by theming/style work
-    cypress/                       ← library-scoped Cypress tests/assets
     directives/                    ← shared directives and directive-level documentation areas
     grids/                         ← grid-related library area
     migrations/                    ← `ng update` migrations
@@ -197,7 +195,7 @@ Apply these conventions to new components, directives, and pipes:
 | Build i18n | `npm run build:i18n` |
 | All tests | `npm run test:lib` |
 | Subset of tests (one component, grid type, or spec file) | `ng test igniteui-angular --no-watch --include '<glob>'` (e.g. `'projects/igniteui-angular/grids/grid/**/*.spec.ts'`) |
-| Tests in watch mode | `npm run test:lib:watch` |
+| Tests in watch mode (fastest loop: 1-2 s per change after the first build) | `npm run test:lib:watch -- --include '<glob>'` |
 | Extras tests | `npm run test:extras` |
 | Elements tests | `npm run test:elements` |
 | Schematics tests | `npm run test:schematics` |

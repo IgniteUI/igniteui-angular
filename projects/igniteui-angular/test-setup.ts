@@ -3,6 +3,7 @@
 import { TestBed } from '@angular/core/testing';
 import { INPUT_DEBOUNCE_TIME } from 'igniteui-angular/grids/core';
 import { afterEach, beforeAll, beforeEach, expect, inject, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 import { SCROLL_THROTTLE_TIME_MULTIPLIER } from './grids/grid/src/grid-base.directive';
 import { registerProbe } from './test-utils/perf-probe.spec';
 
@@ -14,6 +15,17 @@ declare module 'vitest' {
         longStacks: boolean;
     }
 }
+
+declare module 'vitest/browser' {
+    interface BrowserCommands {
+        moveMouseOffPage: () => Promise<void>;
+    }
+}
+
+// The mouse cursor starts at the top-left corner of the page, where the fixtures render, and a spec that moves it
+// (userEvent) leaves it where it stopped. Chromium then sends real hover events to whatever renders under it, at
+// moments that depend on rendering time. Start every spec file with the cursor off the page (see vitest.config.ts).
+beforeAll(() => commands.moveMouseOffPage());
 
 // The unit-test builder loads zone.js/testing (the library target has no polyfills), and dev-mode NgZone then
 // forks the long-stack-trace zone, which captures an Error stack for every async task (~12 % of the run time).
@@ -65,35 +77,14 @@ afterEach(() => {
     expect(console.warn, 'Components & tests should be free of @for track DOM re-creation warnings').not.toHaveBeenCalledWith(expect.stringContaining('NG0956'));
 });
 
-//
-// vitest.config.ts injects the web font stylesheets the specs were written against. Wait for
-// them and their font faces before any spec runs, so size-dependent assertions (autosizing,
-// column widths) measure the real glyphs instead of fallback text. Gives up after a timeout
-// so an offline run degrades to fallback fonts instead of hanging.
-
-const FONT_LOAD_TIMEOUT = 5000;
-
-const stylesheetLoaded = (link: HTMLLinkElement) => new Promise<void>(resolve => {
-    if (link.sheet) {
-        resolve();
-        return;
+// Load every face of the inlined test fonts (test-assets/fonts, see vitest.config.ts) before any spec runs, so
+// size-dependent assertions measure the real glyphs; a face that fails to load fails the run.
+beforeAll(async () => {
+    const faces = [...document.fonts];
+    if (!faces.length) {
+        throw new Error('The test page has no fonts. vitest.config.ts inlines them from test-assets/fonts.');
     }
-    link.addEventListener('load', () => resolve(), { once: true });
-    link.addEventListener('error', () => resolve(), { once: true });
+    await Promise.all(faces.map(face => face.load()));
 });
-
-const fontsReady = async () => {
-    const links = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="fonts.googleapis.com"]'));
-    await Promise.all(links.map(stylesheetLoaded));
-    await Promise.all([
-        document.fonts.load('24px "Material Icons"'),
-        document.fonts.load('16px "Titillium Web"')
-    ]);
-};
-
-beforeAll(() => Promise.race([
-    fontsReady().catch(() => undefined),
-    new Promise(resolve => setTimeout(resolve, FONT_LOAD_TIMEOUT))
-]), FONT_LOAD_TIMEOUT + 1000);
 
 export {};

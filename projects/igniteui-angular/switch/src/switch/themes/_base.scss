@@ -19,7 +19,7 @@ $_theme: digest-schema($material-switch);
         display: inline-block;
         color: var-get($_theme, 'label-color');
         user-select: none;
-        word-wrap: break-all;
+        overflow-wrap: break-all;
         transition: color 0.2s $ease-in-out-quad;
         transition-delay: var(--_transition-delay);
 

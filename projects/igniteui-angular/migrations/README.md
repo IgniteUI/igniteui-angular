@@ -9,6 +9,12 @@ implemented in `update-*/index.ts`. Shared helpers live in
 See [Wiki pages under Migrations & Schematics](https://github.com/IgniteUI/igniteui-angular/wiki#migrations--schematics)
 for authoring and testing guidance. 
 
+## Oldest version a project can update from
+
+The collection holds the migrations for 21.0.0 and later. A project on 20.x
+or older updates in two steps: `ng update igniteui-angular@22.3`, whose
+collection still has the older migrations, then `ng update igniteui-angular`.
+
 ## Encapsulation and external ESM like `@angular/compiler`
 The collection has `"encapsulation": true` so every
 migration is loaded in its own isolated VM context by the Angular
@@ -65,9 +71,9 @@ no `node_modules/igniteui-angular` (the library is the workspace itself), so
 the bare `igniteui-angular/migrations/common/import-helper.cjs` specifier
 would not resolve at runtime.
 
-[`tsconfig-paths-bootstrap.js`](./tsconfig-paths-bootstrap.js) fixes that. It
-is loaded before the specs run and installs a runtime path map (via the
-`tsconfig-paths` package) that points `igniteui-angular/*` at
+[`dist-paths-bootstrap.js`](./dist-paths-bootstrap.js) fixes that. It
+is loaded before the specs run and installs a module resolve hook (Node's
+`module.registerHooks`) that points `igniteui-angular/*` at
 `./dist/igniteui-angular/*`.
 
 The wiring lives in the `test:schematics` script in

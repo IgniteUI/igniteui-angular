@@ -1,0 +1,4 @@
+{
+  "//": "elements:configure runs these files with Node type stripping as ES modules.",
+  "type": "module"
+}

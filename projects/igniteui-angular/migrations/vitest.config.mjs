@@ -14,7 +14,7 @@ export default defineConfig({
         exclude: ['migrations/common/setup.spec.js'],
         environment: 'node',
         // Resolve the `igniteui-angular/...` specifiers used by migrations against the dist build.
-        execArgv: ['--require', resolve(repoRoot, 'projects/igniteui-angular/migrations/tsconfig-paths-bootstrap.js')],
+        execArgv: ['--require', resolve(repoRoot, 'projects/igniteui-angular/migrations/dist-paths-bootstrap.js')],
         // The compiled specs are CommonJS, which cannot `require('vitest')`, so they rely on globals.
         globals: true,
         restoreMocks: true,

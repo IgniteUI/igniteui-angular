@@ -120,6 +120,8 @@ $_theme: digest-schema($material-navdrawer);
             transition-delay: 0s, 0s;
             position: absolute;
             inset-inline-start: 0;
+            // TODO: remove the inset-inline-start above, which inset overrides.
+            // stylelint-disable-next-line declaration-block-no-shorthand-property-overrides
             inset: 0;
             width: 100%;
             height: 100%;

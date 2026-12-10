@@ -1,12 +1,11 @@
-import * as sass from 'sass-embedded';
-import postcss from 'postcss';
-import autoprefixer from 'autoprefixer';
-import { globby } from 'globby';
 import path, { resolve } from 'node:path';
-import fsExtra from 'fs-extra';
+import { createHash } from 'node:crypto';
+import { cpSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import report from './report.mjs';
+import { glob } from './glob.mjs';
+import { installedVersion, loadedFiles, StyleCache } from './style-cache.mjs';
 
 const SHARED_SASS_CONFIG = {
   style: 'compressed',
@@ -49,7 +48,7 @@ const BASE_STYLES = {
 
 const COMPONENT_STYLES = {
   SRC: 'projects/igniteui-angular/**/*.component.scss',
-  IGNORE: '!projects/igniteui-angular/core/src/core/styles/**/*.scss',
+  EXCLUDE: ['projects/igniteui-angular/core/src/core/styles/**/*.scss'],
   CONFIG: {
     ...SHARED_SASS_CONFIG,
     loadPaths: LOAD_PATHS,
@@ -58,8 +57,21 @@ const COMPONENT_STYLES = {
   },
 };
 
-const { copySync } = fsExtra;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const STYLE_CACHE_FILE = 'node_modules/.cache/igx-component-styles/manifest.json';
+
+// Everything besides the Sass files that changes the output: this script (compiler options and
+// post-processing), the compiler, the post-processors and their browser data, and the browser list.
+function styleBuildFingerprint() {
+  const hash = createHash('sha1').update(readFileSync(fileURLToPath(import.meta.url)));
+  for (const pkg of ['sass-embedded', 'postcss', 'autoprefixer', 'browserslist', 'caniuse-lite', 'baseline-browser-mapping']) {
+    hash.update(`${pkg}@${installedVersion(pkg)}\n`);
+  }
+  hash.update(readFileSync('projects/igniteui-angular/.browserslistrc'));
+  return hash.digest('hex');
+}
+
 const DEST_DIR = path.join.bind(null, resolve(__dirname, THEMES.DIST));
 
 const stripComments = () => {
@@ -73,13 +85,43 @@ const stripComments = () => {
 
 stripComments.postcss = true;
 
-// Autoprefixer resolves browserslist from each file's `from` path, i.e. projects/igniteui-angular/.browserslistrc.
-const postProcessor = postcss([
-  autoprefixer({
-    cascade: false,
-  }),
-  stripComments,
-]);
+// Loaded on first use (~0.3 s), so a build with nothing to compile stays fast.
+let postProcessorPromise;
+
+function getPostProcessor() {
+  postProcessorPromise ??= Promise.all([import('postcss'), import('autoprefixer')]).then(
+    ([{ default: postcss }, { default: autoprefixer }]) =>
+      // Autoprefixer resolves browserslist from each file's `from` path, i.e. projects/igniteui-angular/.browserslistrc.
+      postcss([
+        autoprefixer({
+          cascade: false,
+        }),
+        stripComments,
+      ])
+  );
+  return postProcessorPromise;
+}
+
+async function initCompiler() {
+  const sass = await import('sass-embedded');
+  return sass.initAsyncCompiler();
+}
+
+/**
+ * Starts the Sass compiler the first time it is needed.
+ *
+ * @returns {{ get: () => Promise<import('sass-embedded').AsyncCompiler>, dispose: () => Promise<void> }}
+ *   `get` returns the compiler, `dispose` stops it if it was started
+ */
+export function lazyCompiler() {
+  let compilerPromise;
+  return {
+    get: () => (compilerPromise ??= initCompiler()),
+    dispose: async () => {
+      if (compilerPromise) await (await compilerPromise).dispose();
+    },
+  };
+}
 
 function stripBom(s) {
   return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
@@ -91,8 +133,9 @@ async function createFile(outputFile, content) {
 }
 
 async function buildThemePresets() {
-  const paths = await globby(`${THEMES.SRC}/**/*.scss`);
-  const compiler = await sass.initAsyncCompiler();
+  const paths = await glob(`${THEMES.SRC}/**/*.scss`);
+  const compiler = await initCompiler();
+  const postProcessor = await getPostProcessor();
 
   try {
     await Promise.all(
@@ -122,140 +165,93 @@ async function buildThemePresets() {
   }
 }
 
-export function createStylesBuilder(compiler) {
-  // Reverse dependency map: absolute dep path -> Set of absolute entry point paths
-  const depMap = new Map();
-
-  // Forward map: absolute entry path -> Set of absolute dep paths
-  const entryDeps = new Map();
-
-  function trackDeps(loadedUrls, entryPath) {
-    const absEntry = path.resolve(entryPath);
-    let forward = entryDeps.get(absEntry);
-
-    if (!forward) {
-      forward = new Set();
-      entryDeps.set(absEntry, forward);
-    }
-
-    for (const url of loadedUrls) {
-      const dep = fileURLToPath(url);
-
-      forward.add(dep);
-
-      let reverse = depMap.get(dep);
-
-      if (!reverse) {
-        reverse = new Set();
-        depMap.set(dep, reverse);
-      }
-
-      reverse.add(absEntry);
-    }
-  }
-
-  function clearEntryDeps(absEntry) {
-    const deps = entryDeps.get(absEntry);
-
-    if (!deps) return;
-
-    for (const dep of deps) {
-      const reverse = depMap.get(dep);
-      if (!reverse) continue;
-
-      reverse.delete(absEntry);
-      if (reverse.size === 0) depMap.delete(dep);
-    }
-
-    entryDeps.delete(absEntry);
-  }
-
-  async function compileComponent(srcPath) {
-    const result = await compiler.compileAsync(srcPath, COMPONENT_STYLES.CONFIG);
-
-    trackDeps(result.loadedUrls, srcPath);
-
-    let css = stripBom(postProcessor.process(result.css, { from: srcPath, map: false }).css);
-
-    if (result.sourceMap) {
-      const smBase64 = Buffer.from(JSON.stringify(result.sourceMap)).toString('base64');
-      css += `\n\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,${smBase64} */`;
-    }
-
-    await createFile(srcPath.replace(/\.scss$/, '.css'), css);
-  }
-
-  async function compileBase(srcPath) {
-    const result = await compiler.compileAsync(srcPath, BASE_STYLES.CONFIG);
-    trackDeps(result.loadedUrls, srcPath);
-
-    const css = stripBom(postProcessor.process(result.css, { from: srcPath, map: false }).css);
-    const exportName =
-      path.basename(srcPath, '.styles.scss').toUpperCase().replace(/-/g, '_') + '_CSS';
-    const ts = [
-      '// Auto-generated — do not edit manually. Re-run build:styles to update.',
-      `export const ${exportName} = ${JSON.stringify(css)};`,
-      '',
-    ].join('\n');
-
-    const outPath = srcPath.replace(/\.scss$/, '.ts');
-    const existing = await readFile(outPath, 'utf-8').catch(() => null);
-
-    if (existing !== ts) await createFile(outPath, ts);
-  }
-
-  return {
-    async build() {
-      const [componentPaths, basePaths] = await Promise.all([
-        globby([COMPONENT_STYLES.SRC, COMPONENT_STYLES.IGNORE]),
-        globby(BASE_STYLES.SRC),
-      ]);
-
-      depMap.clear();
-      entryDeps.clear();
-
-      await Promise.all([
-        ...componentPaths.map(compileComponent),
-        ...basePaths.map(compileBase),
-      ]);
-    },
-
-    async rebuild(changedPath) {
-      const affected = depMap.get(path.resolve(changedPath));
-
-      // Not in the dep map (new file, renamed, etc.) — fall back to full build
-      if (!affected?.size) return this.build();
-
-      await Promise.all(
-        [...affected].map((absEntry) => {
-          clearEntryDeps(absEntry);
-
-          const relEntry = path.relative(process.cwd(), absEntry);
-
-          return relEntry.endsWith('.component.scss')
-            ? compileComponent(relEntry)
-            : compileBase(relEntry);
-        })
-      );
-    },
-  };
+function outputOf(srcPath) {
+  return srcPath.replace(/\.scss$/, srcPath.endsWith('.component.scss') ? '.css' : '.ts');
 }
 
-export async function buildComponents(isProduction = false) {
+async function writeComponentStyles(srcPath, css, sourceMap) {
+  if (sourceMap) {
+    const smBase64 = Buffer.from(JSON.stringify(sourceMap)).toString('base64');
+    css += `\n\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,${smBase64} */`;
+  }
+  await createFile(outputOf(srcPath), css);
+}
+
+async function writeBaseStyles(srcPath, css) {
+  const exportName =
+    path.basename(srcPath, '.styles.scss').toUpperCase().replace(/-/g, '_') + '_CSS';
+  const ts = [
+    '// Auto-generated — do not edit manually. Re-run build:styles to update.',
+    `export const ${exportName} = ${JSON.stringify(css)};`,
+    '',
+  ].join('\n');
+
+  const outPath = outputOf(srcPath);
+  const existing = await readFile(outPath, 'utf-8').catch(() => null);
+
+  if (existing !== ts) await createFile(outPath, ts);
+}
+
+/**
+ * Compiles the component and base style entries whose loaded files changed since the last build,
+ * or every entry with `force`.
+ *
+ * @param {() => Promise<import('sass-embedded').AsyncCompiler>} getCompiler - Returns the compiler;
+ *   called only when an entry needs compiling
+ * @param {{ force?: boolean }} [options] - `force` compiles every entry
+ * @returns {Promise<{ compiled: number, total: number }>} How many entries were compiled, out of how many
+ */
+export async function buildStyleEntries(getCompiler, { force = false } = {}) {
+  const fingerprint = styleBuildFingerprint();
+  const cache = force ? new StyleCache(STYLE_CACHE_FILE, fingerprint) : StyleCache.load(STYLE_CACHE_FILE, fingerprint);
+
+  const [componentPaths, basePaths] = await Promise.all([
+    glob(COMPONENT_STYLES.SRC, { exclude: COMPONENT_STYLES.EXCLUDE }),
+    glob(BASE_STYLES.SRC),
+  ]);
+  const entries = [...componentPaths, ...basePaths];
+  const stale = entries.filter((entry) => !cache.isFresh(entry, outputOf(entry)));
+
+  await Promise.all(
+    stale.map(async (srcPath) => {
+      const isComponent = srcPath.endsWith('.component.scss');
+      const config = isComponent ? COMPONENT_STYLES.CONFIG : BASE_STYLES.CONFIG;
+      const result = await (await getCompiler()).compileAsync(srcPath, config);
+      cache.record(srcPath, [srcPath, ...loadedFiles(result)]);
+
+      const postProcessor = await getPostProcessor();
+      const css = stripBom(postProcessor.process(result.css, { from: srcPath, map: false }).css);
+      await (isComponent ? writeComponentStyles(srcPath, css, result.sourceMap) : writeBaseStyles(srcPath, css));
+    })
+  );
+
+  cache.prune(entries);
+  cache.save();
+
+  return { compiled: stale.length, total: entries.length };
+}
+
+/**
+ * Compiles the component styles, skipping the entries whose files did not change since the last build.
+ *
+ * @param {{ force?: boolean }} [options] - `force` compiles every entry
+ * @returns {Promise<void>}
+ */
+export async function buildComponents({ force = false } = {}) {
   const start = performance.now();
-  const compiler = await sass.initAsyncCompiler();
+  const compiler = lazyCompiler();
+  let result;
 
   try {
-    await createStylesBuilder(compiler).build();
+    result = await buildStyleEntries(compiler.get, { force });
   } finally {
     await compiler.dispose();
   }
 
-  if (!isProduction) {
-    report.success(
-      `Component styles generated in ${((performance.now() - start) / 1000).toFixed(2)}s`
-    );
-  }
+  report.success(
+    `Component styles generated in ${((performance.now() - start) / 1000).toFixed(2)}s ` +
+      `(compiled ${result.compiled} of ${result.total}, the rest unchanged)`
+  );
 }
 
 // `generators/_base.scss` reaches into these sibling packages' derived-theme
@@ -309,7 +305,7 @@ export async function buildThemes() {
   const start = performance.now();
 
   // Move theming files
-  copySync(THEMES.THEMING.SRC, THEMES.THEMING.DIST, { recursive: true });
+  cpSync(THEMES.THEMING.SRC, THEMES.THEMING.DIST, { recursive: true });
   await copyCrossPackageDerivedThemes();
   await fixGeneratorsCrossPackageImports();
 
