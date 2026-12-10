@@ -363,18 +363,6 @@
             inherits: false;
         }
 
-        @property --ig-theme {
-            syntax: 'material | indigo | fluent | bootstrap';
-            initial-value: material;
-            inherits: true;
-        }
-
-        @property --ig-theme-variant {
-            syntax: 'light | dark';
-            initial-value: light;
-            inherits: true;
-        }
-
         @property --vhelper-scollbar-size {
             syntax: '<length>';
             initial-value: 16px;
