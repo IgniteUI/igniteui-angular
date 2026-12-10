@@ -15,7 +15,7 @@
 | **Ignite UI Theming** (`igniteui-theming`) | Palette + component-level theming code              | `theming_detect_platform`                      |
 | **Playwright**                             | Browser automation, screenshots, DOM measurement    | `playwright_browser_navigate` to `about:blank` |
 
-VS Code, Claude Code and GitHub Copilot read the servers from `.mcp.json` in the workspace root, under the `mcpServers` key. Do not add servers to `.vscode/mcp.json`: VS Code reads that file only in its deprecated Local harness.
+VS Code, Claude Code and GitHub Copilot read the servers from `.mcp.json` in the workspace root.
 
 ---
 
