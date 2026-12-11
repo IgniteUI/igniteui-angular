@@ -89,9 +89,12 @@ Instead of one general agent doing everything, work is split into two roles:
                     └──────────────┬────────────┘
                                    │
                                    ▼
-┌──────────────────────────┐  ┌──────────────────┐  ┌──────────────────┐
-│ component-readme-agent   │  │ migration-agent  │  │ changelog-agent  │
-└──────────────────────────┘  └──────────────────┘  └──────────────────┘
+┌──────────────────────────┐  ┌──────────────────────────┐
+│ component-readme-agent   │  │ specification-agent      │
+└──────────────────────────┘  └──────────────────────────┘
+┌──────────────────────────┐  ┌──────────────────────────┐
+│ migration-agent          │  │ changelog-agent          │
+└──────────────────────────┘  └──────────────────────────┘
 ```
 
 - one core workflow is selected: **feature** or **bug**
@@ -99,7 +102,7 @@ Instead of one general agent doing everything, work is split into two roles:
 - implementation follows
 - theming/style work follows implementation **when needed**
 - demo/sample work happens **only when explicitly requested**
-- README, migration, and changelog work are **optional follow-through**
+- README, specification, migration, and changelog work are **optional follow-through**; a specification update is required whenever public API or behavior changes
 
 ---
 
@@ -115,6 +118,7 @@ Instead of one general agent doing everything, work is split into two roles:
 | [`theming-styles-agent`](./agents/theming-styles-agent.md) | Specialist | Component theming, structural SCSS, theme wiring, and style validation |
 | [`demo-sample-agent`](./agents/demo-sample-agent.md) | Specialist | Demo/sample updates in `src/app/` for explicitly requested user-visible changes |
 | [`component-readme-agent`](./agents/component-readme-agent.md) | Specialist | Component README updates |
+| [`specification-agent`](./agents/specification-agent.md) | Specialist | Component and feature specification updates (`specification.md`, `<feature>.specification.md`) |
 | [`migration-agent`](./agents/migration-agent.md) | Specialist | `ng update` migration for breaking changes |
 | [`changelog-agent`](./agents/changelog-agent.md) | Specialist | `CHANGELOG.md` updates |
 
@@ -150,6 +154,7 @@ Examples:
 - the theming agent handles SCSS, theme wiring, and style validation
 - the demo agent updates demo/sample pages in `src/app/` when a demo is explicitly requested
 - the README agent updates component docs
+- the specification agent updates the behavioral contract of components and features
 - the migration agent handles `ng update` migrations for breaking changes
 - the changelog agent updates release notes in the correct section
 
@@ -167,6 +172,7 @@ Examples:
 | Style or theme a component | `theming-styles-agent` |
 | Update demo for an explicitly requested user-visible change | `demo-sample-agent` |
 | Update docs after public change | `component-readme-agent` |
+| Update the specification after an API or behavior change | `specification-agent` |
 | Add migration for breaking change | `migration-agent` |
 | Add release-note coverage | `changelog-agent` |
 
@@ -226,13 +232,14 @@ Use the feature flow when the task is about **new behavior**, **new public API**
       │ Optional follow-through│
       └───────────┬────────────┘
                   │
-     ┌────────────┼────────────┐
-     │            │            │
-     ▼            ▼            ▼
-┌──────────────┐ ┌───────────┐ ┌──────────────┐
-│ component-   │ │ migration-│ │ changelog-   │
-│ readme-agent │ │ agent     │ │ agent        │
-└──────────────┘ └───────────┘ └──────────────┘
+       ┌──────────┴────┬──────────────┬──────────────┐
+       │               │              │              │
+       ▼               ▼              ▼              ▼
+┌────────────┐ ┌──────────────┐ ┌───────────┐ ┌────────────┐
+│ component- │ │ specification│ │ migration-│ │ changelog- │
+│ readme-    │ │ -agent       │ │ agent     │ │ agent      │
+│ agent      │ │              │ │           │ │            │
+└────────────┘ └──────────────┘ └───────────┘ └────────────┘
             │
             ▼
 ┌──────────────────────────────┐
@@ -247,7 +254,8 @@ Use the feature flow when the task is about **new behavior**, **new public API**
 - accessibility and i18n impact
 - whether theming/style follow-through is needed
 - whether a demo/sample update was explicitly requested
-- whether README, migration, or changelog work is needed
+- the specification of each affected component or feature
+- whether README, specification, migration, or changelog work is needed
 - smallest relevant test suite
 
 ### Why this order exists
@@ -259,8 +267,9 @@ The order keeps the workflow grounded:
 3. **Theming/style follow-through** — handle SCSS and theme-system work when needed.
 4. **Demo follow-through** — update samples only when explicitly requested.
 5. **Documentation follow-through** — reflect actual public changes.
-6. **Migration follow-through** — automate breaking changes.
-7. **Changelog follow-through** — record notable release information.
+6. **Specification follow-through** — keep the behavioral contract in step with the code.
+7. **Migration follow-through** — automate breaking changes.
+8. **Changelog follow-through** — record notable release information.
 
 ---
 
@@ -320,13 +329,14 @@ Use the bug-fix flow when the task is about **broken existing behavior**, **regr
       │ Optional follow-through│
       └───────────┬────────────┘
                   │
-     ┌────────────┼────────────┐
-     │            │            │
-     ▼            ▼            ▼
-┌──────────────┐ ┌───────────┐ ┌──────────────┐
-│ component-   │ │ migration-│ │ changelog-   │
-│ readme-agent │ │ agent     │ │ agent        │
-└──────────────┘ └───────────┘ └──────────────┘
+       ┌──────────┴────┬──────────────┬──────────────┐
+       │               │              │              │
+       ▼               ▼              ▼              ▼
+┌────────────┐ ┌──────────────┐ ┌───────────┐ ┌────────────┐
+│ component- │ │ specification│ │ migration-│ │ changelog- │
+│ readme-    │ │ -agent       │ │ agent     │ │ agent      │
+│ agent      │ │              │ │           │ │            │
+└────────────┘ └──────────────┘ └───────────┘ └────────────┘
                   │
                   ▼
 ┌──────────────────────────────┐
@@ -360,6 +370,7 @@ Use this quick decision guide:
 | Styling or theming a component | `theming-styles-agent` |
 | Demo update explicitly requested for a user-visible change | `demo-sample-agent` |
 | Public behavior changed and docs must be updated | `component-readme-agent` |
+| Public API or behavior changed and the specification must be updated, or a new component or feature needs one | `specification-agent` |
 | Breaking change needs `ng update` support | `migration-agent` |
 | User-visible change needs release-note coverage | `changelog-agent` |
 
@@ -383,6 +394,7 @@ If the task is narrow and clearly scoped, start directly with the **specialist**
 | `theming-styles-agent` | SCSS, theme wiring, or style validation is needed | no styling impact exists |
 | `demo-sample-agent` | a demo is explicitly requested for a user-visible change | the change has no UI impact or no demo/sample was requested |
 | `component-readme-agent` | public API or documented behavior changed | no docs impact exists |
+| `specification-agent` | public API or behavior changed, or a new component, directive, or grid feature was added | the change has no API or behavior impact |
 | `migration-agent` | a breaking change needs migration support | the change is additive only |
 | `changelog-agent` | the change deserves release-note coverage | the change is too minor for changelog |
 
@@ -396,6 +408,9 @@ These paths appear repeatedly in the workflow and are worth knowing:
 projects/igniteui-angular/<component>/src/        source + tests
 projects/igniteui-angular/<component>/index.ts    public barrel
 projects/igniteui-angular/<component>/README.md   component documentation
+projects/igniteui-angular/**/specification.md     behavioral contract (also <feature>.specification.md)
+.github/SPECIFICATION_TEMPLATE.md                 template for new specifications
+scripts/check-specifications.mjs                  specification check (errors and warnings in CI)
 projects/igniteui-angular/test-utils/             shared test helpers
 projects/igniteui-angular/migrations/             migration schematics
 projects/igniteui-angular/core/src/core/styles/   theming and shared style infrastructure

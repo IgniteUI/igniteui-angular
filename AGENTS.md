@@ -25,11 +25,13 @@ Ignite UI for Angular is a comprehensive UI component library built on the Angul
 .github/                           ← contributing docs, templates, workflows, Copilot agents and path-specific instructions
   agents/                          ← Copilot pointer files generated from `.agents/agents/` (do not edit)
   instructions/                    ← path-specific Copilot instructions (`*.instructions.md`)
+  SPECIFICATION_TEMPLATE.md        ← template for new component and feature specifications
 cypress/                           ← repository-level Cypress setup/tests
 projects/
   bundle-test/                     ← auxiliary bundle test project
   igniteui-angular/                ← main Angular component library
     <component>/                   ← component entry points (accordion, combo, slider, etc.)
+      specification.md             ← behavioral contract of the component (see Specifications)
     core/                          ← shared core code, styles, and related infrastructure
       src/core/styles/             ← shared Sass theme infrastructure used by theming/style work
     cypress/                       ← library-scoped Cypress tests/assets
@@ -45,7 +47,7 @@ projects/
   igniteui-angular-elements/       ← Angular Elements package/project
   igniteui-angular-i18n/           ← i18n package/resources
   igniteui-angular-performance/    ← performance-focused project
-scripts/                           ← build, docs, packaging, style, and agent pointer (`sync-agents.mjs`) scripts
+scripts/                           ← build, docs, packaging, style, agent pointer (`sync-agents.mjs`) and specification-check scripts
 skills/                            ← AI skill guides for components, grids, theming, and image-to-app generation
 src/app/                           ← demo application
   <component>/                     ← existing demo/sample areas reused for user-visible changes
@@ -140,6 +142,18 @@ Apply these conventions to new components, directives, and pipes:
 - In specs, cover the shadow DOM case: host the native element in an open shadow root inside the element that has the listener, and dispatch the event on the native element with `bubbles: true, cancelable: true, composed: true` (event constructors default all three to `false`). See the `preventImplicitSubmission()` tests in `projects/igniteui-angular/core/src/core/utils.spec.ts` for the setup.
 - In tests that verify cancellation, assert `defaultPrevented`. When the expected result is `false`, also dispatch on an element in the same shadow root that the handler must cancel, to prove the listener received the event.
 
+## Specifications
+
+Each component, directive, service and grid feature has a specification next to its code. The specification is its behavioral contract: overview and user stories, functionality, public API, keyboard navigation, accessibility, and assumptions and limitations. The test scenarios are not included. Read it before you change the code, and update it in the same change.
+
+- **File name**: `specification.md` when the folder holds one component or feature (for example `slider/specification.md`, `directives/src/directives/mask/specification.md`, `grids/core/src/moving/specification.md`). `<feature>.specification.md` when the folder holds several features, or the feature has no folder of its own (for example `grids/core/src/column-actions/column-pinning.specification.md`). Never name it `spec`: `*.spec.ts` files are tests.
+- **Which specification**: the specification files of the nearest folder, up to `projects/igniteui-angular/`, that has any.
+- **Public API only**: document the members that an entry point exports and that are not `private`, `protected`, `@hidden` or `@internal`, plus the template bindings that applications use, such as the output of a two-way binding. Describe behavior that users and developers can observe, not how the code implements it: no internal classes, services or members, and no internal timing or data structures. Internal (`@hidden`) components and directives have no specification.
+- **What to update**: public API that is added, changed, deprecated or removed; keyboard navigation; ARIA roles and states; default values; documented behavior and limitations. Add a row to the `## Revision history` table, and keep the table of contents in step with the headings.
+- **New component, directive or grid feature**: copy [`.github/SPECIFICATION_TEMPLATE.md`](.github/SPECIFICATION_TEMPLATE.md) to the location above and fill it in from the code.
+- **Wrappers of web components** (for example `chat`, `grids/lite`, and the form-control directive for `igc-rating` and `igc-color-picker`): the component behavior is specified in the web component repository (`IgniteUI/igniteui-webcomponents`, `IgniteUI/igniteui-grid-lite`). The Angular specification links to it and describes only what the wrapper adds: inputs, outputs, templates and forms integration. Change component behavior in the web component and its specification.
+- **CI**: the `Specifications` workflow runs `scripts/check-specifications.mjs`. It fails when a specification is malformed, when a changed specification has no new revision history row, and when an entry point or directive folder has no specification file. It warns when a changed component, directive, service, pipe, template, public barrel or i18n resource has no change to its specification. Do not ignore a warning when the change affects public API or behavior: update the specification. Ignore it only for changes without behavior or API impact, and say so in the PR description.
+
 ## Working Rules
 
 ### Always
@@ -147,6 +161,7 @@ Apply these conventions to new components, directives, and pipes:
 - Reuse existing repository patterns before introducing new abstractions.
 - Read the original request, existing source, and existing tests before editing.
 - Read the relevant skill file before modifying component code.
+- Read the specification of the component or feature before modifying its code.
 - If a skill points to reference files, read the relevant reference files before editing.
 - If the task changes behavior or fixes a bug, write or update failing tests before production code.
 - Reuse the existing spec structure whenever possible.
@@ -159,6 +174,7 @@ Apply these conventions to new components, directives, and pipes:
 - Treat SCSS, theme wiring, and style-test work as dedicated theming/styles follow-through, and validate it with the relevant style checks when needed.
 - Add or update `ng update` migrations for true breaking changes such as removals, renames, moved entry points, selector changes, or incompatible default-behavior changes.
 - Update the component `README.md` when public API, documented usage, or documented behavior changes, including new features, renamed or deprecated API, and behavior changes.
+- Update the specification in the same change when public API, keyboard navigation, ARIA, default values, or the behavior it describes changes, and create one for a new component, directive, or grid feature. Run `node scripts/check-specifications.mjs --base origin/<target branch>` before considering work complete.
 - Consider demo/sample updates in `src/app/` only for explicitly requested user-visible changes.
 - Update `CHANGELOG.md` for new features, deprecations, breaking changes, behavioral changes, and notable user-visible fixes when they fit the existing changelog section structure.
 - Update relevant Agent skills if a change is significant and/or you need to tell other agents how to use the newly introduced feature.
@@ -203,6 +219,7 @@ Apply these conventions to new components, directives, and pipes:
 | Schematics tests | `npm run test:schematics` |
 | i18n tests | `npm run test:i18n` |
 | Style tests | `npm run test:styles` |
+| Specification check | `node scripts/check-specifications.mjs --base origin/master` (use the target branch) |
 
 ## Skills
 
@@ -238,6 +255,7 @@ To change an agent, edit `.agents/agents/<name>.md` and run `node scripts/sync-a
 | `theming-styles-agent` | Specialist | `theming-styles-agent.md` | Component SCSS, theme wiring, structural styles, and style validation |
 | `demo-sample-agent` | Specialist | `demo-sample-agent.md` | Updating existing `src/app/` demo/sample areas for explicitly requested user-visible changes |
 | `component-readme-agent` | Specialist | `component-readme-agent.md` | Updating affected component `README.md` files when public API or documented behavior changes |
+| `specification-agent` | Specialist | `specification-agent.md` | Updating or creating `specification.md` / `<feature>.specification.md` files when public API or behavior changes |
 | `migration-agent` | Specialist | `migration-agent.md` | Creating `ng update` migrations for true breaking changes |
 | `changelog-agent` | Specialist | `changelog-agent.md` | Updating `CHANGELOG.md` for notable user-visible changes |
 
@@ -247,7 +265,7 @@ These agents are available as specialized helpers for repository work. Select an
 
 ### Standard default flow
 
-TDD (write or update failing tests first) → feature implementation or bug-fix implementation → theming/styles follow-through (only when the change affects SCSS, theme wiring, or style-test validation) → demo/sample update (only if explicitly requested) → component README update (when needed) → migration (for breaking changes) → changelog update (when needed).
+TDD (write or update failing tests first) → feature implementation or bug-fix implementation → theming/styles follow-through (only when the change affects SCSS, theme wiring, or style-test validation) → demo/sample update (only if explicitly requested) → component README update (when needed) → specification update (when public API or behavior changes) → migration (for breaking changes) → changelog update (when needed).
 
 For a feature, follow the [`igniteui-angular-implement-feature`](.agents/skills/igniteui-angular-implement-feature/SKILL.md) skill. For a bug, follow the [`igniteui-angular-fix-bug`](.agents/skills/igniteui-angular-fix-bug/SKILL.md) skill. Both work in any tool: they run each step in a specialist subagent where the tool has subagents, and otherwise step by step in the same session.
 

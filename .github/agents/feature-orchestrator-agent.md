@@ -13,6 +13,7 @@ agents:
   - theming-styles-agent
   - demo-sample-agent
   - component-readme-agent
+  - specification-agent
   - migration-agent
   - changelog-agent
 handoffs:
@@ -35,11 +36,15 @@ handoffs:
     agent: component-readme-agent
     prompt: "Read the changes made and update the affected component README.md file or files to reflect the actual public API and documented behavior changes."
     send: false
-  - label: "6. Create Migration"
+  - label: "6. Update Specification"
+    agent: specification-agent
+    prompt: "Read the changes made and update the affected specification files (specification.md or <feature>.specification.md) to reflect the actual public API and behavior changes, including a revision history row."
+    send: false
+  - label: "7. Create Migration"
     agent: migration-agent
     prompt: "A breaking change was introduced. Read the changes made and create the appropriate migration schematic by the actual breaking change."
     send: false
-  - label: "7. Update Changelog"
+  - label: "8. Update Changelog"
     agent: changelog-agent
     prompt: "Read the changes made and update CHANGELOG.md to reflect the actual feature, breaking change, deprecation, or behavioral change."
     send: false

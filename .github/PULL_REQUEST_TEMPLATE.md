@@ -48,6 +48,6 @@ Closes #
  - [ ] This PR includes `CHANGELOG.MD` updates for newly added functionality
  - [ ] This PR contains breaking changes
  - [ ] This PR includes `ng update` migrations for the breaking changes ([migrations guidelines](https://github.com/IgniteUI/igniteui-angular/wiki/Update-Migrations))
- - [ ] This PR includes behavioral changes and the feature specification has been updated with them
+ - [ ] This PR updates the `specification.md` / `<feature>.specification.md` of every component or feature whose public API or behavior it changes, with a revision history row ([specification rules](https://github.com/IgniteUI/igniteui-angular/blob/master/.github/CONTRIBUTING.md#specifications)), or N/A: no API or behavior change (the `Specifications` check may still warn about changed library files)
  - [ ] Accessibility (ARIA, keyboard navigation, focus management) has been verified
  
