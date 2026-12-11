@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 
 
 const FLAGS = new Set('aACL09#&?');
+/** The flags whose position must be filled for the text to be valid. */
+const REQUIRED_FLAGS = new Set('0#LA&');
 const REGEX = new Map([
     ['C', /(?!^$)/u], // Non-empty
     ['&', /[^\p{Separator}]/u], // Non-whitespace
@@ -99,7 +101,7 @@ export function normalizePrompt(value: string | null | undefined, current: strin
  * is in its place. Any other value is a raw value, with no literals in it.
  * A literal is recognized as it is written in the mask, and also after the conversion of its digit to ASCII.
  */
-function isMaskedText(value: string, { literals, mask }: ParsedMask, promptChar: string): boolean {
+export function isMaskedText(value: string, { literals, mask }: ParsedMask, promptChar: string): boolean {
     if (value.length !== mask.length) {
         return false;
     }
@@ -256,6 +258,30 @@ export class MaskParsingService {
         }
 
         return { value: maskedValue, end: cursor };
+    }
+
+    /**
+     * Returns whether each required position of the mask (`0`, `#`, `L`, `A`, `&`) holds a character that fits it.
+     * A prompt character and a missing character do not fill a position.
+     * `maskedValue` is a text with the mask, so each position is read as it is.
+     */
+    public isValidString(maskedValue: string, maskOptions: MaskOptions): boolean {
+        const { literals, mask } = parseMask(maskOptions.format);
+
+        for (let position = 0; position < mask.length; position++) {
+            if (literals.has(position) || !REQUIRED_FLAGS.has(mask.charAt(position))) {
+                continue;
+            }
+
+            const char = maskedValue.charAt(position);
+            if (!char
+                || char === maskOptions.promptChar
+                || !this.validateCharOnPosition(char, position, mask, maskOptions.asciiDigitsOnly)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

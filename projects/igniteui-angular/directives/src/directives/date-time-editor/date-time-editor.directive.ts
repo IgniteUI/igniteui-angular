@@ -5,7 +5,7 @@ import {
 } from '@angular/forms';
 import { IgxMaskDirective } from '../mask/mask.directive';
 import { MaskHistoryState } from '../mask/mask-history';
-import { MaskOptions } from '../mask/mask-parsing.service';
+import { MaskOptions, parseMask } from '../mask/mask-parsing.service';
 import { isDate, DatePartInfo, DatePart, DatePartDeltas, DateTimeUtil, I18N_FORMATTER, IgxKeyBindingsService } from 'igniteui-angular/core';
 import { IgxDateTimeEditorEventArgs } from './date-time-editor.common';
 import { noop } from 'rxjs';
@@ -413,8 +413,13 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
         this.updateMask();
     }
 
-    /** @hidden @internal */
-    public validate(control: AbstractControl): ValidationErrors | null {
+    /**
+     * The editor validates its date value. It does not add the `mask` error of the mask directive,
+     * as a part of a date is not set as its value.
+     *
+     * @hidden @internal
+     */
+    public override validate(control: AbstractControl): ValidationErrors | null {
         if (!control.value) {
             return null;
         }
@@ -436,9 +441,31 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
         return Object.keys(errors).length > 0 ? errors : null;
     }
 
-    /** @hidden @internal */
-    public registerOnValidatorChange?(fn: () => void): void {
+    /**
+     * The mask directive does not get the callback, so a change of the mask does not validate the control again.
+     *
+     * @hidden @internal
+     */
+    public override registerOnValidatorChange(fn: () => void): void {
         this._onValidatorChange = fn;
+    }
+
+    /**
+     * Returns whether the text of the editor is a whole date or time.
+     *
+     * The text is valid when no part of it is left unfilled, and when the editor has no text.
+     * While the editor is not focused, it shows its value, which is valid.
+     *
+     * @returns `true` when the text is valid for the input format, and `false` otherwise.
+     *
+     * @example
+     * ```typescript
+     * // `false` while the editor is focused and shows `10/__/____`
+     * const valid = this.dateTimeEditor.isValidMaskPattern();
+     * ```
+     */
+    public override isValidMaskPattern(): boolean {
+        return !this._focused || this.inputIsComplete() || this.inputValue === this.emptyMask;
     }
 
     /** @hidden @internal */
@@ -510,6 +537,20 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
      */
     protected override get historySignature(): string {
         return `${this.inputFormat} ${this.promptChar}`;
+    }
+
+    /**
+     * The text of the editor has unfilled positions only while it is focused and has no date:
+     * a part of a date that is being typed, or the empty mask.
+     *
+     * With a date the focused editor shows it whole. Each position is filled then, also one with a character
+     * that is the prompt character, such as the `M` of `09:05 AM`. With no focus the editor shows its value
+     * in the display format.
+     *
+     * @hidden @internal
+     */
+    protected override get showsPromptChar(): boolean {
+        return this._focused && !DateTimeUtil.isValidDate(this.dateValue);
     }
 
     /**
@@ -879,7 +920,12 @@ export class IgxDateTimeEditorDirective extends IgxMaskDirective implements OnCh
     }
 
     private inputIsComplete(): boolean {
-        return this.inputValue.indexOf(this.promptChar) === -1;
+        // The prompt character can also be a literal of the format, such as `/`, which is not a part to fill.
+        const { literals } = parseMask(this.maskOptions.format);
+
+        return !this.inputValue
+            .split('')
+            .some((char, position) => char === this.promptChar && !literals.has(position));
     }
 
     private moveCursor(event: KeyboardEvent): void {

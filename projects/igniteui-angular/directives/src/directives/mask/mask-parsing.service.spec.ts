@@ -260,4 +260,50 @@ describe('MaskParsingService', () => {
             expect(parser.parseValueFromMask('12/3', options('00/00'))).toEqual('12/3');
         });
     });
+
+    describe('isValidString', () => {
+        it('should require a character that fits in each position of a required flag', () => {
+            // each required flag, with a character that fits it and a character that does not
+            const flags: [string, string, string][] = [
+                ['0', '5', 'a'],
+                ['#', '-', 'a'],
+                ['L', 'a', '5'],
+                ['A', 'a', ' '],
+                ['&', '%', ' ']
+            ];
+
+            for (const [flag, valid, invalid] of flags) {
+                expect(parser.isValidString(valid, options(flag)), `${flag} with ${valid}`).toBe(true);
+                expect(parser.isValidString(invalid, options(flag)), `${flag} with ${invalid}`).toBe(false);
+                expect(parser.isValidString('_', options(flag)), `${flag} with the prompt`).toBe(false);
+                expect(parser.isValidString('', options(flag)), `${flag} with no text`).toBe(false);
+            }
+        });
+
+        it('should not require the positions of the optional flags', () => {
+            for (const flag of ['9', 'a', '?', 'C']) {
+                expect(parser.isValidString('_', options(flag)), flag).toBe(true);
+            }
+        });
+
+        it('should read the text by position and skip the literals', () => {
+            const phone = options('+1 (000) 000-0000');
+
+            expect(parser.isValidString('+1 (555) 123-4567', phone)).toBe(true);
+            expect(parser.isValidString('+1 (555) 12_-4567', phone)).toBe(false);
+
+            // an escaped flag is a literal
+            expect(parser.isValidString('0_', options('\\09'))).toBe(true);
+            expect(parser.isValidString('L1', options('\\L0'))).toBe(true);
+            expect(parser.isValidString('L_', options('\\L0'))).toBe(false);
+        });
+
+        it('should use the prompt character and the digit rule of the options', () => {
+            expect(parser.isValidString('*', { format: '&', promptChar: '*' })).toBe(false);
+            expect(parser.isValidString('_', { format: '&', promptChar: '*' })).toBe(true);
+
+            expect(parser.isValidString('²', options('0'))).toBe(true);
+            expect(parser.isValidString('²', { ...options('0'), asciiDigitsOnly: true })).toBe(false);
+        });
+    });
 });

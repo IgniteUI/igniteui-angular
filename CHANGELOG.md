@@ -26,6 +26,16 @@ All notable changes for each version of this project will be documented in this 
     - The digits are converted in typed text, in pasted text and in a value set from code. Previously a value set from code was not converted, so a full-width digit in it left an empty position.
     - The `0`, `9`, `#`, `A` and `a` mask rules take any Unicode number. A number that has no digit 0-9, such as `²` or `½`, stays as it is. `IgxDateTimeEditorDirective` rejects such a number, because it reads the date parts as numbers.
     - A literal of the mask and the prompt character are not converted.
+- `IgxMaskDirective`
+    - Added validation of the text against the mask (#17813). In a form, the control of an `igxMask` input has the `mask` error while a position of a `0`, `#`, `L`, `A` or `&` rule is unfilled or holds a character that does not fit the rule. With the mask `(000) 000-0000`, the text `(555) 12_-____` is not valid. The positions of the `9`, `?`, `a` and `C` rules can stay unfilled.
+    - The text with no character in it is valid, so the `required` validator decides on it. The validation runs again when `mask` or `promptChar` changes.
+    - Added the `isValidMaskPattern()` method, which returns the same result from code.
+        ```html
+        <input type="text" igxInput #phone="ngModel" [(ngModel)]="value" [igxMask]="'(000) 000-0000'"/>
+        @if (phone.hasError('mask')) {
+            <igx-hint>Enter the whole phone number</igx-hint>
+        }
+        ```
 - `IgxListComponent`, `IgxListItemComponent`
     - The new `navigation` input sets the keyboard navigation and the ARIA pattern of the list (#17952). Its values, `none`, `listbox` and `grid`, are exported as `IgxListNavigation`. It defaults to `none`, and with `listbox` the list becomes an accessible listbox: the list gets `role="listbox"`, items get `role="option"` with `aria-selected` from their `selected` state, and the list has a single tab stop on the option that was focused last, else the first selected one, else the first one. Arrow Up/Down and Home/End move between options, typing moves to the next option that starts with the typed letters, and Enter/Space click the focused option, so `itemClicked` fires. While `isLoading` is set, the list has `aria-busy="true"`. While the list has no options, the list itself is the tab stop and its empty or loading message is read as an option. When the focused option is removed or hidden, the focus moves to the option that takes its place, else to the next one that renders, else to the last one, else to the list. The focused option shows an inset focus ring, also when it is selected, colored by the new `item-focus-outline-color` token of the list theme. Lists whose `navigation` is `none` are unchanged.
     - With `navigation` set to `grid`, items can hold their own controls: the list is a grid with one cell per row, Arrow Right/Left move into the controls of the focused row, Escape/F2 go back to the row, and Tab leaves the list also from a control. When a focused control is removed, or becomes disabled, inert or hidden, and its row stays, the focus moves to the row. Controls that use the arrow keys keep them. A composite widget, such as `igx-tabs`, an element with the `toolbar` role or a nested listbox, is one control, entered at its own tab stop, and keeps only the arrow keys that it handles or that follow its orientation. A group of native radio buttons is entered at its checked radio. Every row exposes `aria-selected` when the list sets `aria-multiselectable`, else only the selected rows.
@@ -56,6 +66,9 @@ All notable changes for each version of this project will be documented in this 
     - `Tab` combined with `Ctrl` or `Meta` no longer moves the focus inside the focus trap. The browser default runs. Previously the focus trap ignored these modifiers and handled the keys as `Tab` or `Shift` + `Tab`. Browsers and operating systems usually use these combinations themselves, so they rarely reach the page. `Option` + `Tab`, which Safari uses to move the focus to links, is still trapped.
 - `IgxDragDirective`
     - The transitions of the dragged element are disabled only while it is dragged. Previously the directive set `transition-duration: 0s` on the element when it was initialized, which disabled its own transitions, such as a color change on hover, at all times.
+- `IgxMaskDirective`
+    - A form control of an `igxMask` input is now invalid, with the `mask` error, while a required position of the mask is unfilled. Previously the control was valid with any text, so a form that was valid with a partly filled mask is now invalid and `igx-input-group` shows the invalid state. A control with no value stays valid. As the control now has a validator, `igx-input-group` also shows the valid state while a touched or changed input is focused, as it does for any other validated control. `IgxDateTimeEditorDirective` and the date and time pickers keep their own validation and do not get the `mask` error.
+    - With `includeLiterals`, the bound value is empty while the input has no character. Previously it was the mask with only prompt characters, such as `(___) ___-____`, which the `required` validator accepted as a value.
 - `IgxQueryBuilderComponent`
     - While a condition is dragged with the keyboard, `ArrowUp`, `ArrowDown`, `Enter`, `Space` and `Escape` combined with `Shift`, `Ctrl`, `Alt` or `Meta` no longer move, drop or cancel it. The browser default runs. Previously the modifiers were ignored and the keys were handled as the plain keys. `Tab` and `Shift` + `Tab` still keep the focus on the drop location.
 - `IgxRadioComponent`
@@ -97,6 +110,11 @@ All notable changes for each version of this project will be documented in this 
     - On a bar too short for the drag handle, the two expanders and the 48px gaps between them, the drag handle keeps 25% of the bar length and the gaps get narrower. Previously the gaps stayed 48px, so the handle shrank and the expanders touched the ends of the bar (#18013).
 - `IgxOverlayService`
     - A modal overlay that is hidden in the same frame it is shown no longer shows its backdrop while it closes. Previously the backdrop appeared after the overlay was hidden and stayed until the close animation ended. In the grids, this left a grey backdrop over the rows after the loading indicator closed, when a grid with `autoGenerate`, such as a child grid of `IgxHierarchicalGridComponent` loaded on demand, got its data while `isLoading` was still `true` (#18008).
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - When `promptChar` changes, the positions with no character in the input show the new character. Previously they kept the old one, which a mask rule that takes any character, such as `&`, then read as a character of the value.
+    - An input with no form control shows its `promptChar` in the text that it has from the start. Previously, with `promptChar` set to `*`, the value `3456` in the mask `AAAAAAAA` was shown as `3456____` until the first focus.
+- `IgxDateTimeEditorDirective`
+    - A `promptChar` that is also a literal of the input format, such as `/` in `dd/MM/yyyy`, no longer leaves a typed date unfinished. Previously the value was updated only on blur.
 
 ## 22.3.3
 
