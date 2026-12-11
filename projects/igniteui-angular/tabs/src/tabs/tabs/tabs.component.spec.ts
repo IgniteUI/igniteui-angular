@@ -2192,31 +2192,36 @@ describe('IgxTabs', () => {
         }
 
         for (const dir of ['ltr', 'rtl'] as const) {
-            it(`should keep a focused control at the end of a header wider than the viewport in view (${dir})`, async () => {
-                await createTabs(component => {
-                    limitSize(component, 'top', 200);
-                    component.dir.set(dir);
-                    component.items.set([{ id: 1, label: 'A tab whose label is far too long to fit into the header strip at all' }]);
-                });
-                const viewPort = tabs.viewPort.nativeElement;
-                viewPort.style.scrollBehavior = 'auto';
-                const header = headersOf(tabs)[0];
-                const control = document.createElement('button');
-                control.type = 'button';
-                control.textContent = 'Close';
-                header.append(control);
-                await settle();
-                expect(header.offsetWidth).toBeGreaterThan(viewPort.offsetWidth);
+            for (const scale of [1, 0.5]) {
+                it(`should keep a focused control at the end of a header wider than the viewport in view (${dir}, scale ${scale})`, async () => {
+                    await createTabs(component => {
+                        limitSize(component, 'top', 200);
+                        component.dir.set(dir);
+                        component.items.set([{ id: 1, label: 'A tab whose label is far too long to fit into the header strip at all' }]);
+                    });
+                    // A scaled ancestor scales the client rects, but not the offsets and the scroll position
+                    host.wrapperDiv.nativeElement.style.transform = `scale(${scale})`;
+                    host.wrapperDiv.nativeElement.style.transformOrigin = '0 0';
+                    const viewPort = tabs.viewPort.nativeElement;
+                    viewPort.style.scrollBehavior = 'auto';
+                    const header = headersOf(tabs)[0];
+                    const control = document.createElement('button');
+                    control.type = 'button';
+                    control.textContent = 'Close';
+                    header.append(control);
+                    await settle();
+                    expect(header.offsetWidth).toBeGreaterThan(viewPort.offsetWidth);
 
-                control.focus();
-                await settle();
+                    control.focus();
+                    await settle();
 
-                await vi.waitFor(() => {
-                    expectInView(tabs, control);
-                    expect(tabs.offset).toBe(Math.abs(viewPort.scrollLeft));
-                    expect(tabs.scrollPrevButton.nativeElement.disabled).toBe(false);
+                    await vi.waitFor(() => {
+                        expectInView(tabs, control);
+                        expect(tabs.offset).toBe(Math.abs(viewPort.scrollLeft));
+                        expect(tabs.scrollPrevButton.nativeElement.disabled).toBe(false);
+                    });
                 });
-            });
+            }
         }
 
         it('should align a column of headers vertically with tabAlignment', async () => {

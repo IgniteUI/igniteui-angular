@@ -433,12 +433,15 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
     private scrollToDescendant(element: HTMLElement): void {
         // Measured against the headers wrapper like the headers are, so that the scroll position does not matter
         const rect = element.getBoundingClientRect();
-        const wrapper = this.itemsWrapper.nativeElement.getBoundingClientRect();
+        const wrapperElement = this.itemsWrapper.nativeElement;
+        const wrapper = wrapperElement.getBoundingClientRect();
         const vertical = this.verticalHeaders();
-        const start = vertical
+        // The rects include a transform of an ancestor, such as a scale, and the offsets and the scroll position do not
+        const scale = (vertical ? wrapper.height / wrapperElement.offsetHeight : wrapper.width / wrapperElement.offsetWidth) || 1;
+        const start = (vertical
             ? rect.top - wrapper.top
-            : isLeftToRight(this._element.nativeElement) ? rect.left - wrapper.left : wrapper.right - rect.right;
-        const end = start + (vertical ? rect.height : rect.width);
+            : isLeftToRight(this._element.nativeElement) ? rect.left - wrapper.left : wrapper.right - rect.right) / scale;
+        const end = start + (vertical ? rect.height : rect.width) / scale;
 
         this.scrollToRange(Math.floor(start), Math.ceil(end) - Math.floor(start));
     }
