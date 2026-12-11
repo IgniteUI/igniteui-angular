@@ -215,6 +215,7 @@ export interface OverlayInfo {
     transformY?: number;
     event?: Event;
     wrapperElement?: HTMLElement;
+    modalClassesFrame?: number;
     size?: string;
     /** Engine chosen by the last show(). Undefined before the first show(). */
     engine?: OverlayEngine;
