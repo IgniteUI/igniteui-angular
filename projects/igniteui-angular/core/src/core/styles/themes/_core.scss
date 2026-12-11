@@ -351,12 +351,6 @@
             inherits: true;
         }
 
-        @property --_progress-whole {
-            syntax: '<number>';
-            initial-value: 0;
-            inherits: true;
-        }
-
         @property --_overlay-backdrop {
             syntax: '<color>';
             initial-value: transparent;
@@ -403,38 +397,16 @@
     }
 }
 
-/// Emits the core styles, which a page needs once, whatever its themes:
-/// the `[hidden]` rule, the `box-sizing` of the components, the registered custom properties,
-/// the sizing and spacing tokens, the print layout, and the selectors of the components that
-/// a theme styles through placeholders, such as buttons, labels, ripples and tooltips.
-/// The selectors apply to every theme in the stylesheet, so a theme in a scope also emits the
-/// structure and typography of its design system for those components.
+/// Emits the core styles, which a page needs once, whatever its themes: the property registrations
+/// of `core()` from igniteui-theming, the `[hidden]` rule, the `box-sizing` of the components,
+/// the print layout, and the selectors of the components that a theme styles through placeholders,
+/// such as buttons, labels, ripples and tooltips. The selectors apply to every theme in the stylesheet.
 ///
-/// `theme()` emits the core styles on its first call in a stylesheet, so `core()` is no longer
-/// needed before it. A stylesheet that gets the core styles elsewhere, such as from a prebuilt
-/// theme or the app's global stylesheet, passes `$exclude: (core)` to `theme()`. Its themes then
-/// set the custom properties only.
-/// @deprecated Use `theme()`, which takes `$print-layout` and `$enhanced-accessibility`.
+/// Include it once, in the global stylesheet, before the themes.
 /// @param {boolean} $print-layout [true] - Activates the printing styles of the components.
-/// @param {boolean} $enhanced-accesibility [false] - Switches component colors and other properties to more accessible values.
+/// @param {boolean} $enhanced-accessibility [false] - Deprecated. Pass `$enhanced-accessibility` to `theme()` instead.
 @mixin core($print-layout: true, $enhanced-accessibility: false) {
     @include color.configure-colors($enhanced-accessibility);
-    @include theming.sizing();
-    @include theming.spacing();
-
-    @include ig-meta.once('igniteui-theming.progress') {
-        @property --_progress-integer {
-            syntax: '<number>';
-            initial-value: 0;
-            inherits: true;
-        }
-
-        @property --_progress-fraction {
-            syntax: '<number>';
-            initial-value: 0;
-            inherits: true;
-        }
-    }
-
+    @include theming.core();
     @include core-styles($print-layout);
 }

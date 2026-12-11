@@ -1,5 +1,6 @@
 @use '../../themes' as *;
 
+@include core();
 @include typography(
     $font-family: $indigo-typeface,
     $type-scale: $indigo-type-scale

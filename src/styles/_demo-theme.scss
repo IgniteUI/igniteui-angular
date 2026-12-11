@@ -13,6 +13,7 @@ body {
     overflow: hidden;
 }
 
+@include core();
 @include typography($font-family: $typeface, $type-scale: $type-scale);
 @include theme($palette: $palette, $schema: $schema);
 

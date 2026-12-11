@@ -1,5 +1,6 @@
 @use '../../themes' as *;
 
+@include core();
 @include typography(
     $font-family: $material-typeface,
     $type-scale: $material-type-scale

@@ -1,22 +1,14 @@
-@use 'sass:list';
-@use 'sass:map';
 @use 'sass-true' as *;
 @use 'igniteui-theming/sass/utils/meta' as ig-meta;
-@use '../base';
-@use '../themes/core';
 @use '../themes' as *;
 
-@include describe('theme()') {
-    @include it('should emit the core styles without core()') {
+@include describe('core()') {
+    @include it('should emit the core styles') {
         @include ig-meta.once-reset();
-        @include core.register-components();
-
-        // The component styles are left out to keep the output small.
-        $exclude: list.join(map.keys(base.$components), (palette, elevations), comma);
 
         @include assert() {
             @include output($selector: false) {
-                @include theme($light-material-palette, $exclude: $exclude);
+                @include core($print-layout: false);
             }
 
             @include contains($selector: false) {

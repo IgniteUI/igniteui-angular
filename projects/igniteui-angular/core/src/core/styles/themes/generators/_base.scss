@@ -38,18 +38,18 @@
 
 /// The parts of `$exclude` that the shared `theme()` handles.
 /// @access private
-$_shared-parts: (core, palette, elevations, markers);
+$_shared-parts: (palette, elevations, markers);
 
 /// Generates an Ignite UI for Angular global theme.
-/// The first call in a stylesheet also emits the core styles, at the root of the stylesheet. See `core()` for what they are.
+/// Include `core()` once, in the global stylesheet, before the themes. A theme emits only the custom
+/// properties and the component styles of its scope, so it can also be included in a scope or a component stylesheet.
 /// @param {Map} $palette - An palette to be used by the global theme.
 /// @param {Map} $schema [$light-material-schema] - The schema used as basis for styling the components.
-/// @param {List} $exclude [( )] - A list of igx components to be excluded from the global theme styles. It also takes the parts of the theme: `core`, `palette`, `elevations` and `markers`. Exclude `core` in a stylesheet that gets the core styles elsewhere, such as a component stylesheet or a stylesheet next to a prebuilt theme. A theme without them sets the custom properties only, without the structure and typography of its design system.
+/// @param {List} $exclude [( )] - A list of igx components to be excluded from the global theme styles. It also takes the parts of the theme: `palette`, `elevations` and `markers`.
 /// @param {Number} $roundness [null] - Sets the global roundness factor (the value can be any decimal fraction between 0 and 1) for all components.
 /// @param {Boolean} $elevation [true] - Turns on/off elevations for all components in the theme.
 /// @param {Map} $elevations [null] - The elevation map to be used by all component themes. By default, the elevations of the schema's design system.
 /// @param {Boolean} $enhanced-accessibility [null] - Switches component colors and other properties to more accessible values.
-/// @param {Boolean} $print-layout [true] - Activates the printing styles of the components.
 /// @content Custom properties to declare in the theme's scope, after the theme's own declarations.
 /// @requires $light-material-schema
 /// @requires {function} is-component
@@ -61,8 +61,7 @@ $_shared-parts: (core, palette, elevations, markers);
     $roundness: null,
     $elevation: true,
     $elevations: null,
-    $enhanced-accessibility: null,
-    $print-layout: true
+    $enhanced-accessibility: null
 ) {
     @include theme-internal(
         $palette: $palette,
@@ -71,8 +70,7 @@ $_shared-parts: (core, palette, elevations, markers);
         $roundness: $roundness,
         $elevation: $elevation,
         $elevations: $elevations,
-        $enhanced-accessibility: $enhanced-accessibility,
-        $print-layout: $print-layout
+        $enhanced-accessibility: $enhanced-accessibility
     ) {
         @content;
     }
@@ -88,7 +86,6 @@ $_shared-parts: (core, palette, elevations, markers);
 /// @param {Map} $elevations [null] - The elevation map to be used by all component themes.
 /// @param {Function} $theme-handler - Transforms each component theme map.
 /// @param {Boolean} $enhanced-accessibility [null] - Switches component colors and other properties to more accessible values.
-/// @param {Boolean} $print-layout [true] - Activates the printing styles of the components.
 /// @requires $light-material-schema
 /// @requires {function} is-component
 /// @requires {function} is-used
@@ -100,8 +97,7 @@ $_shared-parts: (core, palette, elevations, markers);
     $elevation: true,
     $elevations: null,
     $theme-handler: meta.get-function('theme-noop'),
-    $enhanced-accessibility: null,
-    $print-layout: true
+    $enhanced-accessibility: null
 ) {
     $theme: map.get($schema, '_meta', 'theme');
     $parts: ();
@@ -116,10 +112,6 @@ $_shared-parts: (core, palette, elevations, markers);
     }
 
     @include core.register-components();
-
-    @if not list.index($parts, core) {
-        @include core.core-styles($print-layout);
-    }
 
     // The theme styles `.ig-scrollbar` itself, with the theme handler and the `ig-scrollbar` exclusion.
     @include global.theme(

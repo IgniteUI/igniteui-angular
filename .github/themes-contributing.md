@@ -410,6 +410,7 @@ structure:
 
 ```scss
 @use '../../themes' as *;
+@include core();
 @include typography($font-family: $<variant>-typeface, $type-scale: $<variant>-type-scale);
 @include theme($schema: $<light|dark>-<variant>-schema, $palette: $<light|dark>-<variant>-palette);
 ```

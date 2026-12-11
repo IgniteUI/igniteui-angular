@@ -324,11 +324,6 @@
             "version": "22.3.0",
             "description": "Pins existing palette() calls to the legacy shade generator, which Ignite UI Theming 30.0.0 no longer uses by default",
             "factory": "./update-22_3_0_palette-generator"
-        },
-        "migration-64": {
-            "version": "23.0.0",
-            "description": "Removes core() where theme() now emits the core styles, and excludes them from the themes of stylesheets that did not emit them",
-            "factory": "./update-theme-core"
         }
     }
 }
