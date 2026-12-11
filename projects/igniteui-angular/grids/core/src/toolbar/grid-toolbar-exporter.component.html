@@ -1,4 +1,4 @@
-<button [title]="grid?.resourceStrings.igx_grid_toolbar_exporter_button_tooltip" [disabled]="isExporting"
+<button [title]="grid?.resourceStrings.igx_grid_toolbar_exporter_button_tooltip" [disabled]="isExporting()"
     igxButton="outlined" type="button" igxRipple #btn (click)="toggle(btn, toggleRef)">
 
     <igx-icon family="default" name="file_download"></igx-icon>
