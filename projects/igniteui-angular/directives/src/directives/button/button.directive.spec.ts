@@ -8,7 +8,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const hasStyle = (selector: string) =>
-    Array.from(document.head.querySelectorAll('style')).some(style => style.textContent?.includes(selector));
+    document.adoptedStyleSheets.some(sheet => Array.from(sheet.cssRules).some(rule => rule.cssText.includes(selector)));
 
 describe('IgxButton', () => {
 

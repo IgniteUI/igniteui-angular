@@ -9,8 +9,7 @@ import {
     booleanAttribute,
     inject
 } from '@angular/core';
-import { IgxStylesRegistrar, PlatformUtil } from 'igniteui-angular/core';
-import { IgxRippleStylesComponent } from './ripple-styles.component';
+import { IgxStylesRegistrar } from 'igniteui-angular/core';
 import { RIPPLE_CSS } from './ripple.styles';
 
 const STYLES_ID = Symbol('igx-ripple');
@@ -24,7 +23,6 @@ export class IgxRippleDirective implements OnInit {
     protected renderer = inject(Renderer2);
     private zone = inject(NgZone);
     private _styles = inject(IgxStylesRegistrar);
-    private _platform = inject(PlatformUtil);
 
     /**
      * Sets/gets the ripple target.
@@ -116,16 +114,9 @@ export class IgxRippleDirective implements OnInit {
     private _centered = false;
     private animationQueue: Animation[] = [];
 
-    constructor() {
-        this._styles.retain(IgxRippleStylesComponent);
-    }
-
     /** @hidden */
     public ngOnInit(): void {
-        // A shadow root doesn't get the styles of the document.
-        if (this._platform.isBrowser && this.nativeElement.getRootNode() instanceof ShadowRoot) {
-            this._styles.register(STYLES_ID, RIPPLE_CSS, this.nativeElement);
-        }
+        this._styles.register(STYLES_ID, RIPPLE_CSS, this.nativeElement);
     }
 
     /**

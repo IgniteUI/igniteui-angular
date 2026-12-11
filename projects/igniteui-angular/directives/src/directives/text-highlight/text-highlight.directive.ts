@@ -1,9 +1,8 @@
 import { AfterViewInit, Directive, ElementRef, Input, OnChanges, OnDestroy, OnInit, Renderer2, SimpleChanges, AfterViewChecked, inject } from '@angular/core';
 import { takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
-import { compareMaps, IgxStylesRegistrar, PlatformUtil } from 'igniteui-angular/core';
+import { compareMaps, IgxStylesRegistrar } from 'igniteui-angular/core';
 import { IgxTextHighlightService } from './text-highlight.service';
-import { IgxTextHighlightStylesComponent } from './text-highlight-styles.component';
 import { TEXT_HIGHLIGHT_CSS } from './text-highlight.styles';
 
 const STYLES_ID = Symbol('igx-text-highlight');
@@ -47,7 +46,6 @@ export class IgxTextHighlightDirective implements OnInit, AfterViewInit, AfterVi
     private service = inject(IgxTextHighlightService);
     private renderer = inject(Renderer2);
     private _styles = inject(IgxStylesRegistrar);
-    private _platform = inject(PlatformUtil);
 
     /**
      * Determines the `CSS` class of the highlight elements.
@@ -200,7 +198,6 @@ export class IgxTextHighlightDirective implements OnInit, AfterViewInit, AfterVi
     private _defaultActiveCssClass = 'igx-highlight--active';
 
     constructor() {
-        this._styles.retain(IgxTextHighlightStylesComponent);
         this.service.onActiveElementChanged.pipe(takeUntil(this.destroy$)).subscribe((groupName) => {
             if (this.groupName === groupName) {
                 if (this._activeElementIndex !== -1) {
@@ -213,10 +210,7 @@ export class IgxTextHighlightDirective implements OnInit, AfterViewInit, AfterVi
 
     /** @hidden */
     public ngOnInit(): void {
-        // A shadow root doesn't get the styles of the document.
-        if (this._platform.isBrowser && this.element.nativeElement.getRootNode() instanceof ShadowRoot) {
-            this._styles.register(STYLES_ID, TEXT_HIGHLIGHT_CSS, this.element.nativeElement);
-        }
+        this._styles.register(STYLES_ID, TEXT_HIGHLIGHT_CSS, this.element.nativeElement);
     }
 
     /**

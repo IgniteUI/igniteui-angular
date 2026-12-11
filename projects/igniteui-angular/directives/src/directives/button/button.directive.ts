@@ -1,7 +1,6 @@
 import { Directive, EventEmitter, Input, OnInit, Output, Renderer2, booleanAttribute, inject, signal } from '@angular/core';
-import { IBaseEventArgs, IgxStylesRegistrar, PlatformUtil } from 'igniteui-angular/core';
+import { IBaseEventArgs, IgxStylesRegistrar } from 'igniteui-angular/core';
 import { IgxBaseButtonType, IgxButtonBaseDirective } from './button-base';
-import { IgxButtonStylesComponent } from './button-styles.component';
 import { BUTTON_CSS } from './button.styles';
 
 const STYLES_ID = Symbol('igx-button');
@@ -47,7 +46,6 @@ export type IgxButtonType = typeof IgxButtonType[keyof typeof IgxButtonType];
 export class IgxButtonDirective extends IgxButtonBaseDirective implements OnInit {
     private readonly _renderer = inject(Renderer2);
     private readonly _styles = inject(IgxStylesRegistrar);
-    private readonly _platform = inject(PlatformUtil);
     protected readonly _type = signal<IgxButtonType>(IgxButtonType.Flat);
     protected readonly _selected = signal(false);
     /** The aria-label last written by igxLabel. */
@@ -57,17 +55,9 @@ export class IgxButtonDirective extends IgxButtonBaseDirective implements OnInit
     @Output()
     public readonly buttonSelected = new EventEmitter<IButtonEventArgs>();
 
-    constructor() {
-        super();
-        this._styles.retain(IgxButtonStylesComponent);
-    }
-
     /** @hidden */
     public ngOnInit(): void {
-        // A shadow root doesn't get the styles of the document.
-        if (this._platform.isBrowser && this.nativeElement.getRootNode() instanceof ShadowRoot) {
-            this._styles.register(STYLES_ID, BUTTON_CSS, this.nativeElement);
-        }
+        this._styles.register(STYLES_ID, BUTTON_CSS, this.nativeElement);
     }
 
     /**

@@ -7,7 +7,6 @@ import {
 import { IgxStylesRegistrar, OverlaySettings, PlatformUtil } from 'igniteui-angular/core';
 import { IgxToggleDirective } from '../toggle/toggle.directive';
 import { IgxTooltipTargetDirective } from './tooltip-target.directive';
-import { IgxTooltipStylesComponent } from './tooltip-styles.component';
 import { TOOLTIP_CSS } from './tooltip.styles';
 
 const STYLES_ID = Symbol('igx-tooltip');
@@ -122,18 +121,10 @@ export class IgxTooltipDirective extends IgxToggleDirective implements AfterView
     private _platformUtil = inject(PlatformUtil);
     private _styles = inject(IgxStylesRegistrar);
 
-    constructor() {
-        super();
-        this._styles.retain(IgxTooltipStylesComponent);
-    }
-
     /** @hidden */
     public override ngOnInit(): void {
         super.ngOnInit();
-        // A shadow root doesn't get the styles of the document.
-        if (this._platformUtil.isBrowser && this.element.getRootNode() instanceof ShadowRoot) {
-            this._styles.register(STYLES_ID, TOOLTIP_CSS, this.element);
-        }
+        this._styles.register(STYLES_ID, TOOLTIP_CSS, this.element);
     }
 
     /** @hidden */

@@ -6,7 +6,7 @@ import { IgxButtonDirective } from '../button/button.directive';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 const hasStyle = (selector: string) =>
-    Array.from(document.head.querySelectorAll('style')).some(style => style.textContent?.includes(selector));
+    document.adoptedStyleSheets.some(sheet => Array.from(sheet.cssRules).some(rule => rule.cssText.includes(selector)));
 
 describe('IgxRipple', () => {
     beforeEach(async () => {

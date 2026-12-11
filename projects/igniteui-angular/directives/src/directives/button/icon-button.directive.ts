@@ -1,7 +1,6 @@
 import { Directive, Input, OnInit, inject, signal } from '@angular/core';
-import { IgxStylesRegistrar, PlatformUtil } from 'igniteui-angular/core';
+import { IgxStylesRegistrar } from 'igniteui-angular/core';
 import { IgxBaseButtonType, IgxButtonBaseDirective } from './button-base';
-import { IgxIconButtonStylesComponent } from './icon-button-styles.component';
 import { ICON_BUTTON_CSS } from './icon-button.styles';
 
 const STYLES_ID = Symbol('igx-icon-button');
@@ -35,19 +34,10 @@ export type IgxIconButtonType = typeof IgxBaseButtonType[keyof typeof IgxBaseBut
 export class IgxIconButtonDirective extends IgxButtonBaseDirective implements OnInit {
     protected readonly _type = signal<IgxIconButtonType>(IgxBaseButtonType.Contained);
     private readonly _styles = inject(IgxStylesRegistrar);
-    private readonly _platform = inject(PlatformUtil);
-
-    constructor() {
-        super();
-        this._styles.retain(IgxIconButtonStylesComponent);
-    }
 
     /** @hidden */
     public ngOnInit(): void {
-        // A shadow root doesn't get the styles of the document.
-        if (this._platform.isBrowser && this.nativeElement.getRootNode() instanceof ShadowRoot) {
-            this._styles.register(STYLES_ID, ICON_BUTTON_CSS, this.nativeElement);
-        }
+        this._styles.register(STYLES_ID, ICON_BUTTON_CSS, this.nativeElement);
     }
 
     /**

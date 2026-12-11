@@ -1,34 +1,19 @@
-import { ChangeDetectionStrategy, Component, TemplateRef, Type, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, TemplateRef, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { IgxStylesRegistrar } from 'igniteui-angular/core';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { IgxButtonDirective } from './button/button.directive';
-import { IgxButtonStylesComponent } from './button/button-styles.component';
 import { IgxIconButtonDirective } from './button/icon-button.directive';
-import { IgxIconButtonStylesComponent } from './button/icon-button-styles.component';
 import { IgxRippleDirective } from './ripple/ripple.directive';
-import { IgxRippleStylesComponent } from './ripple/ripple-styles.component';
 import { IgxTextHighlightDirective } from './text-highlight/text-highlight.directive';
-import { IgxTextHighlightStylesComponent } from './text-highlight/text-highlight-styles.component';
 import { IgxTooltipDirective } from './tooltip/tooltip.directive';
-import { IgxTooltipStylesComponent } from './tooltip/tooltip-styles.component';
 import { IgxLabelDirective } from '../../../input-group/src/input-group/directives-label/label.directive';
 import { IgxIconComponent } from '../../../icon/src/icon/icon.component';
-import { IgxLabelStylesComponent } from '../../../input-group/src/input-group/directives-label/label-styles.component';
 
-const CARRIERS: [Type<unknown>, string][] = [
-    [IgxButtonStylesComponent, '.igx-button'],
-    [IgxIconButtonStylesComponent, '.igx-icon-button'],
-    [IgxRippleStylesComponent, '.igx-ripple__inner'],
-    [IgxTextHighlightStylesComponent, '.igx-highlight'],
-    [IgxTooltipStylesComponent, '.igx-tooltip'],
-    [IgxLabelStylesComponent, '[igxLabel]']
-];
+const SELECTORS = ['.igx-button--fab', '.igx-icon-button--outlined', '.igx-ripple__inner', '.igx-highlight', '.igx-tooltip', '[igxlabel]'];
 
-// Angular replaces the custom property namespace placeholder when it adds the styles.
-const inDocument = (css: string) =>
-    Array.from(document.head.querySelectorAll('style')).some(style => style.textContent === css.replace(/%NS%/g, ''));
+const sheetsWith = (sheets: readonly CSSStyleSheet[], selector: string) =>
+    sheets.filter(sheet => Array.from(sheet.cssRules).some(rule => rule.cssText.toLowerCase().includes(selector))).length;
 
 @Component({
     template: `
@@ -63,17 +48,18 @@ describe('Directive styles', () => {
         TestBed.configureTestingModule({ imports: [NoopAnimationsModule] });
     });
 
-    it('should add the stylesheet of every style carrier to the document', () => {
-        TestBed.inject(IgxStylesRegistrar).retain(...CARRIERS.map(([carrier]) => carrier));
+    it('should add the stylesheet of each directive to the document once', () => {
+        for (let i = 0; i < 2; i++) {
+            const fixture = TestBed.createComponent(DirectivesComponent);
+            fixture.detectChanges();
+            const view = fixture.componentInstance.directives().createEmbeddedView({});
+            view.rootNodes.forEach(node => fixture.nativeElement.appendChild(node));
+            view.detectChanges();
+            view.destroy();
+        }
 
-        // Components with the same metadata get the same ID and share one renderer, which adds the styles of only one of them.
-        const ids = CARRIERS.map(([carrier]) => (carrier as any).ɵcmp.id);
-        expect(new Set(ids).size).toBe(CARRIERS.length);
-
-        for (const [carrier, selector] of CARRIERS) {
-            const styles: string[] = (carrier as any).ɵcmp.styles;
-            expect(styles.some(style => style.includes(selector)), `${carrier.name} styles`).toBe(true);
-            expect(styles.every(style => inDocument(style)), carrier.name).toBe(true);
+        for (const selector of SELECTORS) {
+            expect(sheetsWith(document.adoptedStyleSheets, selector), selector).toBe(1);
         }
     });
 
