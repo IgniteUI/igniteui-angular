@@ -95,6 +95,8 @@ All notable changes for each version of this project will be documented in this 
     - On a bar too short for the drag handle, the two expanders and the 48px gaps between them, the drag handle keeps 25% of the bar length and the gaps get narrower. Previously the gaps stayed 48px, so the handle shrank and the expanders touched the ends of the bar (#18013).
 - `IgxOverlayService`
     - A modal overlay that is hidden in the same frame it is shown no longer shows its backdrop while it closes. Previously the backdrop appeared after the overlay was hidden and stayed until the close animation ended. In the grids, this left a grey backdrop over the rows after the loading indicator closed, when a grid with `autoGenerate`, such as a child grid of `IgxHierarchicalGridComponent` loaded on demand, got its data while `isLoading` was still `true` (#18008).
+- `IgxTabsComponent`
+    - The scroll buttons scroll the headers from where they are after the focus moves to a header that is out of view, for example with `Tab`, and the browser scrolls it into view. The buttons are enabled and disabled for that position. Previously the previous button could scroll the headers forward, and the next button back, from the position before the browser scrolled (#17883).
 
 ## 22.3.3
 
