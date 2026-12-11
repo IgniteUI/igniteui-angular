@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, booleanAttribute, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, booleanAttribute, inject, signal } from '@angular/core';
 import { first } from 'rxjs/operators';
 import { BaseToolbarDirective } from './grid-toolbar.base';
 import { IgxExcelTextDirective, IgxCSVTextDirective, IgxPdfTextDirective } from './common';
@@ -92,7 +92,7 @@ export class IgxGridToolbarExporterComponent extends BaseToolbarDirective {
     /**
      * Indicates whether there is an export in progress.
      */
-    protected isExporting = false;
+    protected readonly isExporting = signal(false);
 
     protected exportClicked(type: 'excel' | 'csv' | 'pdf', toggleRef?: IgxToggleDirective) {
         toggleRef?.close();
@@ -131,12 +131,12 @@ export class IgxGridToolbarExporterComponent extends BaseToolbarDirective {
             return;
         }
 
-        this.isExporting = true;
+        this.isExporting.set(true);
         this.toolbar.showProgress = true;
 
         exporter.exportEnded.pipe(first()).subscribe(() => {
             this.exportEnded.emit();
-            this.isExporting = false;
+            this.isExporting.set(false);
             this.toolbar.showProgress = false;
         });
 
