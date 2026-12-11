@@ -27,7 +27,7 @@ import { serviceContainer } from './project-service-container';
 
 const TSCONFIG_PATH = 'tsconfig.json';
 /** Dependency and build output folders never searched for stylesheets. */
-const SKIPPED_STYLE_DIRS = ['node_modules', 'dist', '.angular', '.git'];
+export const SKIPPED_STYLE_DIRS = ['node_modules', 'dist', '.angular', '.git'];
 
 export enum InputPropertyType {
     EVAL = 'eval',

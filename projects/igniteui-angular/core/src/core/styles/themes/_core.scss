@@ -8,6 +8,7 @@
 // Used to configure color accessibility for charts
 @use 'igniteui-theming/sass/color/functions' as color;
 @use 'igniteui-theming/sass/themes' as theming;
+@use 'igniteui-theming/sass/utils/meta' as ig-meta;
 
 // Common components
 @use '../components/_common/igx-control';
@@ -307,115 +308,105 @@
     @include base.dependecy-tree(base.$components);
 }
 
+/// Registers the components for `$exclude` once per compilation.
+/// @access private
+@mixin register-components() {
+    @include ig-meta.once('igniteui-angular.registry') {
+        @include component-registry();
+    }
+}
+
+/// Emits the Angular core styles once per compilation, at the root of the stylesheet.
+/// @access private
+/// @param {Boolean} $print-layout [true] - Activates the printing styles of the components.
+@mixin core-styles($print-layout: true) {
+    @include register-components();
+
+    @include ig-meta.once('igniteui-angular.core') {
+        // Angular hack for binding to [hidden] property
+        // not working
+        [hidden] {
+            display: none !important;
+        }
+
+        // Common styles
+        @include vhelper.component();
+        @include display-container.component();
+        @include drag.component();
+
+        // Includes the base for each theme.
+        [class^='igx-'],
+        [class^='ig-'] {
+            &,
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+            }
+        }
+
+        @property --_transition-delay {
+            syntax: '<time>';
+            initial-value: -1s;
+            inherits: true;
+        }
+
+        @property --_overlay-backdrop {
+            syntax: '<color>';
+            initial-value: transparent;
+            inherits: false;
+        }
+
+        @property --vhelper-scollbar-size {
+            syntax: '<length>';
+            initial-value: 16px;
+            inherits: true;
+        }
+
+        // Global component styles either angular directives or shared component styles
+        @include button.component();
+        @include category-chart.component();
+        @include data-chart.component();
+        @include doughnut-chart.component();
+        @include financial-chart.component();
+        @include funnel-chart.component();
+        @include gauge.component();
+        @include geo-map.component();
+        @include graph.component();
+        @include highlight.component();
+        @include icon-button.component();
+        @include label.component();
+        @include overlay.component();
+        @include pie-chart.component();
+        @include ripple.component();
+        @include shape-chart.component();
+        @include scrollbar.component();
+        @include sparkline.component();
+        @include tooltip.component();
+        @include watermark.component();
+
+        @if $print-layout == true {
+            @include print.layout();
+        }
+
+        @keyframes enable-transitions {
+            to {
+                --_transition-delay: 0s;
+            }
+        }
+    }
+}
+
+/// Emits the core styles, which a page needs once, whatever its themes: the property registrations
+/// of `core()` from igniteui-theming, the `[hidden]` rule, the `box-sizing` of the components,
+/// the print layout, and the selectors of the components that a theme styles through placeholders,
+/// such as buttons, labels, ripples and tooltips. The selectors apply to every theme in the stylesheet.
+///
+/// Include it once, in the global stylesheet, before the themes.
 /// @param {boolean} $print-layout [true] - Activates the printing styles of the components.
-/// @param {boolean} $enhanced-accesibility [false] - Switches component colors and other properties to more accessible values.
+/// @param {boolean} $enhanced-accessibility [false] - Deprecated. Pass `$enhanced-accessibility` to `theme()` instead.
 @mixin core($print-layout: true, $enhanced-accessibility: false) {
     @include color.configure-colors($enhanced-accessibility);
-
-    // Angular hack for binding to [hidden] property
-    // not working
-    [hidden] {
-        display: none !important;
-    }
-
-    // Common styles
-    @include vhelper.component();
-    @include display-container.component();
-    @include drag.component();
-
-    // Includes the base for each theme.
-    [class^='igx-'],
-    [class^='ig-'] {
-        &,
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-        }
-    }
-
-    @include theming.sizing();
-    @include theming.spacing();
-
-    @property --_transition-delay {
-        syntax: '<time>';
-        initial-value: -1s;
-        inherits: true;
-    }
-
-    @property --_progress-integer {
-        syntax: '<number>';
-        initial-value: 0;
-        inherits: true;
-    }
-
-    @property --_progress-fraction {
-        syntax: '<number>';
-        initial-value: 0;
-        inherits: true;
-    }
-
-    @property --_progress-whole {
-        syntax: '<number>';
-        initial-value: 0;
-        inherits: true;
-    }
-
-    @property --_overlay-backdrop {
-        syntax: '<color>';
-        initial-value: transparent;
-        inherits: false;
-    }
-
-    @property --ig-theme {
-        syntax: 'material | indigo | fluent | bootstrap';
-        initial-value: material;
-        inherits: true;
-    }
-
-    @property --ig-theme-variant {
-        syntax: 'light | dark';
-        initial-value: light;
-        inherits: true;
-    }
-
-    @property --vhelper-scollbar-size {
-        syntax: '<length>';
-        initial-value: 16px;
-        inherits: true;
-    }
-
-    // Global component styles either angular directives or shared component styles
-    @include button.component();
-    @include category-chart.component();
-    @include data-chart.component();
-    @include doughnut-chart.component();
-    @include financial-chart.component();
-    @include funnel-chart.component();
-    @include gauge.component();
-    @include geo-map.component();
-    @include graph.component();
-    @include highlight.component();
-    @include icon-button.component();
-    @include label.component();
-    @include overlay.component();
-    @include pie-chart.component();
-    @include ripple.component();
-    @include shape-chart.component();
-    @include scrollbar.component();
-    @include sparkline.component();
-    @include tooltip.component();
-    @include watermark.component();
-
-    @include component-registry();
-
-    @if $print-layout == true {
-        @include print.layout();
-    }
-
-    @keyframes enable-transitions {
-        to {
-            --_transition-delay: 0s;
-        }
-    }
+    @include theming.core();
+    @include core-styles($print-layout);
 }

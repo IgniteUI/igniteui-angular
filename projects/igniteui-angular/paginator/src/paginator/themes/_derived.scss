@@ -1,5 +1,6 @@
 @use 'sass:map';
-@use 'igniteui-theming/sass/themes' as *;
+@use 'igniteui-theming/sass/themes/functions' as *;
+@use 'igniteui-theming/sass/themes/mixins' as *;
 @use '../../../../core/src/core/styles/themes/scoping' as *;
 
 /// Emits the derived token overrides for the sub-components rendered inside
@@ -18,10 +19,7 @@
     @include scope(derived, '.igx-paginator', $schema) using ($schema) {
         --_paginator-background: var(--background, var(--ig-paginator-background));
         --_paginator-foreground: var(--foreground, var(--ig-paginator-foreground));
-        --_paginator-accent-color: var(
-            --igx-paginator-accent-color,
-            var(--ig-paginator-accent-color, var(--accent-color))
-        );
+        --_paginator-accent-color: var(--ig-paginator-accent-color, var(--accent-color));
 
         @include tokens(
             drop-down-theme(

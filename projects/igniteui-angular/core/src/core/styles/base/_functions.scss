@@ -44,9 +44,7 @@
 
         $used: list.length($deps) != list.length($excluded);
 
-        @if not($used) {
-            $dropped-themes: list.append($dropped-themes, $component) !global;
-        } @else {
+        @if $used {
             $remaining: list-diff($deps, $excluded);
 
             @warn string.unquote('You\'ve opted to exclude the "#{$component}" theme but it was held back as the following components depend on it: "#{$remaining}".');

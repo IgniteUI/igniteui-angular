@@ -1,5 +1,6 @@
 @use 'sass:map';
-@use 'igniteui-theming/sass/themes' as *;
+@use 'igniteui-theming/sass/themes/functions' as *;
+@use 'igniteui-theming/sass/themes/mixins' as *;
 @use 'igniteui-theming/sass/color' as *;
 @use '../../../../../../core/src/core/styles/themes/scoping' as *;
 @use '../../../../../../core/src/core/styles/components/scrollbar/scrollbar-theme' as *;
@@ -35,27 +36,24 @@
                     $item-border-color: transparent,
                     $item-text-color: var(--_excel-filtering-foreground, #{color($color: 'gray', $variant: 700)}),
                     $item-selected-background: if(
-                        $theme == 'indigo',
-                        var(--ig-btn-group-selected-bg, var(--ig-primary-500)),
-                        var(--ig-btn-group-selected-bg, #{color($color: 'gray', $variant: 100)}),
+                        sass($theme == 'indigo'): var(--ig-btn-group-selected-bg, var(--ig-primary-500));
+                        else: var(--ig-btn-group-selected-bg, #{color($color: 'gray', $variant: 100)})
                     ),
                     $item-hover-background: var(--item-selected-background),
                     $item-active-border-color: transparent,
                     $item-selected-text-color: var(--_excel-filtering-accent-color, #{if(
-                        $theme == 'indigo',
-                        contrast-color($color: 'primary'),
-                        if($theme == 'material',
-                            color($color: 'secondary', $variant: 500),
-                            color($color: 'primary', $variant: 500)
+                        sass($theme == 'indigo'): contrast-color($color: 'primary');
+                        else: if(
+                            sass($theme == 'material'): color($color: 'secondary', $variant: 500);
+                            else: color($color: 'primary', $variant: 500)
                         )
                     )}),
                     $item-selected-active-border-color: transparent,
                     $item-selected-hover-text-color: var(--_excel-filtering-accent-color, #{if(
-                        $theme == 'indigo',
-                        contrast-color($color: 'primary'),
-                        if($theme == 'material',
-                            color($color: 'secondary', $variant: 500),
-                            color($color: 'primary', $variant: 500)
+                        sass($theme == 'indigo'): contrast-color($color: 'primary');
+                        else: if(
+                            sass($theme == 'material'): color($color: 'secondary', $variant: 500);
+                            else: color($color: 'primary', $variant: 500)
                         )
                     )}),
                     $item-selected-hover-background: dynamic-shade(var(--item-hover-background), $offset: 3),

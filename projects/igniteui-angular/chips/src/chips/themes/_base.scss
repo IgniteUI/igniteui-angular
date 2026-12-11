@@ -1,7 +1,8 @@
 /* stylelint-disable max-nesting-depth */
 @use 'sass:map';
 @use 'igniteui-theming/sass/bem' as *;
-@use 'igniteui-theming/sass/themes' as *;
+@use 'igniteui-theming/sass/themes/functions' as *;
+@use 'igniteui-theming/sass/themes/mixins' as *;
 @use 'igniteui-theming/sass/animations' as *;
 @use 'igniteui-theming/sass/typography' as *;
 @use 'igniteui-theming/sass/color/functions' as *;
@@ -102,7 +103,7 @@ $_theme: digest-schema($material-chip);
 
             igx-circular-bar {
                 // important here make sans otherwise i have to duplicate this in all themes
-                --igx-circular-bar-diameter: #{sizable(rem(14px), rem(18px), rem(24px))};
+                --ig-circular-bar-diameter: #{sizable(rem(14px), rem(18px), rem(24px))};
             }
 
             igx-prefix,

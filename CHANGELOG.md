@@ -2,6 +2,22 @@
 
 All notable changes for each version of this project will be documented in this file.
 
+## [Unreleased]
+
+### Themes
+
+- **Breaking Change** - The theme is built on `igniteui-theming` 31, which writes the global custom properties to `:root, :scope, :host` instead of `:root`. In the document the computed values don't change. A theme also applies inside `@scope`, and in a component stylesheet with emulated encapsulation, where `:host` is the component's host. A `typography()` or `theme()` call at the top level of a component stylesheet now themes that component and its subtree, where it matched nothing before. Include them once, in the application's global stylesheet. To keep the previous output, call `configure-root-selector(':root')` before them.
+- **Breaking Change** - The themes read only the `--ig-` custom properties, such as `--ig-avatar-background`. Before, they read a `--igx-` one first, such as `--igx-avatar-background`. `ng update` renames the `--igx-` custom properties in `.scss`, `.sass` and `.css` files, and lists the templates and TypeScript files that still use them.
+- `core()` includes `core()` from `igniteui-theming`, which registers the size, spacing and progress properties. Include it once, in the global stylesheet, before the themes, as before.
+- `theme()` takes `$enhanced-accessibility` and a content block that is emitted in the theme's scope, after the theme's own custom properties.
+- **Deprecation** - The `$enhanced-accessibility` parameter of `core()` is deprecated. Pass it to `theme()` instead.
+- `theme()` without `$elevations` uses the elevations of the schema's design system. The Indigo schemas get the Indigo elevations, so the shadows of the Indigo presets change. Pass `$elevations: $material-elevations` to keep the previous shadows.
+- The `--ig-theme`, `--ig-theme-variant`, `--ig-radius-factor` and `--ig-elevation-factor` custom properties go on the same selector as the rest of the theme.
+- `--ig-theme` and `--ig-theme-variant` are no longer registered with `@property`. Before, they were always registered as `material` and `light`.
+- `theme()` no longer warns about the components passed in `$exclude`, and `$dropped-themes` is removed. It still warns when a component is held back because another component depends on it.
+- `theme()` declares `--ig-size-small`, `--ig-size-medium` and `--ig-size-large` in its scope, so the component sizes also work in a shadow root, where `@property` has no effect.
+- The theme no longer emits `--sb-size`, which had no effect. `scrollbar-theme()` takes `$sb-width` (`auto`, `thin` or `none`) for the scrollbar width, and its `$sb-size` parameter is deprecated.
+
 ## 22.4.0
 
 ### General

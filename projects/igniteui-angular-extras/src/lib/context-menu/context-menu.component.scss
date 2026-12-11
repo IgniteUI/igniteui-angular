@@ -3,7 +3,7 @@
 $font-family: "Titillium Web", "Roboto", "Helvetica Neue", sans-serif;
 
 $scrollbar-theme: scrollbar-theme(
-    $sb-size: 8px
+    $sb-width: thin
 );
 
 :host ::ng-deep {
