@@ -11,6 +11,14 @@ $_schemas: (
     'indigo': schemas.$light-indigo-schema,
 );
 
+/// The size of an icon in a button, per design system.
+$_icon-sizes: (
+    'material': rem(18px),
+    'fluent': rem(18px),
+    'bootstrap': rem(18px),
+    'indigo': rem(16px),
+);
+
 /// @access private
 @mixin _structure($schema) {
     $variant: map.get($schema, '_meta', 'theme');
@@ -862,12 +870,37 @@ $_schemas: (
     @each $name, $schema in $_schemas {
         @container style(--ig-theme: #{$name}) {
             @include _structure($schema);
+
+            .igx-button {
+                --component-size: var(--ig-size, var(--ig-size-large));
+                --ig-icon-size: #{map.get($_icon-sizes, $name)};
+            }
         }
     }
 
     .ig-typography {
         @include _typography();
     }
+}
+
+// Unlayered, so that it reverts the unlayered styles of an app's links and spans.
+.igx-button:is(a, span) {
+    @include restore-properties(
+        display,
+        min-width,
+        min-height,
+        padding-inline,
+        padding-block,
+        border,
+        border-radius,
+        background,
+        color,
+        box-shadow,
+        cursor
+    );
+
+    justify-content: center;
+    text-decoration: none;
 }
 
 @include b(igx-button) {

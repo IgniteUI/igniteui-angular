@@ -1,8 +1,5 @@
-/* stylelint-disable max-nesting-depth */
 @use 'sass:map';
 @use 'sass:meta';
-@use 'sass:list';
-@use 'sass:string';
 @use '../../base' as *;
 @use '../../../styles/themes/scoping' as *;
 
@@ -13,57 +10,6 @@
 /// @param {Map} $outlined [null] - The outlined theme used to style the component.
 /// @param {Map} $fab [null] - The fab theme used to style the component.
 @mixin button($themes...) {
-    $_theme: null;
-
-    @each $key, $theme in meta.keywords($themes) {
-        @if not $_theme {
-            $_theme: $theme;
-        }
-    }
-
-    $_t: map.get($_theme, '_meta', 'theme');
-    $_v: map.get($_theme, '_meta', 'variant');
-
-    $icon-in-button-size: map.get(
-        (
-            'material': rem(18px),
-            'fluent': rem(18px),
-            'bootstrap': rem(18px),
-            'indigo': rem(16px),
-        ),
-        $_t
-    );
-
-    // @include themed($_t, $_v) {
-    // }
-
-    // Overrides the icon's --size token, which lives in this same theme layer;
-    // a base-layer rule would lose regardless of specificity. Host-scoped so it
-    // only touches icons inside buttons.
-    .igx-button {
-        --component-size: var(--ig-size, var(--ig-size-large));
-        --ig-icon-size: #{$icon-in-button-size};
-
-        &:is(a, span) {
-            @include restore-properties(
-                display,
-                min-width,
-                min-height,
-                padding-inline,
-                padding-block,
-                border,
-                border-radius,
-                background,
-                color,
-                box-shadow,
-                cursor
-            );
-
-            justify-content: center;
-            text-decoration: none;
-        }
-    }
-
     @each $key, $theme in meta.keywords($themes) {
         @include tokens($theme, $mode: 'scoped');
     }
