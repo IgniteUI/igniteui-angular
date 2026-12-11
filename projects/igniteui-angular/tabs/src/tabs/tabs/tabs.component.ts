@@ -281,14 +281,30 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
 
     /** @hidden @internal */
     public scrollToHeader(header: HTMLElement): void {
-        const headerOffset = this.getElementOffset(header);
-        const headerSize = this.getElementSize(header);
-        const viewPortSize = this.getElementSize(this.viewPort.nativeElement);
+        this.scrollToRange(this.getElementOffset(header), this.getElementSize(header));
+    }
 
-        if (headerOffset < this.offset || headerSize > viewPortSize) {
-            this.scrollElement(header, false);
-        } else if (headerOffset + headerSize - (viewPortSize + this.offset) > 1) {
-            this.scrollElement(header, true);
+    /** @hidden @internal */
+    public onHeaderFocusIn(event: FocusEvent): void {
+        // Focusing a header that is out of view lets the browser scroll the viewport, which leaves
+        // the tracked offset behind. Scrolling to the header brings the offset, the scroll position
+        // and the scroll buttons back in line with the header the browser scrolled into view.
+        const path = event.composedPath();
+        const header = this.items
+            .map(item => item.headerComponent.nativeElement)
+            .find(element => path.includes(element));
+        if (!header) {
+            return;
+        }
+
+        // A header larger than the viewport is scrolled to its start, which can hide a control
+        // in it, so for a focused control of such a header the control is scrolled into view.
+        const target = path[0];
+        const viewPortSize = this.getElementSize(this.viewPort.nativeElement);
+        if (target instanceof HTMLElement && target !== header && this.getElementSize(header) > viewPortSize) {
+            this.scrollToDescendant(target);
+        } else {
+            this.scrollToHeader(header);
         }
     }
 
@@ -409,6 +425,42 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         const viewPortSize = this.getElementSize(this.viewPort.nativeElement);
 
         this.offset = (scrollNext) ? this.getElementSize(element) + this.getElementOffset(element) - viewPortSize : this.getElementOffset(element);
+        this.scrollViewPort();
+        this.updateScrollButtons();
+    }
+
+    /** Scrolls the headers just enough to bring an element inside a header into view. */
+    private scrollToDescendant(element: HTMLElement): void {
+        // Measured against the headers wrapper like the headers are, so that the scroll position does not matter
+        const rect = element.getBoundingClientRect();
+        const wrapperElement = this.itemsWrapper.nativeElement;
+        const wrapper = wrapperElement.getBoundingClientRect();
+        const vertical = this.verticalHeaders();
+        // The rects include a transform of an ancestor, such as a scale, and the offsets and the scroll position do not
+        const scale = (vertical ? wrapper.height / wrapperElement.offsetHeight : wrapper.width / wrapperElement.offsetWidth) || 1;
+        const start = (vertical
+            ? rect.top - wrapper.top
+            : isLeftToRight(this._element.nativeElement) ? rect.left - wrapper.left : wrapper.right - rect.right) / scale;
+        const end = start + (vertical ? rect.height : rect.width) / scale;
+
+        this.scrollToRange(Math.floor(start), Math.ceil(end) - Math.floor(start));
+    }
+
+    /**
+     * Scrolls the headers just enough to bring the range that starts at `start` into view,
+     * or to its start when the range is larger than the viewport.
+     */
+    private scrollToRange(start: number, size: number): void {
+        const viewPortSize = this.getElementSize(this.viewPort.nativeElement);
+
+        if (start < this.offset || size > viewPortSize) {
+            this.offset = start;
+        } else if (start + size - (viewPortSize + this.offset) > 1) {
+            this.offset = start + size - viewPortSize;
+        } else {
+            return;
+        }
+
         this.scrollViewPort();
         this.updateScrollButtons();
     }
