@@ -400,11 +400,8 @@
             top: 0;
             inset-inline-end: 0;
             background: var(
-                --igx-grid-summary-background-color,
-                var(
-                    --ig-grid-summary-background-color,
-                    var(--_grid-background, var-get($theme, 'content-background'))
-                )
+                --ig-grid-summary-background-color,
+                var(--_grid-background, var-get($theme, 'content-background'))
             );
         }
 
@@ -1968,11 +1965,8 @@
             overflow: hidden;
             outline-style: none;
             background-color: var(
-                --igx-grid-summary-background-color,
-                var(
-                    --ig-grid-summary-background-color,
-                    var-get($theme, 'summaries-patch-background')
-                )
+                --ig-grid-summary-background-color,
+                var-get($theme, 'summaries-patch-background')
             );
 
             igx-display-container {

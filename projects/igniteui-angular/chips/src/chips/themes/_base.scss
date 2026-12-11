@@ -103,7 +103,7 @@ $_theme: digest-schema($material-chip);
 
             igx-circular-bar {
                 // important here make sans otherwise i have to duplicate this in all themes
-                --igx-circular-bar-diameter: #{sizable(rem(14px), rem(18px), rem(24px))};
+                --ig-circular-bar-diameter: #{sizable(rem(14px), rem(18px), rem(24px))};
             }
 
             igx-prefix,

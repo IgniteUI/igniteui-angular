@@ -7,6 +7,7 @@ All notable changes for each version of this project will be documented in this 
 ### Themes
 
 - **Breaking Change** - The theme is built on `igniteui-theming` 31, which writes the global custom properties to `:root, :scope, :host` instead of `:root`. In the document the computed values don't change. A theme also applies inside `@scope`, and in a component stylesheet with emulated encapsulation, where `:host` is the component's host. A `typography()` or `theme()` call at the top level of a component stylesheet now themes that component and its subtree, where it matched nothing before. Include them once, in the application's global stylesheet. To keep the previous output, call `configure-root-selector(':root')` before them.
+- **Breaking Change** - The themes read only the `--ig-` custom properties, such as `--ig-avatar-background`. Before, they read a `--igx-` one first, such as `--igx-avatar-background`. `ng update` renames the `--igx-` custom properties in `.scss`, `.sass` and `.css` files, and lists the templates and TypeScript files that still use them.
 - `core()` includes `core()` from `igniteui-theming`, which registers the size, spacing and progress properties. Include it once, in the global stylesheet, before the themes, as before.
 - `theme()` takes `$enhanced-accessibility` and a content block that is emitted in the theme's scope, after the theme's own custom properties.
 - **Deprecation** - The `$enhanced-accessibility` parameter of `core()` is deprecated. Pass it to `theme()` instead.
