@@ -7,6 +7,8 @@ import { IgxRippleDirective } from '../ripple/ripple.directive';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+const hasStyle = (selector: string) =>
+    Array.from(document.head.querySelectorAll('style')).some(style => style.textContent?.includes(selector));
 
 describe('IgxButton', () => {
 
@@ -158,6 +160,14 @@ describe('IgxButton', () => {
         // The post-render hook flips the signal; the next pass applies the class.
         fixture.detectChanges();
         expect(classList).toContain(CSS_CLASSES.ready);
+    });
+
+    it('Should keep its styles in the document after the last button is destroyed', () => {
+        const fixture = TestBed.createComponent(InitButtonComponent);
+        fixture.detectChanges();
+        fixture.destroy();
+
+        expect(hasStyle('.igx-button--fab')).toBe(true);
     });
 
     it('Should let the template override the role attribute', () => {

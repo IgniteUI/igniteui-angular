@@ -1,6 +1,55 @@
 @use 'sass-true' as *;
+@use 'igniteui-theming/sass/utils/meta' as ig-meta;
 @use '../base' as *;
 @use '../themes/scoping' as *;
+
+/* stylelint-disable max-nesting-depth -- the expected output nests @layer inside sass-true's blocks */
+@include describe('Layer order') {
+    @include it('should declare the order of the layers before the first layer') {
+        @include ig-meta.once-reset('igniteui-angular.layer-order');
+
+        @include assert() {
+            @include output($selector: false) {
+                @include layer(directives) {
+                    .a {
+                        color: red;
+                    }
+                }
+            }
+
+            @include expect($selector: false) {
+                @layer ig.reset, ig.directives, ig.base, ig.material, ig.fluent, ig.bootstrap, ig.indigo, ig.derived;
+
+                @layer ig.directives {
+                    .a {
+                        color: red;
+                    }
+                }
+            }
+        }
+    }
+
+    @include it('should declare the order of the layers once') {
+        @include assert() {
+            @include output($selector: false) {
+                @include layer(base) {
+                    .a {
+                        color: red;
+                    }
+                }
+            }
+
+            @include expect($selector: false) {
+                @layer ig.base {
+                    .a {
+                        color: red;
+                    }
+                }
+            }
+        }
+    }
+}
+/* stylelint-enable max-nesting-depth */
 
 // Loads base and scoping globally, the way theme files do; base must not expose a second block().
 /* stylelint-disable max-nesting-depth -- the expected output nests @layer and @scope inside sass-true's blocks */

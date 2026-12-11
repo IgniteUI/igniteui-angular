@@ -5,6 +5,9 @@
 @use '../themes/scoping' as scoping;
 @use '../themes/schemas';
 
+// The layer order is declared once per stylesheet, so declare it before the tests that compare output.
+@include scoping.layer-order();
+
 @include describe('Register Component') {
     $components: () !default;
 

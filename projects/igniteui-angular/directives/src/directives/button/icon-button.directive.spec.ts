@@ -7,6 +7,9 @@ import { By } from '@angular/platform-browser';
 import { IgxIconComponent } from '../../../../icon/src/icon/icon.component';
 import { describe, it, expect, beforeEach } from 'vitest';
 
+const hasStyle = (selector: string) =>
+    Array.from(document.head.querySelectorAll('style')).some(style => style.textContent?.includes(selector));
+
 describe('IgxIconButton', () => {
 
     const CSS_CLASSES = {
@@ -84,6 +87,12 @@ describe('IgxIconButton', () => {
             expect(element.classList).lengthOf(3);
             expect(hasClass(element, CSS_CLASSES[type])).toBe(true);
         }
+    });
+
+    it('should keep its styles in the document after the last icon button is destroyed', () => {
+        fixture.destroy();
+
+        expect(hasStyle('.igx-icon-button--outlined')).toBe(true);
     });
 
     it('should enable transitions only after the first render', () => {

@@ -130,9 +130,7 @@ $_shared-parts: (palette, elevations, markers);
         $excluded-components: is-component($excluded-components);
     }
 
-    @at-root (without: all) {
-        @layer ig.reset, ig.base, ig.#{$theme}, ig.derived;
-    }
+    @include std.layer-order();
 
     // Component tokens — emitted once per theme, gated by $exclude so a
     // consumer that only uses a handful of components isn't paying for the

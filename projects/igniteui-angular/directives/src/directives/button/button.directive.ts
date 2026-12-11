@@ -1,6 +1,10 @@
-import { Directive, EventEmitter, Input, Output, Renderer2, booleanAttribute, inject, signal } from '@angular/core';
-import { IBaseEventArgs } from 'igniteui-angular/core';
+import { Directive, EventEmitter, Input, OnInit, Output, Renderer2, booleanAttribute, inject, signal } from '@angular/core';
+import { IBaseEventArgs, IgxStylesRegistrar, PlatformUtil } from 'igniteui-angular/core';
 import { IgxBaseButtonType, IgxButtonBaseDirective } from './button-base';
+import { IgxButtonStylesComponent } from './button-styles.component';
+import { BUTTON_CSS } from './button.styles';
+
+const STYLES_ID = Symbol('igx-button');
 
 const IgxButtonType = { ...IgxBaseButtonType, FAB: 'fab' } as const;
 
@@ -40,8 +44,10 @@ export type IgxButtonType = typeof IgxButtonType[keyof typeof IgxButtonType];
         '(click)': 'buttonSelected.emit({ button: this })',
     }
 })
-export class IgxButtonDirective extends IgxButtonBaseDirective {
+export class IgxButtonDirective extends IgxButtonBaseDirective implements OnInit {
     private readonly _renderer = inject(Renderer2);
+    private readonly _styles = inject(IgxStylesRegistrar);
+    private readonly _platform = inject(PlatformUtil);
     protected readonly _type = signal<IgxButtonType>(IgxButtonType.Flat);
     protected readonly _selected = signal(false);
     /** The aria-label last written by igxLabel. */
@@ -50,6 +56,19 @@ export class IgxButtonDirective extends IgxButtonBaseDirective {
     /** Emitted when the button is selected. */
     @Output()
     public readonly buttonSelected = new EventEmitter<IButtonEventArgs>();
+
+    constructor() {
+        super();
+        this._styles.retain(IgxButtonStylesComponent);
+    }
+
+    /** @hidden */
+    public ngOnInit(): void {
+        // A shadow root doesn't get the styles of the document.
+        if (this._platform.isBrowser && this.nativeElement.getRootNode() instanceof ShadowRoot) {
+            this._styles.register(STYLES_ID, BUTTON_CSS, this.nativeElement);
+        }
+    }
 
     /**
      * Gets or sets whether the button is selected.

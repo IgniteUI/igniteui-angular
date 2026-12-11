@@ -17,6 +17,9 @@ All notable changes for each version of this project will be documented in this 
 - `theme()` no longer warns about the components passed in `$exclude`, and `$dropped-themes` is removed. It still warns when a component is held back because another component depends on it.
 - `theme()` declares `--ig-size-small`, `--ig-size-medium` and `--ig-size-large` in its scope, so the component sizes also work in a shadow root, where `@property` has no effect.
 - The theme no longer emits `--sb-size`, which had no effect. `scrollbar-theme()` takes `$sb-width` (`auto`, `thin` or `none`) for the scrollbar width, and its `$sb-size` parameter is deprecated.
+- The `igxButton`, `igxIconButton`, `igxRipple`, `igxLabel`, `igxTooltip` and `igxTextHighlight` directives load their own structural styles, and the trial watermark loads its own with the grid. `core()` and `theme()` no longer emit them; `theme()` still emits their custom properties, and `$exclude` still drops those.
+- The directive styles are in a new `ig.directives` cascade layer, before `ig.base`. Every stylesheet of the library declares the layer order `ig.reset, ig.directives, ig.base, ig.material, ig.fluent, ig.bootstrap, ig.indigo, ig.derived`, so a component's styles override a directive's whatever order the stylesheets load in.
+- **Deprecation** - `button-typography()`, `icon-button-typography()`, `label-typography()` and `tooltip-typography()` are deprecated, and `typography()` no longer calls them. The directives include their typography.
 
 ## 22.4.0
 

@@ -1,16 +1,6 @@
 @use 'sass:map';
-@use '../components/button/button-theme' as *;
 @use '../components/dock-manager/dock-manager-theme' as *;
-@use '../components/icon-button/icon-button-theme' as *;
-@use '../components/label/label-theme' as *;
-@use '../components/tooltip/tooltip-theme' as *;
 
 @mixin typography($type-scale) {
-    @include button-typography();
     @include dock-manager-typography();
-    @include icon-button-typography();
-    @include label-typography($categories: (
-        label: 'body-1'
-    ));
-    @include tooltip-typography();
 }

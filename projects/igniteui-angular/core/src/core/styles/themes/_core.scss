@@ -15,10 +15,8 @@
 @use '../components/_common/igx-display-container' as display-container;
 @use '../components/_common/igx-drag' as drag;
 @use '../components/_common/igx-vhelper' as vhelper;
-@use '../components/ripple/ripple-component' as ripple;
 
 // Directive / global-scope components
-@use '../components/button/button-component' as button;
 @use '../components/charts/category-chart-component' as category-chart;
 @use '../components/charts/data-chart-component' as data-chart;
 @use '../components/charts/doughnut-chart-component' as doughnut-chart;
@@ -30,13 +28,7 @@
 @use '../components/charts/pie-chart-component' as pie-chart;
 @use '../components/charts/shape-chart-component' as shape-chart;
 @use '../components/charts/sparkline-component' as sparkline;
-@use '../components/highlight/highlight-component' as highlight;
-@use '../components/icon-button/icon-button-component' as icon-button;
-@use '../components/label/label-component' as label;
 @use '../components/overlay/overlay-component' as overlay;
-@use '../components/scrollbar/scrollbar-component' as scrollbar;
-@use '../components/tooltip/tooltip-component' as tooltip;
-@use '../components/watermark/watermark-component' as watermark;
 @use '../print';
 
 /// Builds the component dependency tree used by `$exclude`.
@@ -72,6 +64,7 @@
         )
     );
     @include base.register-component('igx-bottom-nav', $deps: (igx-icon));
+    @include base.register-component('igx-button');
     @include base.register-component(
         'igx-button-group',
         $deps: (
@@ -144,6 +137,7 @@
         )
     );
     @include base.register-component('igx-divider');
+    @include base.register-component('igc-trial-watermark');
     @include base.register-component(
         'igc-dockmanager',
         $deps: (igc-trial-watermark)
@@ -207,7 +201,10 @@
             igx-ripple
         )
     );
+    @include base.register-component('ig-scrollbar');
+    @include base.register-component('igx-highlight');
     @include base.register-component('igx-icon');
+    @include base.register-component('igx-icon-button');
     @include base.register-component(
         'igx-input-group',
         $deps: (
@@ -216,6 +213,7 @@
             igx-label
         )
     );
+    @include base.register-component('igx-label');
     @include base.register-component('igx-linear-bar');
     @include base.register-component('igx-list');
     @include base.register-component('igx-nav-drawer');
@@ -261,6 +259,7 @@
         )
     );
     @include base.register-component('igx-radio', $deps: (igx-ripple));
+    @include base.register-component('igx-ripple');
     @include base.register-component('igc-rating');
     @include base.register-component(
         'igx-select',
@@ -295,6 +294,7 @@
         )
     );
     @include base.register-component('igx-toast', $deps: (igx-overlay));
+    @include base.register-component('igx-tooltip');
     @include base.register-component(
         'igx-tree',
         $deps: (
@@ -364,7 +364,6 @@
         }
 
         // Global component styles either angular directives or shared component styles
-        @include button.component();
         @include category-chart.component();
         @include data-chart.component();
         @include doughnut-chart.component();
@@ -373,17 +372,10 @@
         @include gauge.component();
         @include geo-map.component();
         @include graph.component();
-        @include highlight.component();
-        @include icon-button.component();
-        @include label.component();
         @include overlay.component();
         @include pie-chart.component();
-        @include ripple.component();
         @include shape-chart.component();
-        @include scrollbar.component();
         @include sparkline.component();
-        @include tooltip.component();
-        @include watermark.component();
 
         @if $print-layout == true {
             @include print.layout();

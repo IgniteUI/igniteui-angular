@@ -136,7 +136,12 @@ import {
     IgxTextHighlightService,
     ICachedViewLoadedEventArgs,
     IgxTemplateOutletDirective,
-    IViewChangeEventArgs
+    IViewChangeEventArgs,
+    IgxButtonStylesComponent,
+    IgxIconButtonStylesComponent,
+    IgxRippleStylesComponent,
+    IgxTextHighlightStylesComponent,
+    IgxTooltipStylesComponent
 } from 'igniteui-angular/directives';
 import { IgxGridGroupByAreaComponent } from './grouping/grid-group-by-area.component';
 import { IgxPaginatorToken, type IgxPaginatorComponent } from 'igniteui-angular/paginator';
@@ -3625,7 +3630,9 @@ export abstract class IgxGridBaseDirective implements GridType,
     constructor() {
         this._styles.retain(
             IgxBadgeComponent, IgxChipComponent, IgxCheckboxComponent,
-            IgxInputGroupComponent, IgxDatePickerComponent, IgxCircularProgressBarComponent
+            IgxInputGroupComponent, IgxDatePickerComponent, IgxCircularProgressBarComponent,
+            IgxButtonStylesComponent, IgxIconButtonStylesComponent, IgxRippleStylesComponent,
+            IgxTextHighlightStylesComponent, IgxTooltipStylesComponent
         );
         this.initLocale();
         this._transactions = this.transactionFactory.create(TRANSACTION_TYPE.None);

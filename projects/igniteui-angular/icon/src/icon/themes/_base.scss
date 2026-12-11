@@ -55,4 +55,13 @@ $theme: digest-schema($material-icon);
             color: color($color: 'error');
         }
     }
+
+    // The button directives set the color of the icons in them.
+    :is(.igx-button, .igx-icon-button) .igx-icon {
+        color: var(--_icon-color, #{var-get($theme, 'color')});
+    }
+
+    .igx-tooltip .igx-icon {
+        --component-size: 1;
+    }
 }

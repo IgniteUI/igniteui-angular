@@ -1,0 +1,49 @@
+/* stylelint-disable max-nesting-depth */
+@use 'core/src/core/styles/base' as *;
+@use 'core/src/core/styles/themes/scoping' as *;
+@use 'igniteui-theming/sass/themes/schemas' as schemas;
+
+$theme: label-theme($schema: schemas.$light-material-schema);
+$_type-styles: (
+    'material': 'subtitle-1',
+    'fluent': 'subtitle-2',
+    'bootstrap': 'body-1',
+    'indigo': 'caption',
+);
+
+@include layer(directives) {
+    %label-base {
+        @include ellipsis();
+
+        position: relative;
+        color: var-get($theme, 'color');
+        max-width: 100%;
+
+        [dir='rtl'] & {
+            transform-origin: top right;
+        }
+    }
+
+    @each $name, $type-style in $_type-styles {
+        @container style(--ig-theme: #{$name}) {
+            %label-base {
+                @if $name != 'material' {
+                    height: auto;
+                }
+            }
+
+            .ig-typography {
+                %label-base {
+                    @include type-style($type-style) {
+                        margin: 0;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// igxButton has an igxLabel input of its own, so keep label styles off buttons.
+[igxLabel]:where(:not(.igx-button)) {
+    @extend %label-base;
+}

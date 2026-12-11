@@ -3,6 +3,7 @@
 // Users should now import from 'igniteui-angular/drop-down' instead
 // Removed re-export to avoid circular dependency
 export * from './directives/button/button.directive';
+export * from './directives/button/button-styles.component';
 export * from './directives/checkbox/checkbox-base.directive';
 export * from './directives/divider/divider.component';
 export * from './directives/drag-drop/public_api';
@@ -22,14 +23,17 @@ export {
 } from './directives/for-of/for_of.directive';
 export { IgxForOfSyncService, IgxForOfScrollSyncService } from './directives/for-of/for_of.sync.service';
 export * from './directives/button/icon-button.directive';
+export * from './directives/button/icon-button-styles.component';
 export * from './directives/layout/layout.directive';
 export * from './directives/mask/mask.directive';
 // Note: Radio-group directive moved to radio entry point in v21.0.0
 // Users should now import from 'igniteui-angular/radio' instead
 // export { IgxRadioGroupDirective } from 'igniteui-angular/radio';
 export * from './directives/ripple/ripple.directive';
+export * from './directives/ripple/ripple-styles.component';
 export * from './directives/scroll-inertia/scroll_inertia.directive';
 export * from './directives/text-highlight/text-highlight.directive';
+export * from './directives/text-highlight/text-highlight-styles.component';
 export * from './directives/text-selection/text-selection.directive';
 export * from './directives/template-outlet/template_outlet.directive';
 export * from './directives/toggle/toggle.directive';

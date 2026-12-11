@@ -5,8 +5,29 @@
 @use 'igniteui-theming/sass/bem' as *;
 @use 'igniteui-theming/sass/themes/functions' as *;
 @use 'igniteui-theming/sass/themes/mixins' as *;
+@use 'igniteui-theming/sass/utils/meta' as ig-meta;
 @forward 'igniteui-theming/sass/themes';
 @forward 'igniteui-theming/sass/bem' hide block;
+
+/// The cascade layers, in order, without the `ig.` prefix. Directive styles come before the
+/// component styles, so a component overrides a directive whatever the order the stylesheets load in.
+/// @access private
+$layers: (reset, directives, base, material, fluent, bootstrap, indigo, derived);
+
+/// Declares the order of the cascade layers once per stylesheet, at its root.
+/// Layer order is set by first appearance, so every stylesheet that can load first declares it.
+/// @access private
+@mixin layer-order() {
+    @include ig-meta.once('igniteui-angular.layer-order') {
+        $_names: ();
+
+        @each $name in $layers {
+            $_names: list.append($_names, 'ig.' + $name, comma);
+        }
+
+        @layer #{$_names};
+    }
+}
 
 /// Wraps the passed content in the `ig.`-prefixed cascade layer with the given name.
 /// @access private
@@ -14,6 +35,8 @@
 /// @content The declarations to emit inside the layer.
 @mixin layer($name) {
     $_layer: 'ig.' + $name;
+
+    @include layer-order();
 
     @layer #{$_layer} {
         @content;

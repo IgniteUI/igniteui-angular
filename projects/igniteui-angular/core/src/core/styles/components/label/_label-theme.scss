@@ -1,7 +1,5 @@
 @use 'sass:map';
-@use 'sass:meta';
 @use '../../base' as *;
-@use '../../../styles/themes/scoping' as *;
 
 /// @access private
 /// @see {mixin} tokens
@@ -9,41 +7,29 @@
 @mixin label($theme) {
     // igxButton has an igxLabel input of its own, so keep label styles off buttons.
     @include tokens($theme, $mode: 'scoped', $scope: '[igxLabel]:where(:not(.igx-button))');
-
-    @include layer(base) {
-        $variant: map.get($theme, '_meta', 'theme');
-
-        %label-base {
-            @include ellipsis();
-
-            position: relative;
-            color: var-get($theme, 'color');
-            max-width: 100%;
-
-            [dir='rtl'] & {
-                transform-origin: top right;
-            }
-
-            @if $variant != 'material' {
-                height: auto;
-            }
-        }
-    }
 }
 
+$_label-typography-warned: false;
+
 /// Adds typography styles for the igx-label component.
-/// Uses the 'caption'
-/// category from the typographic scale.
+/// Uses the 'subtitle-1' category from the typographic scale.
+/// @deprecated The igxLabel directive includes its typography.
 /// @group typography
-/// @param {Map} $categories [(label: 'caption')] - The categories from the typographic scale used for type styles.
+/// @param {Map} $categories [(label: 'subtitle-1')] - The categories from the typographic scale used for type styles.
 @mixin label-typography(
     $categories: (
         label: 'subtitle-1',
     )
 ) {
+    @if not $_label-typography-warned {
+        @warn 'label-typography() is deprecated. The igxLabel directive includes its typography.';
+
+        $_label-typography-warned: true !global;
+    }
+
     $label: map.get($categories, 'label');
 
-    %label-base {
+    [igxLabel]:where(:not(.igx-button)) {
         @include type-style($label) {
             margin: 0;
         }
