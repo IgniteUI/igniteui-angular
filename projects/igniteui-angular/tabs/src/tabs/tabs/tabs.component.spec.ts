@@ -1611,6 +1611,37 @@ describe('IgxTabs', () => {
         }
     }
 
+    it('should scroll back to the start of the last header after a control at its end is focused.', async () => {
+        const fixture = TestBed.createComponent(TabsContactsComponent);
+        const tabs = fixture.componentInstance.tabs;
+        const viewPort = tabs.viewPort.nativeElement;
+        fixture.componentInstance.wrapperDiv.nativeElement.style.width = '260px';
+        viewPort.style.scrollBehavior = 'auto';
+        fixture.detectChanges();
+        await wait();
+
+        const lastHeader = tabs.items.last.headerComponent.nativeElement;
+        const label = document.createElement('span');
+        label.style.whiteSpace = 'nowrap';
+        label.textContent = 'A tab whose label is far too long to fit into the header strip at all';
+        const control = document.createElement('button');
+        control.type = 'button';
+        control.textContent = 'Close';
+        lastHeader.append(label, control);
+        await wait(50);
+        expect(lastHeader.offsetWidth).toBeGreaterThan(viewPort.offsetWidth);
+
+        control.focus();
+        await wait(50);
+        const lastHeaderStart = lastHeader.offsetLeft;
+        expect(tabs.offset).toBeGreaterThan(lastHeaderStart);
+
+        tabs.scrollPrevButton.nativeElement.click();
+        await wait();
+        expect(tabs.offset).toBe(lastHeaderStart);
+        expect(viewPort.scrollLeft).toBe(lastHeaderStart);
+    });
+
     describe('IgxTabs RTL', () => {
         let fix;
         let tabs;

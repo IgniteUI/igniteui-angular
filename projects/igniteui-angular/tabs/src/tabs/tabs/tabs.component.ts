@@ -266,22 +266,16 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
     }
 
     private scroll(scrollNext: boolean): void {
-        const tabsArray = this.items.toArray();
+        const headers = this.items.map(item => item.headerComponent.nativeElement);
 
-        for (let index = 0; index < tabsArray.length; index++) {
-            const tab = tabsArray[index];
-            const element = tab.headerComponent.nativeElement;
-            if (scrollNext) {
-                if (element.offsetWidth + this.getElementOffset(element) > this.viewPort.nativeElement.offsetWidth + this.offset) {
-                    this.scrollElement(element, scrollNext);
-                    break;
-                }
-            } else {
-                if (this.getElementOffset(element) >= this.offset) {
-                    this.scrollElement(tabsArray[index - 1].headerComponent.nativeElement, scrollNext);
-                    break;
-                }
-            }
+        // Scrolling back goes to the last header that starts before the offset, also when the offset
+        // is past the start of the last header, as after a control at the end of a wide header is focused
+        const header = scrollNext
+            ? headers.find(element => element.offsetWidth + this.getElementOffset(element) > this.viewPort.nativeElement.offsetWidth + this.offset)
+            : headers.filter(element => this.getElementOffset(element) < this.offset).pop();
+
+        if (header) {
+            this.scrollElement(header, scrollNext);
         }
     }
 
