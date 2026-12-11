@@ -14,7 +14,9 @@ The following built-in mask rules should be supported:
     &: any keyboard character (excluding space).
     C: any keyboard character.
 
-Static symbols (literals) in the mask pattern are also supported.
+Static symbols (literals) in the mask pattern are also supported. A literal is told by its position in the mask, so the same character can be typed in an editable position: with the mask `+1 (000) 000-0000`, the typed `5551234567` is shown as `+1 (555) 123-4567` and the raw value is `5551234567`.
+
+A value set from code is read as a text with the mask when it has the length of the mask and each literal in its place, such as `+1 (555) 123-4567`. Any other value is read as the raw value and fills the editable positions in order.
 
 The rules that take a digit (`0`, `9`, `#`, `A` and `a`) also take the digits of other numbering systems, for example `٣` (Arabic-Indic), `३` (Devanagari) or `３` (full-width). The mask converts them to the digits 0-9 in typed text, in pasted text and in a value set from code. With the mask `000`, the text `٣٤٥` becomes `345`.
 
@@ -81,6 +83,25 @@ displayFormat = new DisplayFormatPipe();
 <input type="text" igxInput [igxMask]="'CCCCCC'" [displayValuePipe]="displayFormat"/>
 ```
 
+### Validation
+In a form, with `ngModel` or a form control, the directive validates the text against the mask. The control has the `mask` error while a position of a `0`, `#`, `L`, `A` or `&` rule is unfilled or holds a character that does not fit the rule. With the mask `(000) 000-0000`, the text `(555) 12_-____` is not valid and `(555) 123-4567` is valid.
+
+```html
+<igx-input-group>
+    <input type="text" igxInput #phone="ngModel" [(ngModel)]="value" [igxMask]="'(000) 000-0000'"/>
+    @if (phone.hasError('mask')) {
+        <igx-hint>Enter the whole phone number</igx-hint>
+    }
+</igx-input-group>
+```
+
+- The positions of the `9`, `?`, `a` and `C` rules can stay unfilled.
+- The text with no character in it is valid, also when the input shows the mask with only prompt characters. Add the `required` validator to reject it. The bound value of such a text is empty, also with `includeLiterals`, so the `required` validator sees no value.
+- The validated text is the one with the mask, also while the input shows the result of `displayValuePipe`.
+- The validation runs when the value changes and again when `mask` or `promptChar` changes. A value set from code is validated too, and one with no character that fits the mask, such as `abc` in the mask `000`, is not valid.
+- `igx-input-group` shows the invalid state as for any other validator of the control.
+- `isValidMaskPattern()` returns the same result from code. Without a form the directive sets no invalid state, and the method checks the text of the input.
+
 ### Undo and redo
 The directive writes the value of the input on each edit, which clears the undo history of the browser. It keeps its own history instead.
 
@@ -104,8 +125,8 @@ The Undo and Redo commands of the context menu, the Edit menu and software keybo
 | Name       |      Type      |  Description |
 |:----------:|:-------------|:------|
 | `mask`| `String` | Represents the current mask. |
-| `promptChar`| `String` | Character representing a fillable spot in the mask. Only the first character is used. A mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`) and a character that takes two UTF-16 code units, such as most emoji, are rejected, and the previous prompt character, `_` by default, stays in effect. |
-| `includeLiterals`| `Boolean` | Include or exclude literals in the raw value. |
+| `promptChar`| `String` | Character representing a fillable spot in the mask. Only the first character is used. A mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`) and a character that takes two UTF-16 code units, such as most emoji, are rejected, and the previous prompt character, `_` by default, stays in effect. When it changes, the positions with no character in the input show the new one, also in a text that an input with no form control has from the start. |
+| `includeLiterals`| `Boolean` | Include or exclude literals in the raw value. The value is empty while the input has no character, also with the literals included. |
 | `placeholder`| `string` | Specifies a short hint that describes the expected value. |
 | `displayValuePipe`| `PipeTransform` | A pipe to transform the input value on blur. |
 | `focusedValuePipe`| `PipeTransform` | A pipe to transform the input value on focus. |
@@ -114,3 +135,8 @@ The Undo and Redo commands of the context menu, the Edit menu and software keybo
 | Name | Return Type | Description |
 |:--:|:---|:---|
 | `valueChanged` | `void` | Fires each time the value changes. |
+
+### Methods
+| Name | Return Type | Description |
+|:--:|:---|:---|
+| `isValidMaskPattern` | `boolean` | Returns whether each position of a `0`, `#`, `L`, `A` or `&` rule holds a character that fits it. Returns `true` for the text with no character in it. |

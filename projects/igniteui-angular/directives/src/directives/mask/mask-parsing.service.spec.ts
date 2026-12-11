@@ -43,6 +43,8 @@ describe('MaskParsingService', () => {
             expect(parser.applyMask('😀ab', options('CCC'))).toEqual('_ab');
             expect(parser.applyMask('a😀b', options('(CC) C'))).toEqual('(a_) b');
             expect(parser.applyMask('😀😀😀', options('CC-C'))).toEqual('__-_');
+            // a raw value with the length of the mask still takes one position for the astral character
+            expect(parser.applyMask('😀a', options('CCC'))).toEqual('_a_');
         });
 
         it('should still accept characters of one code unit', () => {
@@ -230,6 +232,78 @@ describe('MaskParsingService', () => {
             expect(parser.applyMask('', options('00-00'))).toEqual('__-__');
             expect(parser.applyMask(null!, options('00-00'))).toEqual('__-__');
             expect(parser.replaceInMask('____', '', options('0000'), 0, 0)).toEqual({ value: '____', end: 0 });
+        });
+    });
+
+    describe('literals by position', () => {
+        const phone = options('+1 (000) 000-0000');
+        const text = options('CCC-CCC');
+
+        it('should keep a character that equals a literal in the parsed value', () => {
+            expect(parser.parseValueFromMask('+1 (555) 123-4567', phone)).toEqual('5551234567');
+            expect(parser.parseValueFromMask('a-b-___', text)).toEqual('a-b');
+        });
+
+        it('should keep a character that equals a literal when the mask is applied to a raw value', () => {
+            expect(parser.applyMask('5551234567', phone)).toEqual('+1 (555) 123-4567');
+            expect(parser.applyMask('a-b', text)).toEqual('a-b-___');
+        });
+
+        it('should keep the positions of a text that already has the mask', () => {
+            expect(parser.applyMask('+1 (555) 123-4567', phone)).toEqual('+1 (555) 123-4567');
+            expect(parser.applyMask('+1 (_1_) 1__-___1', phone)).toEqual('+1 (_1_) 1__-___1');
+        });
+
+        it('should read a value that does not have the whole mask as a raw value', () => {
+            // too short for the mask `00/00`, so the `/` is a character of the value and not a literal
+            expect(parser.applyMask('12/3', options('00/00'))).toEqual('12/_3');
+            expect(parser.parseValueFromMask('12/3', options('00/00'))).toEqual('12/3');
+        });
+    });
+
+    describe('isValidString', () => {
+        it('should require a character that fits in each position of a required flag', () => {
+            // each required flag, with a character that fits it and a character that does not
+            const flags: [string, string, string][] = [
+                ['0', '5', 'a'],
+                ['#', '-', 'a'],
+                ['L', 'a', '5'],
+                ['A', 'a', ' '],
+                ['&', '%', ' ']
+            ];
+
+            for (const [flag, valid, invalid] of flags) {
+                expect(parser.isValidString(valid, options(flag)), `${flag} with ${valid}`).toBe(true);
+                expect(parser.isValidString(invalid, options(flag)), `${flag} with ${invalid}`).toBe(false);
+                expect(parser.isValidString('_', options(flag)), `${flag} with the prompt`).toBe(false);
+                expect(parser.isValidString('', options(flag)), `${flag} with no text`).toBe(false);
+            }
+        });
+
+        it('should not require the positions of the optional flags', () => {
+            for (const flag of ['9', 'a', '?', 'C']) {
+                expect(parser.isValidString('_', options(flag)), flag).toBe(true);
+            }
+        });
+
+        it('should read the text by position and skip the literals', () => {
+            const phone = options('+1 (000) 000-0000');
+
+            expect(parser.isValidString('+1 (555) 123-4567', phone)).toBe(true);
+            expect(parser.isValidString('+1 (555) 12_-4567', phone)).toBe(false);
+
+            // an escaped flag is a literal
+            expect(parser.isValidString('0_', options('\\09'))).toBe(true);
+            expect(parser.isValidString('L1', options('\\L0'))).toBe(true);
+            expect(parser.isValidString('L_', options('\\L0'))).toBe(false);
+        });
+
+        it('should use the prompt character and the digit rule of the options', () => {
+            expect(parser.isValidString('*', { format: '&', promptChar: '*' })).toBe(false);
+            expect(parser.isValidString('_', { format: '&', promptChar: '*' })).toBe(true);
+
+            expect(parser.isValidString('²', options('0'))).toBe(true);
+            expect(parser.isValidString('²', { ...options('0'), asciiDigitsOnly: true })).toBe(false);
         });
     });
 });

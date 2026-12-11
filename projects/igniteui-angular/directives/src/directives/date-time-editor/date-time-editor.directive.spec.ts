@@ -1018,6 +1018,83 @@ describe('IgxDateTimeEditor', () => {
                 fixture.detectChanges();
                 expect(inputElement.nativeElement.value).toEqual('../../.... ..:..:..:...');
             });
+            it('should read the typed date with a prompt char that is also a literal of the format.', () => {
+                fixture.componentInstance.dateTimeFormat = 'dd/MM/yyyy';
+                fixture.componentInstance.promptChar = '/';
+                fixture.detectChanges();
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+
+                expect(inputElement.nativeElement.value).toEqual('//////////');
+                expect(dateTimeEditorDirective.isValidMaskPattern()).toBe(true);
+
+                UIInteractions.simulateTyping('2103202', inputElement);
+                fixture.detectChanges();
+
+                expect(inputElement.nativeElement.value).toEqual('21/03/202/');
+                expect(dateTimeEditorDirective.isValidMaskPattern()).toBe(false);
+                expect(dateTimeEditorDirective.value).toBeNull();
+
+                // the literals of the format are not positions to fill
+                UIInteractions.simulateTyping('0', inputElement, 9, 9);
+                fixture.detectChanges();
+
+                expect(inputElement.nativeElement.value).toEqual('21/03/2020');
+                expect(dateTimeEditorDirective.isValidMaskPattern()).toBe(true);
+                expect(dateTimeEditorDirective.value).toEqual(new Date(2020, 2, 21));
+            });
+            it('should keep the text of the display format when the prompt char changes.', () => {
+                // the prompt char is also a character of the shown time, which has the length and the literals of the mask
+                fixture.componentInstance.dateTimeFormat = 'hh:mm tt';
+                fixture.componentInstance.promptChar = 'M';
+                fixture.detectChanges();
+                dateTimeEditorDirective.value = new Date(2021, 3, 24, 9, 5);
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('09:05 AM');
+
+                fixture.componentInstance.promptChar = '_';
+                fixture.detectChanges();
+
+                expect(inputElement.nativeElement.value).toEqual('09:05 AM');
+            });
+            it('should keep the text of a whole date when the prompt char changes on focus.', () => {
+                fixture.componentInstance.dateTimeFormat = 'hh:mm tt';
+                fixture.detectChanges();
+                dateTimeEditorDirective.value = new Date(2021, 3, 24, 11, 5);
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('11:05 AM');
+
+                // a letter and a digit of the time as the prompt char: each position of the time is filled
+                for (const promptChar of ['M', '_', '1', '_']) {
+                    fixture.componentInstance.promptChar = promptChar;
+                    fixture.detectChanges();
+
+                    expect(inputElement.nativeElement.value, promptChar).toEqual('11:05 AM');
+                }
+                expect(dateTimeEditorDirective.isValidMaskPattern()).toBe(true);
+
+                // the time is still whole for the next edit
+                UIInteractions.simulateTyping('0', inputElement, 1, 2);
+                fixture.detectChanges();
+
+                expect(inputElement.nativeElement.value).toEqual('10:05 AM');
+                expect((dateTimeEditorDirective.value as Date).getHours()).toEqual(10);
+                expect((dateTimeEditorDirective.value as Date).getMinutes()).toEqual(5);
+
+                // a part of a time has unfilled positions, which move to the new prompt char
+                dateTimeEditorDirective.clear();
+                fixture.detectChanges();
+                UIInteractions.simulateTyping('1', inputElement);
+                fixture.detectChanges();
+                expect(inputElement.nativeElement.value).toEqual('1_:__ __');
+
+                fixture.componentInstance.promptChar = '*';
+                fixture.detectChanges();
+
+                expect(inputElement.nativeElement.value).toEqual('1*:** **');
+                expect(dateTimeEditorDirective.value).toBeNull();
+            });
             it('should read the typed date with a prompt char that is special in a regular expression.', () => {
                 fixture.componentInstance.dateTimeFormat = 'dd/MM/yy hh:mm tt';
                 fixture.detectChanges();
@@ -1819,6 +1896,31 @@ describe('IgxDateTimeEditor', () => {
                 expect(dateEditor.valid).toBeFalsy();
                 expect(dateTimeEditorDirective.validationFailed.emit).toHaveBeenCalledTimes(1);
                 expect(dateTimeEditorDirective.validationFailed.emit).toHaveBeenCalledWith(args);
+            });
+            it('should not add the mask error for a part of a date', () => {
+                const dateEditor = form.controls['dateEditor'];
+
+                inputElement.triggerEventHandler('focus', {});
+                fixture.detectChanges();
+                UIInteractions.simulateTyping('21', inputElement);
+                fixture.detectChanges();
+
+                // a part of a date is not a value, so only the validators of the value answer
+                expect(inputElement.nativeElement.value).toEqual('21-__-____');
+                expect(dateTimeEditorDirective.isValidMaskPattern()).toBe(false);
+                expect(dateEditor.errors).toEqual({ required: true });
+
+                UIInteractions.simulatePaste('21-03-2020', inputElement, 0, 10);
+                fixture.detectChanges();
+
+                expect(dateTimeEditorDirective.isValidMaskPattern()).toBe(true);
+                expect(dateEditor.errors).toBeNull();
+
+                inputElement.triggerEventHandler('blur', { target: inputElement.nativeElement });
+                fixture.detectChanges();
+
+                expect(dateTimeEditorDirective.isValidMaskPattern()).toBe(true);
+                expect(dateEditor.errors).toBeNull();
             });
             it('should properly submit values when used as a form control', () => {
                 const inputDate = '09-04-2020';
