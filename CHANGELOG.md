@@ -24,6 +24,8 @@ All notable changes for each version of this project will be documented in this 
     - In a shadow root, vertical scrolling and the filter row now work. Previously, in a grid that renders more than 100 cells, each scroll threw `Cannot read properties of null (reading 'scrollTop')` and the rows did not follow the scrollbar. Text typed in the filter row threw an error and did not filter the grid (#17860).
 - `IgxStylesRegistrar`
     - `register()` takes an optional `host` element. When the host is in a shadow root, the stylesheet is added to that shadow root as well as to the document (#17859).
+- `IgxTabsComponent`
+    - The scroll buttons scroll the headers from where they are after the focus moves to a header that is out of view, for example with `Tab`, and the browser scrolls it into view. The buttons are enabled and disabled for that position. Previously the previous button could scroll the headers forward, and the next button back, from the position before the browser scrolled (#17883).
 
 ## 22.3.2
 
