@@ -4,15 +4,36 @@ All notable changes for each version of this project will be documented in this 
 
 ## 22.4.0
 
+### New Functionality
+
+- `IgxOverlayService`
+    - Overlays that use `ConnectedPositioningStrategy`, `AutoPositionStrategy` or `ContainerPositionStrategy` are positioned with native CSS anchor positioning in browsers that support it (Chrome, Edge, Firefox and Safari 26). The browser keeps the content attached to its target while the page scrolls or resizes, with no script running on scroll. Safari 18, subclasses of these strategies, `Point` targets, other strategies and start point/direction combinations such as `Left → Center` keep script positioning. See [Positioning engines](projects/igniteui-angular/core/src/services/overlay/README.md#positioning-engines).
+    - Added `HideScrollStrategy`, which hides the overlay content while its target is scrolled out of view and shows it again when the target returns. The overlay stays open.
+        ```typescript
+        settings.scrollStrategy = new HideScrollStrategy();
+        ```
+    - Added `provideOverlayAnchoring()`. Add `provideOverlayAnchoring('script')` to the application providers to keep script positioning for every overlay.
+        ```typescript
+        bootstrapApplication(AppComponent, { providers: [provideOverlayAnchoring('script')] });
+        ```
+
 ### General
 
 - `IgxSplitterComponent`
     - An app that sets `--ig-size` to medium or large on the splitter or on an ancestor gets a thicker bar. Previously the splitter had one size (#18013).
     - The 48px gap around the drag handle is measured from the icon box of the design, so each expander is 5px further from the handle at the default size, 3px in the Indigo theme. The area of an expander that takes the pointer is that icon box, centered on the arrow: 18px, 20px or 24px square, 14px, 16px or 24px in the Indigo theme. Previously it was 16px by 12px at the default size in every theme.
     - In the Indigo theme, the idle bar is 1px thick at the default size also with an overridden `--ig-splitter-size`. Previously it was thicker, 2px for `--ig-splitter-size: 10px`.
+- `IgxOverlayService`
+    - **Behavioral changes** with native anchor positioning. `provideOverlayAnchoring('script')` restores the previous behavior.
+        - Anchored content follows its target on scroll with every scroll strategy, including `NoOpScrollStrategy`. It follows one rendering frame after the scroll, so code that scrolls and measures in the same task sees the previous position.
+        - `AutoPositionStrategy` content also flips while the overlay is open, when the current side stops fitting. When no side fits, the content stays at its configured side and is no longer pushed into the viewport. Where the content overlaps its target (spanning or centered alignment), it can still shift into the viewport.
+        - Positions are no longer rounded to whole pixels.
+        - While an overlay is open, its target has an inline `anchor-name: … !important` style. Application values are kept in the list and restored on close.
 
-### New Functionality
+### Bug Fixes
 
+- `ContainerPositionStrategy` no longer throws from its `IntersectionObserver` after the overlay is detached (#16988).
+- The Excel-style filtering submenu opens on the side the grid requests on every open, in browsers with native anchor positioning.
 - `IgxMaskDirective`, `IgxDateTimeEditorDirective`
     - Added undo and redo of the edits in the input. The mask writes the input value on each edit, which clears the undo history of the browser, so the directive now keeps its own. `Ctrl/Cmd + Z` undoes, `Ctrl + Y` and `Ctrl/Cmd + Shift + Z` redo, and the Undo and Redo commands of the context menu, the Edit menu and software keyboards are handled as well. Previously `Ctrl + Z` and `Ctrl + Y` were canceled and did nothing.
     - A run of typed characters is a single step, and so is a run of deletes in the same direction. Moving the caret starts a new step. Paste, drop, cut and a committed IME composition are one step each. In `IgxDateTimeEditorDirective` each spin of a date or time part and `Ctrl + ;` are separate steps.
