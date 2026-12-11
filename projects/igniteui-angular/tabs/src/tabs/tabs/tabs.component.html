@@ -2,7 +2,7 @@
     <button #scrollPrevButton type="button" igxIconButton="flat" igxRipple tabindex="-1" class="igx-tabs__header-button" (click)="scrollPrev()">
         <igx-icon family="default" name="prev"></igx-icon>
     </button>
-    <div #viewPort class="igx-tabs__header-content">
+    <div #viewPort class="igx-tabs__header-content" (focusin)="onHeaderFocusIn($event)">
         <div #itemsWrapper class="igx-tabs__header-wrapper" role="tablist">
             <div #itemsContainer class="igx-tabs__header-scroll" [ngClass]="resolveHeaderScrollClasses()">
                 @for (tab of items; track tab; let i = $index) {
