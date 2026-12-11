@@ -292,6 +292,21 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         }
     }
 
+    /** @hidden @internal */
+    public onHeaderFocusIn(event: FocusEvent): void {
+        // Focusing a header that is out of view lets the browser scroll the viewport, which leaves
+        // the tracked offset behind. Scrolling to the header brings the offset, the scroll position
+        // and the scroll buttons back in line with the header the browser scrolled into view.
+        const path = event.composedPath();
+        const header = this.items
+            .map(item => item.headerComponent.nativeElement)
+            .find(element => path.includes(element));
+
+        if (header) {
+            this.scrollToHeader(header);
+        }
+    }
+
     /** @hidden */
     protected override scrollTabHeaderIntoView() {
         const header = this.selectedHeader;

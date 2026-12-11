@@ -1616,6 +1616,77 @@ describe('IgxTabs', () => {
         expect(tabs.viewPort.nativeElement.scrollLeft).toBe(scrollLeft);
     });
 
+    it('should scroll back from the focused header after the browser scrolls it into view.', async () => {
+        const fixture = TestBed.createComponent(TabsContactsComponent);
+        const tabs = fixture.componentInstance.tabs;
+        const viewPort = tabs.viewPort.nativeElement;
+        fixture.componentInstance.wrapperDiv.nativeElement.style.width = '260px';
+        viewPort.style.scrollBehavior = 'auto';
+        fixture.detectChanges();
+        await wait();
+
+        tabs.scrollNextButton.nativeElement.click();
+        tabs.scrollNextButton.nativeElement.click();
+        await wait();
+        expect(viewPort.scrollLeft).toBeGreaterThan(0);
+
+        // Moving focus with Tab lets the browser scroll the selected first header into view.
+        const firstHeader = tabs.items.first.headerComponent.nativeElement;
+        firstHeader.focus();
+        await wait();
+        expect(document.activeElement).toBe(firstHeader);
+        expect(viewPort.scrollLeft).toBe(0);
+        expect(tabs.scrollPrevButton.nativeElement.disabled).toBe(true);
+
+        tabs.scrollPrevButton.nativeElement.click();
+        await wait();
+        expect(viewPort.scrollLeft).toBe(0);
+    });
+
+    it('should scroll forward from the focused last header after the browser scrolls it into view.', async () => {
+        const fixture = TestBed.createComponent(TabsContactsComponent);
+        const tabs = fixture.componentInstance.tabs;
+        const viewPort = tabs.viewPort.nativeElement;
+        fixture.componentInstance.wrapperDiv.nativeElement.style.width = '260px';
+        viewPort.style.scrollBehavior = 'auto';
+        fixture.detectChanges();
+        // The header widths change when the theme font loads.
+        await document.fonts.ready;
+        await wait();
+        const prevButton = tabs.scrollPrevButton.nativeElement;
+        const nextButton = tabs.scrollNextButton.nativeElement;
+
+        tabs.selectedIndex = tabs.items.length - 1;
+        fixture.detectChanges();
+        await wait();
+        expect(viewPort.scrollLeft).toBeGreaterThan(0);
+
+        while (!prevButton.disabled) {
+            prevButton.click();
+        }
+        await wait();
+        expect(viewPort.scrollLeft).toBe(0);
+
+        // Moving focus with Tab lets the browser scroll the selected last header into view.
+        const lastHeader = tabs.items.last.headerComponent.nativeElement;
+        lastHeader.focus();
+        await wait();
+        expect(document.activeElement).toBe(lastHeader);
+        const focusedScrollLeft = viewPort.scrollLeft;
+        expect(focusedScrollLeft).toBeGreaterThan(0);
+        expect(tabs.offset).toBe(focusedScrollLeft);
+        expect(prevButton.disabled).toBe(false);
+
+        nextButton.click();
+        await wait();
+        expect(viewPort.scrollLeft).toBeGreaterThanOrEqual(focusedScrollLeft);
+
+        const beforePrev = viewPort.scrollLeft;
+        prevButton.click();
+        await wait();
+        expect(viewPort.scrollLeft).toBeLessThan(beforePrev);
+    });
+
     it('should keep the scroll buttons when a single remaining tab still overflows.', async () => {
         const fixture = TestBed.createComponent(TabsContactsComponent);
         const tabs = fixture.componentInstance.tabs;
