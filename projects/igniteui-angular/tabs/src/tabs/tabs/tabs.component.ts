@@ -186,6 +186,30 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         };
     }
 
+    /** @hidden @internal */
+    public onHeaderFocusIn(event: FocusEvent): void {
+        // Focusing a header that is out of view lets the browser scroll the viewport, which leaves
+        // the tracked offset behind. Scrolling to the header brings the offset, the scroll position
+        // and the scroll buttons back in line with the header the browser scrolled into view.
+        const path = event.composedPath();
+        const header = this.items
+            .map(item => item.headerComponent.nativeElement)
+            .find(element => path.includes(element));
+        if (!header) {
+            return;
+        }
+
+        // A header wider than the viewport is scrolled to its start, which can hide a control
+        // in it, so for a focused control of such a header the control is scrolled into view.
+        const target = path[0];
+        const viewPortWidth = this.viewPort.nativeElement.offsetWidth;
+        if (target instanceof HTMLElement && target !== header && header.offsetWidth > viewPortWidth) {
+            this.scrollToDescendant(target);
+        } else {
+            this.scrollToRange(this.getElementOffset(header), header.offsetWidth);
+        }
+    }
+
     /** @hidden */
     protected override scrollTabHeaderIntoView() {
         if (this.selectedIndex >= 0) {
@@ -265,6 +289,39 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         const viewPortWidth = this.viewPort.nativeElement.offsetWidth;
 
         this.offset = (scrollNext) ? element.offsetWidth + this.getElementOffset(element) - viewPortWidth : this.getElementOffset(element);
+        this.viewPort.nativeElement.scrollLeft = this.getOffset(this.offset);
+        this.updateScrollButtons();
+    }
+
+    /** Scrolls the headers just enough to bring an element inside a header into view. */
+    private scrollToDescendant(element: HTMLElement): void {
+        // Measured against the headers wrapper like the headers are, so that the scroll position does not matter
+        const rect = element.getBoundingClientRect();
+        const wrapperElement = this.itemsWrapper.nativeElement;
+        const wrapper = wrapperElement.getBoundingClientRect();
+        // The rects include a transform of an ancestor, such as a scale, and the offsets and the scroll position do not
+        const scale = wrapper.width / wrapperElement.offsetWidth || 1;
+        const start = (isLeftToRight(this._element.nativeElement) ? rect.left - wrapper.left : wrapper.right - rect.right) / scale;
+        const end = start + rect.width / scale;
+
+        this.scrollToRange(Math.floor(start), Math.ceil(end) - Math.floor(start));
+    }
+
+    /**
+     * Scrolls the headers just enough to bring the range that starts at `start` into view,
+     * or to its start when the range is wider than the viewport.
+     */
+    private scrollToRange(start: number, width: number): void {
+        const viewPortWidth = this.viewPort.nativeElement.offsetWidth;
+
+        if (start < this.offset || width > viewPortWidth) {
+            this.offset = start;
+        } else if (start + width - (viewPortWidth + this.offset) > 1) {
+            this.offset = start + width - viewPortWidth;
+        } else {
+            return;
+        }
+
         this.viewPort.nativeElement.scrollLeft = this.getOffset(this.offset);
         this.updateScrollButtons();
     }
