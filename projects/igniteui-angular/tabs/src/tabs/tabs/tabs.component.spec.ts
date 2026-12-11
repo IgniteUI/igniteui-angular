@@ -2191,6 +2191,34 @@ describe('IgxTabs', () => {
             });
         }
 
+        for (const dir of ['ltr', 'rtl'] as const) {
+            it(`should keep a focused control at the end of a header wider than the viewport in view (${dir})`, async () => {
+                await createTabs(component => {
+                    limitSize(component, 'top', 200);
+                    component.dir.set(dir);
+                    component.items.set([{ id: 1, label: 'A tab whose label is far too long to fit into the header strip at all' }]);
+                });
+                const viewPort = tabs.viewPort.nativeElement;
+                viewPort.style.scrollBehavior = 'auto';
+                const header = headersOf(tabs)[0];
+                const control = document.createElement('button');
+                control.type = 'button';
+                control.textContent = 'Close';
+                header.append(control);
+                await settle();
+                expect(header.offsetWidth).toBeGreaterThan(viewPort.offsetWidth);
+
+                control.focus();
+                await settle();
+
+                await vi.waitFor(() => {
+                    expectInView(tabs, control);
+                    expect(tabs.offset).toBe(Math.abs(viewPort.scrollLeft));
+                    expect(tabs.scrollPrevButton.nativeElement.disabled).toBe(false);
+                });
+            });
+        }
+
         it('should align a column of headers vertically with tabAlignment', async () => {
             // No icons, which change the header heights when the icon font loads
             const items = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, label: `Tab ${i + 1}`, spacer: i === 1 ? 24 : undefined }));
