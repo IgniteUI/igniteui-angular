@@ -4,19 +4,25 @@ import {
     HostListener,
     Input,
     NgZone,
+    OnInit,
     Renderer2,
     booleanAttribute,
     inject
 } from '@angular/core';
+import { IgxStylesRegistrar } from 'igniteui-angular/core';
+import { RIPPLE_CSS } from './ripple.styles';
+
+const STYLES_ID = Symbol('igx-ripple');
 
 @Directive({
     selector: '[igxRipple]',
     standalone: true
 })
-export class IgxRippleDirective {
+export class IgxRippleDirective implements OnInit {
     protected elementRef = inject(ElementRef);
     protected renderer = inject(Renderer2);
     private zone = inject(NgZone);
+    private _styles = inject(IgxStylesRegistrar);
 
     /**
      * Sets/gets the ripple target.
@@ -107,6 +113,12 @@ export class IgxRippleDirective {
     private rippleHostClass = 'igx-ripple';
     private _centered = false;
     private animationQueue: Animation[] = [];
+
+    /** @hidden */
+    public ngOnInit(): void {
+        this._styles.register(STYLES_ID, RIPPLE_CSS, this.nativeElement);
+    }
+
     /**
      * @hidden
      */

@@ -1,5 +1,9 @@
-import { Directive, Input, signal } from '@angular/core';
+import { Directive, Input, OnInit, inject, signal } from '@angular/core';
+import { IgxStylesRegistrar } from 'igniteui-angular/core';
 import { IgxBaseButtonType, IgxButtonBaseDirective } from './button-base';
+import { ICON_BUTTON_CSS } from './icon-button.styles';
+
+const STYLES_ID = Symbol('igx-icon-button');
 
 /**
  * Determines the Icon Button type.
@@ -27,8 +31,14 @@ export type IgxIconButtonType = typeof IgxBaseButtonType[keyof typeof IgxBaseBut
         '[class.igx-icon-button--ready]': '_hasRendered()',
     }
 })
-export class IgxIconButtonDirective extends IgxButtonBaseDirective {
+export class IgxIconButtonDirective extends IgxButtonBaseDirective implements OnInit {
     protected readonly _type = signal<IgxIconButtonType>(IgxBaseButtonType.Contained);
+    private readonly _styles = inject(IgxStylesRegistrar);
+
+    /** @hidden */
+    public ngOnInit(): void {
+        this._styles.register(STYLES_ID, ICON_BUTTON_CSS, this.nativeElement);
+    }
 
     /**
      * Sets the type of the icon button.

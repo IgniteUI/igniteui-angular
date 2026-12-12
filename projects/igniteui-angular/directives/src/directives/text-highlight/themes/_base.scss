@@ -1,0 +1,26 @@
+@use 'core/src/core/styles/base' as *;
+@use 'core/src/core/styles/themes/scoping' as *;
+@use 'igniteui-theming/sass/themes/schemas' as schemas;
+
+$theme: highlight-theme($schema: schemas.$light-material-schema);
+
+@include layer(directives) {
+    %igx-highlight {
+        color: var-get($theme, 'resting-color');
+        background: var-get($theme, 'resting-background');
+    }
+
+    %igx-highlight--active {
+        color: var-get($theme, 'active-color');
+        background: var-get($theme, 'active-background');
+    }
+}
+
+@include b(igx-highlight) {
+    @extend %igx-highlight;
+
+    @include m(active) {
+        @extend %igx-highlight;
+        @extend %igx-highlight--active;
+    }
+}
