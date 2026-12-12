@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, TemplateRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, TemplateRef, ViewEncapsulation, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -43,6 +43,18 @@ class DirectivesComponent {
 })
 class NestedIconsComponent { }
 
+@Component({
+    template: `
+        <a href="#" igxButton="contained">Link</a>
+        <a href="#" igxIconButton="flat"><igx-icon>home</igx-icon></a>
+    `,
+    styles: [`a { outline: 2px solid rgb(255, 0, 0); padding: 30px; }`],
+    encapsulation: ViewEncapsulation.None,
+    imports: [IgxButtonDirective, IgxIconButtonDirective, IgxIconComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class LinkButtonsComponent { }
+
 describe('Directive styles', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({ imports: [NoopAnimationsModule] });
@@ -71,6 +83,16 @@ describe('Directive styles', () => {
 
         expect(getComputedStyle(buttonIcon).color).toBe('rgb(0, 128, 0)');
         expect(getComputedStyle(tooltipIcon).getPropertyValue('--component-size').trim()).toBe('1');
+    });
+
+    it('should undo the outline and padding an app gives its links', () => {
+        const fixture = TestBed.createComponent(LinkButtonsComponent);
+        fixture.detectChanges();
+        const [button, iconButton] = Array.from(fixture.nativeElement.querySelectorAll('a')) as HTMLElement[];
+
+        expect(getComputedStyle(button).outlineStyle).toBe('none');
+        expect(getComputedStyle(iconButton).paddingInlineStart).toBe('0px');
+        expect(getComputedStyle(iconButton).paddingBlockStart).toBe('0px');
     });
 
     describe('in a shadow root', () => {
