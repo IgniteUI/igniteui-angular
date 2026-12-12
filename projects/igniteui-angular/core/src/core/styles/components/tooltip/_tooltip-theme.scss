@@ -1,13 +1,6 @@
 @use 'sass:map';
 @use '../../base' as *;
 
-/// @access private
-/// @see {mixin} tokens
-/// @param {Map} $theme - The theme used to style the component.
-@mixin tooltip($theme) {
-    @include tokens($theme, $mode: 'scoped', $scope: '.igx-tooltip');
-}
-
 $_tooltip-typography-warned: false;
 
 /// Adds typography styles for the igx-tooltip component.

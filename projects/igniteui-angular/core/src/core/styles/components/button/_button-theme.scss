@@ -1,19 +1,5 @@
 @use 'sass:map';
-@use 'sass:meta';
 @use '../../base' as *;
-@use '../../../styles/themes/scoping' as *;
-
-/// @access private
-/// @see {mixin} tokens
-/// @param {Map} $flat [null] - The flat theme used to style the component.
-/// @param {Map} $contained [null] - The contained theme used to style the component.
-/// @param {Map} $outlined [null] - The outlined theme used to style the component.
-/// @param {Map} $fab [null] - The fab theme used to style the component.
-@mixin button($themes...) {
-    @each $key, $theme in meta.keywords($themes) {
-        @include tokens($theme, $mode: 'scoped');
-    }
-}
 
 $_button-typography-warned: false;
 

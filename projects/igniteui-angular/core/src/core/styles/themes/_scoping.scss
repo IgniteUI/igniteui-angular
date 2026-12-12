@@ -155,8 +155,8 @@ $layers: (reset, directives, base, material, fluent, bootstrap, indigo, derived)
 /// component live in its own `*.component.scss`; this only declares the tokens
 /// the structural rules consume.
 /// @access private
-/// @param {String} $selector - The component block selector, e.g. 'igx-avatar'.
-/// @param {String} $key - The component's schema key in `$schema`, e.g. 'avatar'.
+/// @param {String} $selector - The component block, e.g. 'igx-avatar', or a directive's selector, e.g. '[igxRipple]'.
+/// @param {String | List} $key - The component's schema key in `$schema`, e.g. 'avatar', or the keys of a nested schema, e.g. (button, flat).
 /// @param {Map} $schema - The active theme schema (light/dark + design system).
 /// @requires {function} digest-schema
 /// @requires {mixin} tokens
@@ -164,10 +164,15 @@ $layers: (reset, directives, base, material, fluent, bootstrap, indigo, derived)
 @mixin component-tokens($selector, $key, $schema) {
     $_theme: map.get($schema, '_meta', 'theme');
     $_variant: map.get($schema, '_meta', 'variant');
+    $_tokens: digest-schema(map.get($schema, $key...));
 
     @include themed($_theme, $_variant) {
-        @include b($selector) {
-            @include tokens(digest-schema(map.get($schema, $key)), $mode: 'scoped');
+        @if string.index($selector, 'igx-') == 1 {
+            @include b($selector) {
+                @include tokens($_tokens, $mode: 'scoped');
+            }
+        } @else {
+            @include tokens($_tokens, $mode: 'scoped', $scope: $selector);
         }
     }
 }

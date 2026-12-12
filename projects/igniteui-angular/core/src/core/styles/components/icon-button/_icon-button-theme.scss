@@ -1,16 +1,5 @@
 @use 'sass:map';
-@use 'sass:meta';
 @use '../../base' as *;
-@use '../../../styles/themes/scoping' as *;
-
-/// @access private
-/// @see {mixin} tokens
-/// @param {Map} $theme - The theme used to style the component.
-@mixin icon-button($themes...) {
-    @each $key, $theme in meta.keywords($themes) {
-        @include tokens($theme, $mode: 'scoped');
-    }
-}
 
 $_icon-button-typography-warned: false;
 

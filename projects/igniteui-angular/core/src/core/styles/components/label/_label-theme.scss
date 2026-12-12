@@ -1,14 +1,6 @@
 @use 'sass:map';
 @use '../../base' as *;
 
-/// @access private
-/// @see {mixin} tokens
-/// @param {Map} $theme - The theme used to style the component.
-@mixin label($theme) {
-    // igxButton has an igxLabel input of its own, so keep label styles off buttons.
-    @include tokens($theme, $mode: 'scoped', $scope: '[igxLabel]:where(:not(.igx-button))');
-}
-
 $_label-typography-warned: false;
 
 /// Adds typography styles for the igx-label component.

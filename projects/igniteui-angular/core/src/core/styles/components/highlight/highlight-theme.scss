@@ -1,8 +1,0 @@
-@use '../../base' as *;
-
-/// @access private
-/// @see {mixin} tokens
-/// @param {Map} $theme - The theme used to style the component.
-@mixin highlight($theme) {
-    @include tokens($theme, $mode: 'scoped', $scope: '.igx-highlight');
-}

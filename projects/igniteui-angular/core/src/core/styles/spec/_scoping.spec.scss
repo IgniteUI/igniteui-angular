@@ -77,3 +77,38 @@
     }
 }
 /* stylelint-enable max-nesting-depth */
+
+/* stylelint-disable max-nesting-depth -- the expected output nests @layer and @container inside sass-true's blocks */
+@include describe('Component tokens') {
+    $schema: (
+        _meta: (theme: material, variant: light),
+        button: (
+            flat: (
+                foreground: red,
+                selector: '.igx-button--flat',
+                _meta: (name: 'flat-button', theme: material, variant: light),
+            ),
+        ),
+    );
+
+    @include it('should declare the tokens of a nested schema on a directive selector') {
+        @include assert() {
+            @include output($selector: false) {
+                @include component-tokens('[igxButton="flat"]', (button, flat), $schema);
+            }
+
+            @include expect($selector: false) {
+                @layer ig.material {
+                    @container style(--ig-theme: material) and style(--ig-theme-variant: light) {
+                        [igxButton="flat"] {
+                            --foreground: var(--ig-flat-button-foreground, red);
+                            --ig-theme: material;
+                            --ig-theme-variant: light;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+/* stylelint-enable max-nesting-depth */
