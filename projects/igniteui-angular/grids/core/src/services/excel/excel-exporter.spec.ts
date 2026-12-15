@@ -1,7 +1,10 @@
 import { ExportUtilities } from '../exporter-common/export-utilities';
 import { IgxExcelExporterService } from './excel-exporter';
 import { IgxExcelExporterOptions } from './excel-exporter-options';
-import { IColumnExportingEventArgs } from '../exporter-common/base-export-service';
+import {
+    DEFAULT_OWNER, ExportHeaderType, ExportRecordType, IColumnExportingEventArgs, IColumnList, IExportRecord
+} from '../exporter-common/base-export-service';
+import { WorksheetData } from './worksheet-data';
 import { ZipWrapper } from './zip-verification-wrapper.spec';
 import { FileContentData } from './test-data.service.spec';
 import { SampleTestData } from '../../../../../test-utils/sample-test-data.spec';
@@ -156,4 +159,44 @@ describe('Excel Exporter', () => {
         });
         return result;
     };
+
+    describe('WorksheetData', () => {
+        it('should not read the records on each isGroupedGrid and maxLevel access (#18114)', () => {
+            const owner: IColumnList = {
+                columns: [{ header: 'Name', field: 'Name', skip: false, headerType: ExportHeaderType.ColumnHeader, level: 0, columnSpan: 1 }],
+                columnWidths: [100],
+                indexOfLastPinnedColumn: -1,
+                maxLevel: 0
+            };
+            const records: IExportRecord[] = Array.from({ length: 1000 }, (_, i) => ({
+                data: { Name: `Name ${i}` },
+                level: 0,
+                type: ExportRecordType.DataRecord
+            }));
+            records.push({ data: { Name: { label: 'Count', value: 1000 } }, level: 0, type: ExportRecordType.SummaryRecord });
+
+            // Count how many times a record is read by index.
+            let reads = 0;
+            const data = new Proxy(records, {
+                get(target, property, receiver) {
+                    if (typeof property === 'string' && /^\d+$/.test(property)) {
+                        reads++;
+                    }
+                    return Reflect.get(target, property, receiver);
+                }
+            });
+
+            const worksheetData = new WorksheetData(data, new IgxExcelExporterOptions('test'), null, 1, ['Name'], -1, [100],
+                owner, new Map([[DEFAULT_OWNER, owner]]));
+            const readsAfterInit = reads;
+
+            // The worksheet writer reads these for every row and summary cell.
+            for (let i = 0; i < records.length; i++) {
+                expect(worksheetData.isGroupedGrid).toBe(false);
+                expect(worksheetData.maxLevel).toBe(0);
+            }
+
+            expect(reads).toBe(readsAfterInit);
+        });
+    });
 });
