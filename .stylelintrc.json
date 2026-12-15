@@ -1,6 +1,6 @@
 {
     "extends": ["stylelint-config-standard-scss"],
-    "plugins": ["stylelint-scss", "stylelint-prettier"],
+    "plugins": ["stylelint-scss"],
     "rules": {
         "at-rule-disallowed-list": ["debug", {
             "severity": "warning"
@@ -12,7 +12,6 @@
         "custom-property-pattern": "(?:ig*-)?.+",
         "declaration-block-no-duplicate-properties": true,
         "declaration-block-no-shorthand-property-overrides": true,
-        "declaration-block-single-line-max-declarations": 1,
         "font-family-no-duplicate-names": true,
         "font-family-no-missing-generic-family-keyword": true,
         "font-weight-notation": "numeric",
@@ -70,6 +69,10 @@
         "scss/double-slash-comment-inline": "never",
         "scss/dollar-variable-colon-newline-after": null,
         "scss/dollar-variable-colon-space-after": "always",
-        "scss/selector-no-redundant-nesting-selector": true
+        "scss/selector-no-redundant-nesting-selector": true,
+        "nesting-selector-no-missing-scoping-root": null,
+        "no-invalid-position-declaration": null,
+        "layer-name-pattern": null,
+        "block-no-redundant-nested-style-rules": null
     }
 }

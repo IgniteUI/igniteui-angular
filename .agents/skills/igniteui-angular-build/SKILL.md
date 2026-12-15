@@ -18,7 +18,7 @@ Quick-reference card for the core library and related build commands in this rep
 npm run build
 ```
 
-Runs all sub-builds in sequence (library, elements, schematics, migrations, i18n, extras). Use this when you need a complete publishable output or before running the full CI pipeline locally. Check `package.json` for the exact sequence.
+Builds the library first, then the elements, extras, schematics, migrations and i18n builds in parallel (extras compiles against the library in `dist`). Use this when you need a complete publishable output or before running the full CI pipeline locally. Check `package.json` for the exact sequence.
 
 ## Library Build (most common)
 

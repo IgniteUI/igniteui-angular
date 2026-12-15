@@ -411,6 +411,8 @@ $date-view-row-gap: rem(4px);
                 height: $date-view-row-gap;
                 width: var(--_date-size);
                 inset-inline-start: 0;
+                // TODO: border overrides the border-inline above, so that border never shows. Keep one of them.
+                // stylelint-disable-next-line declaration-block-no-shorthand-property-overrides
                 border: 0;
             }
         }

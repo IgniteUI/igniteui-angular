@@ -1,9 +1,9 @@
-import fs from 'fs-extra';
+import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'url';
 import path, { dirname, resolve, join } from 'path';
 import sassdoc from 'sassdoc';
-import { globby } from 'globby';
+import { glob } from './glob.mjs';
 import getArgs from './get-args.mjs';
 import { log, logError } from './logger.mjs';
 
@@ -142,7 +142,7 @@ function createConfig(options = {}) {
 async function createOutputDir() {
   try {
     if (!fs.existsSync(OUT_DIR)) {
-      await fs.ensureDir(OUT_DIR);
+      fs.mkdirSync(OUT_DIR, { recursive: true });
       log('sassdoc', `Created output directory: ${OUT_DIR}`);
     }
   } catch (err) {
@@ -152,8 +152,18 @@ async function createOutputDir() {
 }
 
 function cleanOutputDir() {
-  fs.removeSync(SASSDOC.DEST);
+  fs.rmSync(SASSDOC.DEST, { recursive: true, force: true });
   log('sassdoc', `Cleaned output directory: ${SASSDOC.DEST}`);
+}
+
+/**
+ * Leaves out the schema partials, keeping each schema folder's index.scss and _index.scss.
+ *
+ * @param {string} file - A matched file path, with forward slashes
+ * @returns {boolean} `true` for a file to leave out
+ */
+function isSchemaPartial(file) {
+  return file.includes('/schemas/') && !/\/_?index\.scss$/.test(file);
 }
 
 async function findFiles(patterns) {
@@ -164,9 +174,7 @@ async function findFiles(patterns) {
     pattern = pattern.replace(/\\/g, '/');
 
     const base = getBaseFromGlob(pattern);
-    const _files = await globby(pattern, {
-      ignore: ['**/schemas/**/!(index|_index).scss'],
-    });
+    const _files = await glob(pattern, { exclude: isSchemaPartial });
 
     _files.forEach((file) => {
       baseMap[file] = base;
@@ -220,7 +228,7 @@ async function processFiles(files, baseMap, config) {
      * This provides the flexibility to replace the sassdoc parser in the future (if needed).
      */
     if (parsedData.length > 0) {
-      await fs.ensureDir(env.dest);
+      fs.mkdirSync(env.dest, { recursive: true });
 
       if (typeof env.theme === 'function') {
         await env.theme(env.dest, env);

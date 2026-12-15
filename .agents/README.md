@@ -465,7 +465,7 @@ scripts/sync-agents.mjs    ← generates the pointer files and skills; CI runs i
 The "Never" rules in `AGENTS.md` are enforced where a tool allows it:
 
 - `.claude/settings.json` makes Claude Code ask for approval before it edits a `package.json` or lock file, or runs `npm install <package>`, `npm uninstall`, `npm update`, `npm dedupe`, `npm audit fix`, `ng add`, or `ng update`. `ask` rules prompt in every permission mode, including auto and bypass, and are denied in non-interactive runs. It denies reads of `.env`, `.npmrc`, and key files.
-- CI does not run on a pull request that changes a `package.json` or lock file until a maintainer approves the run, the same way runs from first-time contributors wait. The `dependency-changes` job in `nodejs.yml` finds those files, and the `dependency-approval` job waits on the `dependency-review` environment, whose required reviewers approve it. Until then no job installs packages, and a rejected run fails the required checks. This covers every tool and every contributor, including Dependabot.
+- CI does not run on a pull request that changes a `package.json` or lock file until a maintainer approves the run, the same way runs from first-time contributors wait. The `changes` job in `nodejs.yml` finds those files, and the `dependency-approval` job waits on the `dependency-review` environment, whose required reviewers approve it. Until then no job installs packages, and a rejected run fails the required `ci-result` check. This covers every tool and every contributor, including Dependabot.
 - Copilot has no file-level permission settings, so it relies on `AGENTS.md` and the CI approval.
 
 - Put new agents in `.agents/agents/` and new internal (contributor-facing) skills in `.agents/skills/<skill-name>/SKILL.md`.

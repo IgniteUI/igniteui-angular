@@ -33,6 +33,8 @@ export const DEPENDENCIES_MAP: PackageEntry[] = [
     { name: '@angular/common', target: PackageTarget.NONE },
     { name: '@angular/core', target: PackageTarget.NONE },
     { name: '@angular/animations', target: PackageTarget.NONE },
+    { name: '@angular/platform-browser', target: PackageTarget.NONE },
+    { name: 'rxjs', target: PackageTarget.NONE },
     { name: 'igniteui-webcomponents', target: PackageTarget.NONE },
     { name: 'igniteui-grid-lite', target: PackageTarget.NONE },
     // igxDevDependencies

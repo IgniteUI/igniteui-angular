@@ -4,7 +4,13 @@ import { Application } from "typedoc";
 import getArgs from "./get-args.mjs";
 
 const product = "ignite-ui-angular";
-const { localize, jsonExport, jsonImport } = getArgs();
+const { localize, jsonExport, jsonImport, environment } = getArgs();
+
+// ig-typedoc-theme reads NODE_ENV to pick the production or staging site settings
+// (URLs, analytics). Set it here: `set NODE_ENV=…` in an npm script works only on Windows.
+if (typeof environment === "string") {
+    process.env.NODE_ENV = environment;
+}
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const toPosix = (p) => String(p).replace(/\\/g, "/");
 const ROOT = (...segments) => toPosix(path.resolve(__dirname, "..", ...segments));

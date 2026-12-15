@@ -131,7 +131,7 @@ $theme: digest-schema($light-expansion-panel);
             @include line-clamp(4, true, true);
 
             white-space: initial;
-            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
     }
 }

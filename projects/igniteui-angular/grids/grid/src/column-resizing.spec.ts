@@ -14,7 +14,7 @@ import { IgxColumnResizerDirective } from 'igniteui-angular/grids/core';
 import { FilteringExpressionsTree, FilteringLogic, IgxStringFilteringOperand, ɵSize } from 'igniteui-angular/core';
 import { IgxAvatarComponent } from 'igniteui-angular/avatar';
 import { Calendar } from 'igniteui-angular/calendar';
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 /** Mousedown debounce of the header resize handle (`IgxResizeHandleDirective.DEBOUNCE_TIME`). */
 const RESIZE_DEBOUNCE_TIME = 200;
@@ -1038,14 +1038,6 @@ describe('IgxGrid - Deferred Column Resizing #grid', () => {
         let fixture: ComponentFixture<any>;
         let grid: IgxGridComponent;
 
-        // The autosized widths depend on the header text and icon fonts (loaded by the demo styles under Karma)
-        beforeAll(async () => {
-            await loadFonts([
-                'https://fonts.googleapis.com/icon?family=Material+Icons',
-                'https://fonts.googleapis.com/css?family=Titillium+Web:300,400,600,700'
-            ], ['24px "Material Icons"', '14px "Titillium Web"']);
-        });
-
         beforeEach(async () => {
             fixture = TestBed.createComponent(MultiColumnHeadersComponent);
             fixture.detectChanges();
@@ -1560,23 +1552,4 @@ export class AutosizeFilteringGridComponent {
     public allowFiltering = true;
     public autosizeHeader = true;
     public filterMode: FilterMode = FilterMode.quickFilter;
-}
-
-async function loadFonts(stylesheets: string[], fonts: string[]): Promise<void> {
-    for (const href of stylesheets) {
-        if (document.head.querySelector(`link[href="${href}"]`)) {
-            continue;
-        }
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = href;
-        const loaded = new Promise(resolve => {
-            link.onload = resolve;
-            link.onerror = resolve;
-        });
-        document.head.appendChild(link);
-        await loaded;
-    }
-    await Promise.all(fonts.map(font => document.fonts.load(font)));
-    await document.fonts.ready;
 }

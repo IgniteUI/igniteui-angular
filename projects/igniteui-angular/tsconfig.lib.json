@@ -10,8 +10,7 @@
     "**/*.spec.ts",
     "test-utils",
     "migrations",
-    "schematics",
-    "cypress"
+    "schematics"
   ],
   "angularCompilerOptions": {
     // The other angularCompilerOptions (strictTemplates, strictInjectionParameters,

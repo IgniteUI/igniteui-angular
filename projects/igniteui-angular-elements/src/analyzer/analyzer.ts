@@ -1,9 +1,9 @@
 import * as ts from 'typescript';
 
 import type { ComponentMetadata } from './types';
-import { AnalyzerComponent } from './component';
-import { AnalyzerPrinter } from './printer';
-import { getDecoratorName, getDecorators, filterRelevantQueries, isChildOfConfigComponent, readTSConfig } from './utils';
+import { AnalyzerComponent } from './component.ts';
+import { AnalyzerPrinter } from './printer.ts';
+import { getDecoratorName, getDecorators, filterRelevantQueries, isChildOfConfigComponent, readTSConfig } from './utils.ts';
 
 
 export class Analyzer {
