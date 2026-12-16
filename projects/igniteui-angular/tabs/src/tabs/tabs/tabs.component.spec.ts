@@ -1571,6 +1571,43 @@ describe('IgxTabs', () => {
         expect(viewPort.scrollLeft).toBeLessThan(beforePrev);
     });
 
+    it('should scroll back from the focused header after the browser centers it.', async () => {
+        const fixture = TestBed.createComponent(TabsContactsComponent);
+        const tabs = fixture.componentInstance.tabs;
+        const viewPort = tabs.viewPort.nativeElement;
+        fixture.componentInstance.wrapperDiv.nativeElement.style.width = '260px';
+        viewPort.style.scrollBehavior = 'auto';
+        fixture.detectChanges();
+        // The header widths change when the theme font loads.
+        await document.fonts.ready;
+        await wait();
+        const prevButton = tabs.scrollPrevButton.nativeElement;
+        const nextButton = tabs.scrollNextButton.nativeElement;
+
+        while (!nextButton.disabled) {
+            nextButton.click();
+        }
+        await wait();
+        const endScrollLeft = viewPort.scrollLeft;
+
+        // Safari scrolls a focused header that is out of view to the center after focusin,
+        // in place of the scroll of the tabs, instead of to the nearest edge.
+        const secondHeader = tabs.items.get(1).headerComponent.nativeElement;
+        secondHeader.focus();
+        const centered = Math.round(secondHeader.offsetLeft - (viewPort.offsetWidth - secondHeader.offsetWidth) / 2);
+        expect(centered).toBeGreaterThan(0);
+        expect(centered).toBeLessThan(endScrollLeft);
+        viewPort.scrollLeft = centered;
+
+        await wait(50);
+        expect(viewPort.scrollLeft).toBe(tabs.offset);
+        expect(tabs.offset).toBe(secondHeader.offsetLeft);
+
+        prevButton.click();
+        await wait();
+        expect(viewPort.scrollLeft).toBeLessThan(secondHeader.offsetLeft);
+    });
+
     for (const dir of ['ltr', 'rtl']) {
         for (const scale of [1, 0.5]) {
             it(`should keep a focused control at the end of a header wider than the viewport in view (${dir}, scale ${scale})`, async () => {
