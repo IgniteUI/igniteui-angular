@@ -199,6 +199,7 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
     private readonly _headerPosition = signal<IgxTabsHeaderPosition>(IgxTabsHeaderPosition.top);
     private _resizeObserver!: ResizeObserver;
     private _layoutFrame = 0;
+    private _focusFrame = 0;
     private _headersRendered = false;
 
     constructor() {
@@ -247,6 +248,9 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
             this._resizeObserver?.disconnect();
             if (this._layoutFrame) {
                 cancelAnimationFrame(this._layoutFrame);
+            }
+            if (this._focusFrame) {
+                cancelAnimationFrame(this._focusFrame);
             }
         });
     }
@@ -301,10 +305,23 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         // in it, so for a focused control of such a header the control is scrolled into view.
         const target = path[0];
         const viewPortSize = this.getElementSize(this.viewPort.nativeElement);
+        const offset = this.offset;
         if (target instanceof HTMLElement && target !== header && this.getElementSize(header) > viewPortSize) {
             this.scrollToDescendant(target);
         } else {
             this.scrollToHeader(header);
+        }
+
+        // Safari scrolls a focused element that is out of view to the center after focusin, in place
+        // of the scroll above. Scrolling to the offset again in the next frame brings the headers there.
+        if (this.offset !== offset) {
+            this.ngZone.runOutsideAngular(() => {
+                cancelAnimationFrame(this._focusFrame);
+                this._focusFrame = requestAnimationFrame(() => {
+                    this._focusFrame = 0;
+                    this.scrollViewPort();
+                });
+            });
         }
     }
 
