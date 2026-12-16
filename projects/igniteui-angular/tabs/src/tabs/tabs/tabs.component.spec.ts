@@ -2257,6 +2257,39 @@ describe('IgxTabs', () => {
                         expect(tabs.scrollPrevButton.nativeElement.disabled).toBe(false);
                     });
                 });
+
+                it(`should keep a focused shadow-root control in view (${dir}, scale ${scale})`, async () => {
+                    await createTabs(component => {
+                        limitSize(component, 'top', 200);
+                        component.dir.set(dir);
+                        component.items.set([{ id: 1, label: 'A tab whose label is far too long to fit into the header strip at all' }]);
+                    });
+                    host.wrapperDiv.nativeElement.style.transform = `scale(${scale})`;
+                    host.wrapperDiv.nativeElement.style.transformOrigin = '0 0';
+                    const viewPort = tabs.viewPort.nativeElement;
+                    viewPort.style.scrollBehavior = 'auto';
+                    const header = headersOf(tabs)[0];
+                    const control = document.createElement('button');
+                    control.type = 'button';
+                    control.textContent = 'Close';
+                    const shadowHost = document.createElement('span');
+                    shadowHost.style.display = 'contents';
+                    const shadowRoot = shadowHost.attachShadow({ mode: 'open' });
+                    shadowRoot.append(control);
+                    header.append(shadowHost);
+                    await settle();
+                    expect(header.offsetWidth).toBeGreaterThan(viewPort.offsetWidth);
+
+                    control.focus();
+                    await settle();
+
+                    await vi.waitFor(() => {
+                        expect(shadowRoot.activeElement).toBe(control);
+                        expectInView(tabs, control);
+                        expect(tabs.offset).toBe(Math.abs(viewPort.scrollLeft));
+                        expect(tabs.scrollPrevButton.nativeElement.disabled).toBe(false);
+                    });
+                });
             }
         }
 
