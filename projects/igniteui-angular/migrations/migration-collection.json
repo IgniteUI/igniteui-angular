@@ -329,6 +329,11 @@
             "version": "22.4.0",
             "description": "Renames the --igx- CSS custom properties, which the themes no longer read, to --ig-",
             "factory": "./update-22_4_0_css-prefix"
+        },
+        "migration-65": {
+            "version": "22.4.0",
+            "description": "Replaces the removed light-theme(), dark-theme() and design system theme mixins with the theme() include each one made",
+            "factory": "./update-22_4_0_theme-wrappers"
         }
     }
 }
