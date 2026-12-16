@@ -1,11 +1,11 @@
+@use 'sass:map';
 @use '../../themes' as *;
 
+$preset: material-preset(dark);
+
 @include core();
-@include typography(
-    $font-family: $material-typeface,
-    $type-scale: $material-type-scale
-);
+@include typography(map.get($preset, typography)...);
 @include theme(
-    $schema: $dark-material-schema,
+    $schema: map.get($preset, theme, schema),
     $palette: $dark-green-palette,
 );

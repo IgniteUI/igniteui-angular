@@ -17,6 +17,18 @@ All notable changes for each version of this project will be documented in this 
 - `theme()` no longer warns about the components passed in `$exclude`, and `$dropped-themes` is removed. It still warns when a component is held back because another component depends on it.
 - `theme()` declares `--ig-size-small`, `--ig-size-medium` and `--ig-size-large` in its scope, so the component sizes also work in a shadow root, where `@property` has no effect.
 - The theme no longer emits `--sb-size`, which had no effect. `scrollbar-theme()` takes `$sb-width` (`auto`, `thin` or `none`) for the scrollbar width, and its `$sb-size` parameter is deprecated.
+- `igniteui-angular/theming` forwards the preset functions of `igniteui-theming`: `material-preset()`, `bootstrap-preset()`, `fluent-preset()` and `indigo-preset()`. Each one returns the arguments of `typography()` and `theme()` for `light` or `dark`:
+
+  ```scss
+  @use 'sass:map';
+  @use 'igniteui-angular/theming' as *;
+
+  $preset: indigo-preset(dark);
+
+  @include core();
+  @include typography(map.get($preset, typography)...);
+  @include theme(map.get($preset, theme)...);
+  ```
 
 ## 22.4.0
 

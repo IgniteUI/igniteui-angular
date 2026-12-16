@@ -1,11 +1,8 @@
+@use 'sass:map';
 @use '../../themes' as *;
 
+$preset: indigo-preset(light);
+
 @include core();
-@include typography(
-    $font-family: $indigo-typeface,
-    $type-scale: $indigo-type-scale
-);
-@include theme(
-    $schema: $light-indigo-schema,
-    $palette: $light-indigo-palette,
-);
+@include typography(map.get($preset, typography)...);
+@include theme(map.get($preset, theme)...);

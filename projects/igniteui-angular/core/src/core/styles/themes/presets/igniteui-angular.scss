@@ -1,11 +1,8 @@
+@use 'sass:map';
 @use '../../themes' as *;
 
+$preset: material-preset(light);
+
 @include core();
-@include typography(
-    $font-family: $material-typeface,
-    $type-scale: $material-type-scale
-);
-@include theme(
-    $schema: $light-material-schema,
-    $palette: $light-material-palette,
-);
+@include typography(map.get($preset, typography)...);
+@include theme(map.get($preset, theme)...);

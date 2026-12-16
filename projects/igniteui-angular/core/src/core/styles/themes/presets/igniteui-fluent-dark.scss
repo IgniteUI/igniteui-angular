@@ -1,11 +1,8 @@
+@use 'sass:map';
 @use '../../themes' as *;
 
+$preset: fluent-preset(dark);
+
 @include core();
-@include typography(
-    $font-family: $fluent-typeface,
-    $type-scale: $fluent-type-scale
-);
-@include theme(
-    $schema: $dark-fluent-schema,
-    $palette: $dark-fluent-palette,
-);
+@include typography(map.get($preset, typography)...);
+@include theme(map.get($preset, theme)...);
