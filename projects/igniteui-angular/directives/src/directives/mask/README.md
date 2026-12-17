@@ -81,6 +81,13 @@ displayFormat = new DisplayFormatPipe();
 <input type="text" igxInput [igxMask]="'CCCCCC'" [displayValuePipe]="displayFormat"/>
 ```
 
+### Selection on focus and click
+- An empty input selects its whole mask when it takes the focus, from the keyboard, from a click or from code, so typing starts at the first position.
+- An input with a value that takes the focus from the keyboard has its text selected, as a native input does, also when `focusedValuePipe` or `displayValuePipe` changes the text on focus.
+- A click that leaves the caret at the end of the text selects all of the text. A click inside the text of a value places the caret.
+- A readonly input is not affected.
+- `IgxDateTimeEditorDirective` has the same click behavior and also selects its text on each focus.
+
 ### Undo and redo
 The directive writes the value of the input on each edit, which clears the undo history of the browser. It keeps its own history instead.
 
