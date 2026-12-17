@@ -1,0 +1,111 @@
+/* stylelint-disable max-nesting-depth */
+@use 'sass:map';
+@use 'core/src/core/styles/base' as *;
+@use 'core/src/core/styles/themes/scoping' as *;
+@use 'igniteui-theming/sass/themes/schemas' as schemas;
+
+$theme: tooltip-theme($schema: schemas.$light-material-schema);
+$_type-styles: (
+    'material': null,
+    'fluent': null,
+    'bootstrap': null,
+    'indigo': 'subtitle-2',
+);
+
+@include layer(directives) {
+    $transparent-border: rem(4px) solid transparent;
+    $color-border: rem(4px) solid var-get($theme, 'background');
+
+    %tooltip-display {
+        display: flex;
+        align-items: flex-start;
+        text-align: start;
+        background: var-get($theme, 'background');
+        color: var-get($theme, 'text-color');
+        border-radius: var-get($theme, 'border-radius');
+        box-shadow: var-get($theme, 'elevation');
+        padding: pad-block(rem(4px)) pad-inline(rem(8px));
+        gap: rem(8px);
+        min-height: rem(24px);
+        min-width: rem(24px);
+        max-width: rem(200px);
+        width: fit-content;
+
+        igx-tooltip-close-button {
+            display: flex;
+            cursor: default;
+        }
+
+        &:not([data-default]) {
+            max-width: initial;
+        }
+    }
+
+    %arrow--top {
+        border-left: $transparent-border;
+        border-right: $transparent-border;
+        border-top: $color-border;
+    }
+
+    %arrow--bottom {
+        border-left: $transparent-border;
+        border-right: $transparent-border;
+        border-bottom: $color-border;
+    }
+
+    %arrow--left {
+        border-top: $transparent-border;
+        border-bottom: $transparent-border;
+        border-left: $color-border;
+    }
+
+    %arrow--right {
+        border-top: $transparent-border;
+        border-bottom: $transparent-border;
+        border-right: $color-border;
+    }
+
+    %tooltip--hidden {
+        display: none;
+    }
+
+    @each $name, $type-style in $_type-styles {
+        @container style(--ig-theme: #{$name}) {
+            .ig-typography {
+                %tooltip-display {
+                    @if $type-style {
+                        @include type-style($type-style);
+                    } @else {
+                        line-height: rem(16px);
+                        font-size: rem(10px);
+                        font-weight: 600;
+                    }
+                }
+            }
+        }
+    }
+}
+
+@include b(igx-tooltip) {
+    @extend %tooltip-display;
+
+    @include m(top) {
+        @extend %arrow--top;
+    }
+
+    @include m(bottom) {
+        @extend %arrow--bottom;
+    }
+
+    @include m(left) {
+        @extend %arrow--left;
+    }
+
+    @include m(right) {
+        @extend %arrow--right;
+    }
+
+    @include m(hidden) {
+        @extend %tooltip--hidden;
+    }
+}

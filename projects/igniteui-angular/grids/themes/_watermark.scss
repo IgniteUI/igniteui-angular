@@ -1,0 +1,7 @@
+@use 'styles/themes/scoping' as *;
+
+@include layer(base) {
+    igc-trial-watermark::part(link) {
+        font-family: var(--ig-font-family);
+    }
+}

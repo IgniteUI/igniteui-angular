@@ -1,13 +1,5 @@
-@use '../components/button/button-theme' as *;
 @use '../components/dock-manager/dock-manager-theme' as *;
-@use '../components/icon-button/icon-button-theme' as *;
-@use '../components/label/label-theme' as *;
-@use '../components/tooltip/tooltip-theme' as *;
 
 @mixin typography() {
-    @include button-typography();
     @include dock-manager-typography();
-    @include icon-button-typography();
-    @include label-typography();
-    @include tooltip-typography();
 }

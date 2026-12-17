@@ -1,0 +1,63 @@
+@use 'sass-true' as *;
+@use '../components' as *;
+
+@include describe('Deprecated typography mixins') {
+    @include it('should keep the type styles of button-typography()') {
+        @include assert() {
+            @include output($selector: false) {
+                @include button-typography();
+            }
+
+            @include contains($selector: false) {
+                .igx-button {
+                    font-size: var(--ig-button-font-size);
+                    text-align: center;
+                }
+            }
+        }
+    }
+
+    @include it('should keep the type styles of icon-button-typography()') {
+        @include assert() {
+            @include output($selector: false) {
+                @include icon-button-typography();
+            }
+
+            @include contains($selector: false) {
+                .igx-icon-button {
+                    font-size: var(--ig-button-font-size);
+                    text-align: center;
+                }
+            }
+        }
+    }
+
+    @include it('should keep the type styles of label-typography()') {
+        @include assert() {
+            @include output($selector: false) {
+                @include label-typography();
+            }
+
+            @include contains($selector: false) {
+                [igxLabel]:where(:not(.igx-button)) {
+                    font-size: var(--ig-subtitle-1-font-size);
+                    margin: 0;
+                }
+            }
+        }
+    }
+
+    @include it('should keep the type styles of tooltip-typography()') {
+        @include assert() {
+            @include output($selector: false) {
+                @include tooltip-typography();
+            }
+
+            @include contains($selector: false) {
+                .igx-tooltip {
+                    font-weight: 600;
+                }
+            }
+        }
+    }
+}

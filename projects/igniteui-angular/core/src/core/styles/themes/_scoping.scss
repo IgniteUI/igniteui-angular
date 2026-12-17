@@ -5,8 +5,29 @@
 @use 'igniteui-theming/sass/bem' as *;
 @use 'igniteui-theming/sass/themes/functions' as *;
 @use 'igniteui-theming/sass/themes/mixins' as *;
+@use 'igniteui-theming/sass/utils/meta' as ig-meta;
 @forward 'igniteui-theming/sass/themes';
 @forward 'igniteui-theming/sass/bem' hide block;
+
+/// The cascade layers, in order, without the `ig.` prefix. Directive styles come before the
+/// component styles, so a component overrides a directive whatever the order the stylesheets load in.
+/// @access private
+$layers: (reset, directives, base, material, fluent, bootstrap, indigo, derived);
+
+/// Declares the order of the cascade layers once per stylesheet, at its root.
+/// Layer order is set by first appearance, so every stylesheet that can load first declares it.
+/// @access private
+@mixin layer-order() {
+    @include ig-meta.once('igniteui-angular.layer-order') {
+        $_names: ();
+
+        @each $name in $layers {
+            $_names: list.append($_names, 'ig.' + $name, comma);
+        }
+
+        @layer #{$_names};
+    }
+}
 
 /// Wraps the passed content in the `ig.`-prefixed cascade layer with the given name.
 /// @access private
@@ -14,6 +35,8 @@
 /// @content The declarations to emit inside the layer.
 @mixin layer($name) {
     $_layer: 'ig.' + $name;
+
+    @include layer-order();
 
     @layer #{$_layer} {
         @content;
@@ -132,8 +155,8 @@
 /// component live in its own `*.component.scss`; this only declares the tokens
 /// the structural rules consume.
 /// @access private
-/// @param {String} $selector - The component block selector, e.g. 'igx-avatar'.
-/// @param {String} $key - The component's schema key in `$schema`, e.g. 'avatar'.
+/// @param {String} $selector - The component block, e.g. 'igx-avatar', or a directive's selector, e.g. '[igxRipple]'.
+/// @param {String | List} $key - The component's schema key in `$schema`, e.g. 'avatar', or the keys of a nested schema, e.g. (button, flat).
 /// @param {Map} $schema - The active theme schema (light/dark + design system).
 /// @requires {function} digest-schema
 /// @requires {mixin} tokens
@@ -141,10 +164,15 @@
 @mixin component-tokens($selector, $key, $schema) {
     $_theme: map.get($schema, '_meta', 'theme');
     $_variant: map.get($schema, '_meta', 'variant');
+    $_tokens: digest-schema(map.get($schema, $key...));
 
     @include themed($_theme, $_variant) {
-        @include b($selector) {
-            @include tokens(digest-schema(map.get($schema, $key)), $mode: 'scoped');
+        @if string.index($selector, 'igx-') == 1 {
+            @include b($selector) {
+                @include tokens($_tokens, $mode: 'scoped');
+            }
+        } @else {
+            @include tokens($_tokens, $mode: 'scoped', $scope: $selector);
         }
     }
 }

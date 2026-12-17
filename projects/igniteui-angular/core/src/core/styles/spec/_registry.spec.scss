@@ -7,7 +7,7 @@
 
 // Each entity and the components that render it.
 $rendered-by: (
-    // Structural styles come from theme()
+    // Structural styles come from the directives
     igx-label: (
         igx-input-group,
         igx-combo,
@@ -91,6 +91,12 @@ base.$components: ();
             }
 
             @include assert-equal($missing, (), 'Missing dependents: #{meta.inspect($missing)}');
+        }
+    }
+
+    @each $directive in (igx-button, igx-icon-button, igx-ripple, igx-highlight, igx-label, igx-tooltip, ig-scrollbar, igc-trial-watermark) {
+        @include it('should register #{$directive} for $exclude') {
+            @include assert-equal(map.has-key(base.$components, $directive), true);
         }
     }
 

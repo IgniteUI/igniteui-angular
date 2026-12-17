@@ -130,9 +130,7 @@ $_shared-parts: (palette, elevations, markers);
         $excluded-components: is-component($excluded-components);
     }
 
-    @at-root (without: all) {
-        @layer ig.reset, ig.base, ig.#{$theme}, ig.derived;
-    }
+    @include std.layer-order();
 
     // Component tokens — emitted once per theme, gated by $exclude so a
     // consumer that only uses a handful of components isn't paying for the
@@ -355,36 +353,14 @@ $_shared-parts: (palette, elevations, markers);
     }
 
     @if is-used('igx-ripple', $exclude) {
-        $ripple-theme-map: ripple-theme(
-            $schema: $schema,
-        );
-        $ripple-theme-map: meta.call($theme-handler, $ripple-theme-map);
-        @include ripple($ripple-theme-map);
+        @include std.component-tokens('[igxRipple]', 'ripple', $schema);
     }
 
     @if is-used('igx-button', $exclude) {
-        $flat-theme-map: flat-button-theme(
-            $schema: $schema,
-        );
-
-        $contained-theme-map: contained-button-theme(
-            $schema: $schema,
-        );
-
-        $outlined-theme-map: outlined-button-theme(
-            $schema: $schema,
-        );
-
-        $fab-theme-map: fab-button-theme(
-            $schema: $schema,
-        );
-
-        @include button(
-            $flat: meta.call($theme-handler, $flat-theme-map),
-            $contained: meta.call($theme-handler, $contained-theme-map),
-            $outlined: meta.call($theme-handler, $outlined-theme-map),
-            $fab:meta.call($theme-handler, $fab-theme-map)
-        );
+        @include std.component-tokens('[igxButton="flat"], .igx-button--flat', (button, flat), $schema);
+        @include std.component-tokens('[igxButton="contained"], .igx-button--contained', (button, contained), $schema);
+        @include std.component-tokens('[igxButton="outlined"], .igx-button--outlined', (button, outlined), $schema);
+        @include std.component-tokens('[igxButton="fab"], .igx-button--fab', (button, fab), $schema);
     }
 
     @if is-used('data-chart', $exclude) {
@@ -527,39 +503,18 @@ $_shared-parts: (palette, elevations, markers);
     }
 
     @if is-used('igx-highlight', $exclude) {
-        $highlight-theme-map: highlight-theme(
-            $schema: $schema,
-        );
-        $highlight-theme-map: meta.call($theme-handler, $highlight-theme-map);
-        @include highlight($highlight-theme-map);
+        @include std.component-tokens('igx-highlight', 'highlight', $schema);
     }
 
     @if is-used('igx-icon-button', $exclude) {
-        $flat-theme-map: flat-icon-button-theme(
-            $schema: $schema,
-        );
-
-        $contained-theme-map: contained-icon-button-theme(
-            $schema: $schema,
-        );
-
-        $outlined-theme-map: outlined-icon-button-theme(
-            $schema: $schema,
-        );
-
-        @include icon-button(
-            $flat: meta.call($theme-handler, $flat-theme-map),
-            $contained: meta.call($theme-handler, $contained-theme-map),
-            $outlined: meta.call($theme-handler, $outlined-theme-map),
-        );
+        @include std.component-tokens('[igxIconButton="flat"], .igx-icon-button--flat', (icon-button, flat), $schema);
+        @include std.component-tokens('[igxIconButton="contained"], .igx-icon-button--contained', (icon-button, contained), $schema);
+        @include std.component-tokens('[igxIconButton="outlined"], .igx-icon-button--outlined', (icon-button, outlined), $schema);
     }
 
     @if is-used('igx-label', $exclude) {
-        $label-theme-map: label-theme(
-            $schema: $schema,
-        );
-        $label-theme-map: meta.call($theme-handler, $label-theme-map);
-        @include label($label-theme-map);
+        // igxButton has an igxLabel input of its own, so keep label styles off buttons.
+        @include std.component-tokens('[igxLabel]:where(:not(.igx-button))', 'label', $schema);
     }
 
     @if is-used('igx-overlay', $exclude) {
@@ -579,11 +534,7 @@ $_shared-parts: (palette, elevations, markers);
     }
 
     @if is-used('igx-tooltip', $exclude) {
-        $tooltip-theme-map: tooltip-theme(
-            $schema: $schema,
-        );
-        $tooltip-theme-map: meta.call($theme-handler, $tooltip-theme-map);
-        @include tooltip($tooltip-theme-map);
+        @include std.component-tokens('igx-tooltip', 'tooltip', $schema);
     }
 
     @if is-used('igc-trial-watermark', $exclude) {

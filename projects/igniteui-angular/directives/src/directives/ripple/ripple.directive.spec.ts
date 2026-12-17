@@ -5,6 +5,9 @@ import { IgxRippleDirective } from './ripple.directive';
 import { IgxButtonDirective } from '../button/button.directive';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
+const hasStyle = (selector: string) =>
+    document.adoptedStyleSheets.some(sheet => Array.from(sheet.cssRules).some(rule => rule.cssText.includes(selector)));
+
 describe('IgxRipple', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -27,6 +30,14 @@ describe('IgxRipple', () => {
 
         expect(rippleDirective).toBeTruthy();
         expect(button.nativeElement).toBeTruthy();
+    });
+
+    it('Should keep its styles in the document after the last ripple is destroyed', () => {
+        const fixture = TestBed.createComponent(RippleButtonComponent);
+        fixture.detectChanges();
+        fixture.destroy();
+
+        expect(hasStyle('.igx-ripple__inner')).toBe(true);
     });
 
     it('Should not affect host element size when ripple is triggered without CSS styles', () => {

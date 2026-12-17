@@ -4,9 +4,12 @@ import {
     Renderer2,
     AfterViewInit,
 } from '@angular/core';
-import { OverlaySettings, PlatformUtil } from 'igniteui-angular/core';
+import { IgxStylesRegistrar, OverlaySettings, PlatformUtil } from 'igniteui-angular/core';
 import { IgxToggleDirective } from '../toggle/toggle.directive';
 import { IgxTooltipTargetDirective } from './tooltip-target.directive';
+import { TOOLTIP_CSS } from './tooltip.styles';
+
+const STYLES_ID = Symbol('igx-tooltip');
 
 let NEXT_ID = 0;
 /**
@@ -116,6 +119,13 @@ export class IgxTooltipDirective extends IgxToggleDirective implements AfterView
     private _role: 'tooltip' | 'status' = 'tooltip';
     private _renderer = inject(Renderer2);
     private _platformUtil = inject(PlatformUtil);
+    private _styles = inject(IgxStylesRegistrar);
+
+    /** @hidden */
+    public override ngOnInit(): void {
+        super.ngOnInit();
+        this._styles.register(STYLES_ID, TOOLTIP_CSS, this.element);
+    }
 
     /** @hidden */
     public ngAfterViewInit(): void {

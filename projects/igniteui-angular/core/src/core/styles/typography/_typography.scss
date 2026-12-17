@@ -13,6 +13,7 @@
 @use 'igniteui-theming/sass/typography' as theming;
 @use 'igniteui-theming/sass/typography/presets' as presets;
 @use 'igniteui-theming/sass/typography/charts' as *;
+@use '../themes/scoping';
 
 @mixin _component-typography($type-scale, $exclude) {
     font-family: var(--ig-font-family);
@@ -55,7 +56,7 @@
     $_scope: if(sass(is-root() or is-host()): '.ig-typography'; else: '&');
 
     #{$_scope} {
-        @layer ig.base {
+        @include scoping.layer(base) {
             @include _component-typography($type-scale, $exclude);
         }
     }
