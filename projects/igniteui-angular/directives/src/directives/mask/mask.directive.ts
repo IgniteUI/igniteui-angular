@@ -46,7 +46,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public set mask(val: string) {
         // B.P. 9th June 2021 #7490
         if (val !== this._mask) {
-            const cleanInputValue = this.maskParser.parseValueFromMask(this.inputValue, this.maskOptions);
+            const cleanInputValue = this.maskParser.parseValueFromMask(this.toMaskedText(this.inputValue), this.maskOptions);
             this.setPlaceholder(val);
             this._mask = val;
             this.updateInputValue(cleanInputValue);
@@ -198,6 +198,8 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     private _historyCommandSelection: MaskSelection | null = null;
     /** The selection when an IME composition began. The composition replaces it. */
     private _compositionSelection: MaskSelection | null = null;
+    /** The text with the mask that the display pipe was given, and the text that the pipe returned. */
+    private _displayed: { masked: string; text: string } | null = null;
 
     /**
      * The last edit, when it changed no text and so was not recorded. A subclass whose value holds more
@@ -409,7 +411,9 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
             return;
         }
         this._focused = true;
-        this.showMask(this.inputValue);
+        this.showMask(this.toMaskedText(this.inputValue));
+        // The input shows the mask now. A typed text that equals the result of the pipe is not that result.
+        this._displayed = null;
         // The history survives a blur as long as the focus brings the same text back.
         this.history.resync(this.inputValue);
     }
@@ -467,10 +471,11 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public writeValue(value: string): void {
         this.history.clear();
 
-
         this.inputValue = value ? this.maskParser.applyMask(value, this.maskOptions) : '';
         if (this.displayValuePipe) {
-            this.inputValue = this.displayValuePipe.transform(this.inputValue);
+            this.showDisplayText(this.inputValue);
+        } else {
+            this._displayed = null;
         }
 
         this._dataValue = this.includeLiterals ? this.inputValue : value;
@@ -581,6 +586,9 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
             this.showMask(value);
         } else if (!this.displayValuePipe) {
             this.inputValue = this.inputValue ? this.maskParser.applyMask(value, this.maskOptions) : '';
+        } else if (this._displayed && this.inputValue === this._displayed.text) {
+            // The input keeps the text of the display pipe. The next focus shows the value in the new mask.
+            this._displayed = { masked: value ? this.maskParser.applyMask(value, this.maskOptions) : '', text: this.inputValue };
         }
     }
 
@@ -638,10 +646,31 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
 
     private showDisplayValue(value: string) {
         if (this.displayValuePipe) {
-            this.inputValue = this.displayValuePipe.transform(value);
-        } else if (value === this.maskParser.applyMask(null!, this.maskOptions)) {
+            // An input that still shows the result of the pipe, such as a readonly one, is not given to the pipe again.
+            this.showDisplayText(this.toMaskedText(value));
+            return;
+        }
+
+        this._displayed = null;
+        if (value === this.maskParser.applyMask(null!, this.maskOptions)) {
             this.inputValue = '';
         }
+    }
+
+    /** Shows `masked` through the display pipe and keeps both texts for the next focus. */
+    private showDisplayText(masked: string): void {
+        this.inputValue = this.displayValuePipe!.transform(masked);
+        this._displayed = { masked, text: this.inputValue };
+    }
+
+    /**
+     * Returns the text with the mask that `text` stands for. The result of the display pipe is neither a text
+     * with the mask nor a raw value, so the mask can't read it. While the input shows that result and
+     * no focused pipe is there to read it, this is the text that the pipe was given.
+     */
+    private toMaskedText(text: string): string {
+        const displayed = this._displayed;
+        return displayed && !this.focusedValuePipe && text === displayed.text ? displayed.masked : text;
     }
 }
 

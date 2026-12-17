@@ -14,7 +14,9 @@ The following built-in mask rules should be supported:
     &: any keyboard character (excluding space).
     C: any keyboard character.
 
-Static symbols (literals) in the mask pattern are also supported.
+Static symbols (literals) in the mask pattern are also supported. A literal is told by its position in the mask, so the same character can be typed in an editable position: with the mask `+1 (000) 000-0000`, the typed `5551234567` is shown as `+1 (555) 123-4567` and the raw value is `5551234567`.
+
+A value set from code is read as a text with the mask when it has the length of the mask and each literal in its place, such as `+1 (555) 123-4567`. Any other value is read as the raw value and fills the editable positions in order.
 
 The rules that take a digit (`0`, `9`, `#`, `A` and `a`) also take the digits of other numbering systems, for example `٣` (Arabic-Indic), `३` (Devanagari) or `３` (full-width). The mask converts them to the digits 0-9 in typed text, in pasted text and in a value set from code. With the mask `000`, the text `٣٤٥` becomes `345`.
 
