@@ -326,9 +326,9 @@
             "factory": "./update-22_3_0_palette-generator"
         },
         "migration-64": {
-            "version": "23.0.0",
+            "version": "22.4.0",
             "description": "Renames the --igx- CSS custom properties, which the themes no longer read, to --ig-",
-            "factory": "./update-23_0_0_css-prefix"
+            "factory": "./update-22_4_0_css-prefix"
         }
     }
 }

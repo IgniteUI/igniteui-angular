@@ -6,7 +6,7 @@ import type {
 } from '@angular-devkit/schematics';
 import { SKIPPED_STYLE_DIRS, UpdateChanges } from '../common/UpdateChanges';
 
-const version = '23.0.0';
+const version = '22.4.0';
 
 const PREFIX = /--igx-/g;
 
