@@ -337,7 +337,9 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
     }
 
     private stopFocusScrollRestore(): void {
-        cancelAnimationFrame(this._focusFrame);
+        if (this._focusFrame) {
+            cancelAnimationFrame(this._focusFrame);
+        }
         this._focusFrame = 0;
         clearTimeout(this._focusScrollTimer);
         this._focusScrollTimer = undefined;
