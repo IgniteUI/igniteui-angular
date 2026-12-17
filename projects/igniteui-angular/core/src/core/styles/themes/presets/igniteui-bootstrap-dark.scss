@@ -1,11 +1,8 @@
+@use 'sass:map';
 @use '../../themes' as *;
 
+$preset: bootstrap-preset(dark);
+
 @include core();
-@include typography(
-    $font-family: $bootstrap-typeface,
-    $type-scale: $bootstrap-type-scale
-);
-@include theme(
-    $schema: $dark-bootstrap-schema,
-    $palette: $dark-bootstrap-palette,
-);
+@include typography(map.get($preset, typography)...);
+@include theme(map.get($preset, theme)...);
