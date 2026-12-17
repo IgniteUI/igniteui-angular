@@ -51,6 +51,9 @@ export type IgxTabsHeaderPosition = (typeof IgxTabsHeaderPosition)[keyof typeof 
 /** @hidden */
 let NEXT_TAB_ID = 0;
 
+/** Time in ms without a scroll event, after which the headers are taken to have stopped scrolling. */
+const FOCUS_SCROLL_SETTLE_TIME = 100;
+
 /**
  * Tabs component is used to organize or switch between similar data sets.
  *
@@ -200,6 +203,9 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
     private _resizeObserver!: ResizeObserver;
     private _layoutFrame = 0;
     private _focusFrame = 0;
+    private _focusScrollTimer: ReturnType<typeof setTimeout> | undefined;
+    private _focusScrollListener: (() => void) | null = null;
+    private _pointerFocus = false;
     private _headersRendered = false;
 
     constructor() {
@@ -249,9 +255,7 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
             if (this._layoutFrame) {
                 cancelAnimationFrame(this._layoutFrame);
             }
-            if (this._focusFrame) {
-                cancelAnimationFrame(this._focusFrame);
-            }
+            this.stopFocusScrollRestore();
         });
     }
 
@@ -289,6 +293,15 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
     }
 
     /** @hidden @internal */
+    public onViewPortPointerDown(): void {
+        // A press focuses the element under the pointer, and the browser does not scroll to it.
+        // Scrolling the headers then would move the element away from the pointer before the
+        // release, so that the click does not happen. The press is over in the next task.
+        this._pointerFocus = true;
+        this.ngZone.runOutsideAngular(() => setTimeout(() => this._pointerFocus = false));
+    }
+
+    /** @hidden @internal */
     public onHeaderFocusIn(event: FocusEvent): void {
         // Focusing a header that is out of view lets the browser scroll the viewport, which leaves
         // the tracked offset behind. Scrolling to the header brings the offset, the scroll position
@@ -297,7 +310,7 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         const header = this.items
             .map(item => item.headerComponent.nativeElement)
             .find(element => path.includes(element));
-        if (!header) {
+        if (!header || this._pointerFocus) {
             return;
         }
 
@@ -305,24 +318,13 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         // in it, so for a focused control of such a header the control is scrolled into view.
         const target = path[0];
         const viewPortSize = this.getElementSize(this.viewPort.nativeElement);
-        const offset = this.offset;
-        if (target instanceof HTMLElement && target !== header && this.getElementSize(header) > viewPortSize) {
+        if (target instanceof Element && target !== header && this.getElementSize(header) > viewPortSize) {
             this.scrollToDescendant(target);
         } else {
             this.scrollToHeader(header);
         }
 
-        // Safari scrolls a focused element that is out of view to the center after focusin, in place
-        // of the scroll above. Scrolling to the offset again in the next frame brings the headers there.
-        if (this.offset !== offset) {
-            this.ngZone.runOutsideAngular(() => {
-                cancelAnimationFrame(this._focusFrame);
-                this._focusFrame = requestAnimationFrame(() => {
-                    this._focusFrame = 0;
-                    this.scrollViewPort();
-                });
-            });
-        }
+        this.restoreOffsetAfterFocusScroll();
     }
 
     /** @hidden */
@@ -446,8 +448,47 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         this.updateScrollButtons();
     }
 
+    /**
+     * Safari scrolls a focused element to the center or to an edge after focusin, in place of the
+     * scroll of the headers, also when the offset does not change. With smooth scrolling, that scroll
+     * can start after the next frame and last for several frames. Scrolling to the offset again in
+     * the next frame, and again once the headers stop scrolling, brings the headers there.
+     */
+    private restoreOffsetAfterFocusScroll(): void {
+        this.ngZone.runOutsideAngular(() => {
+            this.stopFocusScrollRestore();
+
+            this._focusFrame = requestAnimationFrame(() => {
+                this._focusFrame = 0;
+                this.scrollViewPort();
+            });
+
+            const viewPort = this.viewPort.nativeElement;
+            const restoreWhenStopped = () => {
+                clearTimeout(this._focusScrollTimer);
+                this._focusScrollTimer = setTimeout(() => {
+                    this.stopFocusScrollRestore();
+                    this.scrollViewPort();
+                }, FOCUS_SCROLL_SETTLE_TIME);
+            };
+            viewPort.addEventListener('scroll', restoreWhenStopped, { passive: true });
+            this._focusScrollListener = () => viewPort.removeEventListener('scroll', restoreWhenStopped);
+            // Started without a scroll event too, so that it ends when the headers do not scroll
+            restoreWhenStopped();
+        });
+    }
+
+    private stopFocusScrollRestore(): void {
+        cancelAnimationFrame(this._focusFrame);
+        this._focusFrame = 0;
+        clearTimeout(this._focusScrollTimer);
+        this._focusScrollTimer = undefined;
+        this._focusScrollListener?.();
+        this._focusScrollListener = null;
+    }
+
     /** Scrolls the headers just enough to bring an element inside a header into view. */
-    private scrollToDescendant(element: HTMLElement): void {
+    private scrollToDescendant(element: Element): void {
         // Measured against the headers wrapper like the headers are, so that the scroll position does not matter
         const rect = element.getBoundingClientRect();
         const wrapperElement = this.itemsWrapper.nativeElement;

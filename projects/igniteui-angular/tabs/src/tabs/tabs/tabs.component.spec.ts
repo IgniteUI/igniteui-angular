@@ -21,6 +21,7 @@ import { IgxTabContentComponent } from './content/tab-content.component';
 import { RoutingTestGuard } from '../../../../test-utils/routing-test-guard.spec';
 import { RoutingView1Component, RoutingView2Component, RoutingView3Component, RoutingView4Component, RoutingView5Component } from '../../../../test-utils/routing-view-components.spec';
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 const KEY_RIGHT_EVENT = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
 const KEY_LEFT_EVENT = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true });
@@ -102,7 +103,7 @@ const expectIndicatorAt = (tabs: IgxTabsComponent, header: HTMLElement, position
     }
 };
 
-const expectInView = (tabs: IgxTabsComponent, element: HTMLElement) => {
+const expectInView = (tabs: IgxTabsComponent, element: Element) => {
     const viewPort = rectOf(tabs.viewPort.nativeElement);
     const rect = rectOf(element);
     expect(rect.top).toBeGreaterThanOrEqual(viewPort.top - 1);
@@ -1728,6 +1729,80 @@ describe('IgxTabs', () => {
         expect(viewPort.scrollLeft).toBeLessThan(secondHeader.offsetLeft);
     });
 
+    it('should scroll back from the focused header after the browser centers it with smooth scrolling.', async () => {
+        const fixture = TestBed.createComponent(TabsContactsComponent);
+        const tabs = fixture.componentInstance.tabs;
+        const viewPort = tabs.viewPort.nativeElement;
+        fixture.componentInstance.wrapperDiv.nativeElement.style.width = '260px';
+        fixture.detectChanges();
+        // The header widths change when the theme font loads.
+        await document.fonts.ready;
+        await wait();
+        // The theme scrolls the headers smoothly.
+        expect(getComputedStyle(viewPort).scrollBehavior).toBe('smooth');
+        const prevButton = tabs.scrollPrevButton.nativeElement;
+        const nextButton = tabs.scrollNextButton.nativeElement;
+
+        while (!nextButton.disabled) {
+            nextButton.click();
+        }
+        await vi.waitFor(() => expect(viewPort.scrollLeft).toBe(tabs.offset));
+
+        // With smooth scrolling, Safari can start its scroll to the center of a focused header that is
+        // out of view after the next frame, and that scroll lasts for several frames.
+        const secondHeader = tabs.items.get(1).headerComponent.nativeElement;
+        secondHeader.focus();
+        const centered = Math.round(secondHeader.offsetLeft - (viewPort.offsetWidth - secondHeader.offsetWidth) / 2);
+        expect(centered).toBeGreaterThan(0);
+        requestAnimationFrame(() => requestAnimationFrame(() => viewPort.scrollTo({ left: centered, behavior: 'smooth' })));
+        await wait(100);
+
+        await vi.waitFor(() => {
+            expect(tabs.offset).toBe(secondHeader.offsetLeft);
+            expect(viewPort.scrollLeft).toBe(tabs.offset);
+        }, { timeout: 2000 });
+
+        prevButton.click();
+        await vi.waitFor(() => expect(viewPort.scrollLeft).toBeLessThan(secondHeader.offsetLeft), { timeout: 2000 });
+    });
+
+    it('should click a control in a header that is partly out of view.', async () => {
+        const fixture = TestBed.createComponent(TabsContactsComponent);
+        const tabs = fixture.componentInstance.tabs;
+        const viewPort = tabs.viewPort.nativeElement;
+        fixture.componentInstance.wrapperDiv.nativeElement.style.width = '260px';
+        viewPort.style.scrollBehavior = 'auto';
+        fixture.detectChanges();
+        await document.fonts.ready;
+        await wait();
+
+        const header = tabs.items.get(1).headerComponent.nativeElement;
+        const control = document.createElement('button');
+        control.type = 'button';
+        control.style.width = '12px';
+        control.style.height = '12px';
+        control.style.padding = '0';
+        const onClick = vi.fn();
+        control.addEventListener('click', onClick);
+        header.append(control);
+        await wait();
+
+        // The start of the header is out of view and the control at its end is in view.
+        tabs.offset = header.offsetLeft + 40;
+        viewPort.scrollLeft = tabs.offset;
+        await wait();
+        expect(viewPort.scrollLeft).toBe(tabs.offset);
+        expectInView(tabs, control);
+        const offset = tabs.offset;
+
+        await userEvent.click(control);
+        await wait();
+
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(viewPort.scrollLeft).toBe(tabs.offset);
+        expect(tabs.offset).toBeLessThanOrEqual(offset);
+    });
+
     it('should keep the scroll buttons when a single remaining tab still overflows.', async () => {
         const fixture = TestBed.createComponent(TabsContactsComponent);
         const tabs = fixture.componentInstance.tabs;
@@ -2269,6 +2344,52 @@ describe('IgxTabs', () => {
                 });
             }
         }
+
+        it('should keep a focused SVG control at the end of a header wider than the viewport in view', async () => {
+            await createTabs(component => {
+                limitSize(component, 'top', 200);
+                component.items.set([{ id: 1, label: 'A tab whose label is far too long to fit into the header strip at all' }]);
+            });
+            const viewPort = tabs.viewPort.nativeElement;
+            viewPort.style.scrollBehavior = 'auto';
+            const header = headersOf(tabs)[0];
+            const control = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            control.setAttribute('tabindex', '0');
+            control.setAttribute('width', '16');
+            control.setAttribute('height', '16');
+            header.append(control);
+            await settle();
+            expect(header.offsetWidth).toBeGreaterThan(viewPort.offsetWidth);
+
+            control.focus();
+            await settle();
+
+            await vi.waitFor(() => {
+                expect(document.activeElement).toBe(control);
+                expectInView(tabs, control);
+                expect(tabs.offset).toBe(viewPort.scrollLeft);
+            });
+        });
+
+        it('should scroll back to the offset after the browser scrolls a focused header that is in place', async () => {
+            await createTabs(component => {
+                limitSize(component, 'top', 200);
+                component.items.set([{ id: 1, label: 'A tab whose label is far too long to fit into the header strip at all' }]);
+            });
+            const viewPort = tabs.viewPort.nativeElement;
+            viewPort.style.scrollBehavior = 'auto';
+            const header = headersOf(tabs)[0];
+            expect(header.offsetWidth).toBeGreaterThan(viewPort.offsetWidth);
+            expect(tabs.offset).toBe(0);
+
+            // Safari scrolls a focused element wider than the viewport after focusin,
+            // also when the headers are already at the offset.
+            header.focus();
+            viewPort.scrollLeft = 40;
+
+            await vi.waitFor(() => expect(viewPort.scrollLeft).toBe(0));
+            expect(tabs.offset).toBe(0);
+        });
 
         it('should align a column of headers vertically with tabAlignment', async () => {
             // No icons, which change the header heights when the icon font loads
