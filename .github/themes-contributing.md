@@ -25,9 +25,6 @@ projects/igniteui-angular/core/src/core/styles/
     _core.scss                  ← core() mixin: @use + @include every *-component mixin
     generators/
       _base.scss                ← theme() mixin: calls every *-theme() function (defines the material theme)
-      _bootstrap.scss           ← bootstrap-light-theme() / bootstrap-dark-theme()
-      _fluent.scss              ← fluent-light-theme() / fluent-dark-theme()
-      _indigo.scss              ← indigo-light-theme() / indigo-dark-theme()
     presets/                    ← compilable entry-point SCSS files (one per variant)
   spec/                         ← sass-true unit tests
 ```
