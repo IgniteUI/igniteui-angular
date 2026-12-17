@@ -1,0 +1,21 @@
+@use 'sass-true' as *;
+@use 'igniteui-theming/sass/utils/meta' as ig-meta;
+@use '../themes' as *;
+
+@include describe('core()') {
+    @include it('should emit the core styles') {
+        @include ig-meta.once-reset();
+
+        @include assert() {
+            @include output($selector: false) {
+                @include core($print-layout: false);
+            }
+
+            @include contains($selector: false) {
+                [hidden] {
+                    display: none !important;
+                }
+            }
+        }
+    }
+}

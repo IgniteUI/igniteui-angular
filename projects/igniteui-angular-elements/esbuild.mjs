@@ -11,7 +11,9 @@ const config = {
     external: ['lit', 'igniteui-i18n-core'],
     target: 'es2022',
     metafile: true,
-    treeShaking: true
+    treeShaking: true,
+    // The minified html2canvas code repeats a case clause.
+    logOverride: { 'duplicate-case': 'silent' }
 };
 
 console.info(await esbuild.analyzeMetafile((await esbuild.build(config)).metafile));

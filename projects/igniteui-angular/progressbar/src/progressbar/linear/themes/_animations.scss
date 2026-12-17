@@ -1,8 +1,8 @@
 @use 'sass:map';
 
 @mixin striped-gradient($variant: default, $gradient-orientation, $stripe-color) {
-    $fill-color-default: if($variant == 'indigo', transparent, $stripe-color);
-    $stripes-color: if($variant == 'indigo', $stripe-color, transparent);
+    $fill-color-default: if(sass($variant == 'indigo'): transparent; else: $stripe-color);
+    $stripes-color: if(sass($variant == 'indigo'): $stripe-color; else: transparent);
 
     & {
         background-image: repeating-linear-gradient(

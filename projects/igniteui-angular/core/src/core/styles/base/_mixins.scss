@@ -20,8 +20,8 @@
 /// @param {List} $deps - A list of all components the component depends on.
 @mixin register-component($name, $deps: ()) {
     $component: map.get($components, $name);
-    $deps: if($component, map.get($component, 'deps'), $deps);
-    $usedBy: if($component, map.get($component, 'usedBy'), ());
+    $deps: if(sass($component): map.get($component, 'deps'); else: $deps);
+    $usedBy: if(sass($component): map.get($component, 'usedBy'); else: ());
 
     $components: map.merge($components, (
         #{$name}: (
@@ -86,8 +86,8 @@
 /// @param {string} $prefix - A prefix to be attached to the name and variant string.
 /// @param {string} $prefix - A suffix to be attached to the name and variant string.
 @mixin gen-color-class($name, $variant, $prefix, $suffix) {
-    $prefix: if($prefix, '#{$prefix}-', '');
-    $suffix: if($suffix, '-#{$suffix}', '');
+    $prefix: if(sass($prefix): '#{$prefix}-'; else: '');
+    $suffix: if(sass($suffix): '-#{$suffix}'; else: '');
     $_name: '' + $name;
 
     .#{$prefix}#{$_name}-#{$variant}#{$suffix} {

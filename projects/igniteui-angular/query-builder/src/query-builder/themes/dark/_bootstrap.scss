@@ -9,7 +9,7 @@ $theme-variant: 'dark';
 @include themed-block(igx-filter-tree, bootstrap, dark) {
     @include e(button, $m: 'and') {
         &[igxButton='flat'] {
-            $bootstrap-foreground-lightness: if($theme-variant == 'light', 34%, 78%);
+            $bootstrap-foreground-lightness: if(sass($theme-variant == 'light'): 34%; else: 78%);
 
             --icon-color-hover: hsl(from #{var-get($theme, 'color-expression-group-and')} h s #{$bootstrap-foreground-lightness} / 1);
             --focus-foreground: hsl(from #{var-get($theme, 'color-expression-group-and')} h s #{$bootstrap-foreground-lightness} / 1);
