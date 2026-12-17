@@ -17,6 +17,8 @@
 
 VS Code, Claude Code and GitHub Copilot read the servers from `.mcp.json` in the workspace root.
 
+Antigravity reads them from `.agents/mcp_config.json`, where `ai-config` writes the `igniteui-cli` and `igniteui-theming` entries in the Cursor format: `command` and `args`, no `type`. Add `playwright` there the same way; see [Antigravity](#antigravity-agentsmcp_configjson) below. This file has no Figma entry for Antigravity, because Antigravity's format for an HTTP server is not confirmed here.
+
 ---
 
 ## 1. Figma MCP
@@ -128,7 +130,7 @@ Check that the Figma tools (`figma_get_metadata`, `figma_get_design_context`, �
 
 ## 2. Ignite UI CLI MCP (`igniteui-cli`)
 
-> **Projects created with `npx igniteui-cli new` already have this configured.** `npx igniteui-cli new` runs the same setup as `ai-config`: it adds both `igniteui-cli` and `igniteui-theming` to the config file of the assistant chosen with `--assistants` (`.mcp.json` by default). For existing projects that lack this config, run:
+> **Projects created with `npx igniteui-cli new` already have this configured.** `npx igniteui-cli new` runs the same setup as `ai-config`: it adds both `igniteui-cli` and `igniteui-theming` to the config file of the assistant chosen with `--assistants` (`.mcp.json` by default; `antigravity` writes `.agents/mcp_config.json` and `.gemini/settings.json`). For existing projects that lack this config, run:
 >
 > ```bash
 > npx -y igniteui-cli ai-config
@@ -306,7 +308,7 @@ The `playwright_browser_navigate` tool should open the page without error.
 
 ## Combined JSON Config (All Four Servers)
 
-> **If your project was created with `npx igniteui-cli new`:** `igniteui-cli` and `igniteui-theming` are already in your client's config file (the one chosen with `--assistants`; `.mcp.json` by default). Add only the Figma and Playwright entries below — do not duplicate the others.
+> **If your project was created with `npx igniteui-cli new`:** `igniteui-cli` and `igniteui-theming` are already in your client's config file (the one chosen with `--assistants`; `.mcp.json` by default, `.agents/mcp_config.json` for Antigravity). Add only the Figma and Playwright entries below — do not duplicate the others.
 >
 > **Fresh setup (no existing config file):** use the complete blocks below.
 >
@@ -348,6 +350,29 @@ The `playwright_browser_navigate` tool should open the page without error.
     "figma": {
       "url": "https://mcp.figma.com/mcp"
     },
+    "igniteui-cli": {
+      "command": "npx",
+      "args": ["-y", "igniteui-cli", "mcp"]
+    },
+    "igniteui-theming": {
+      "command": "npx",
+      "args": ["-y", "igniteui-theming", "igniteui-theming-mcp"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    }
+  }
+}
+```
+
+### Antigravity (`.agents/mcp_config.json`)
+
+The same entries as Cursor, without `figma`. Antigravity's format for an HTTP server is not confirmed here, so add the Figma server through Antigravity's own MCP settings, or ask the user to. Do not add these entries to `.gemini/settings.json`: Gemini CLI reads it, Antigravity doesn't.
+
+```json
+{
+  "mcpServers": {
     "igniteui-cli": {
       "command": "npx",
       "args": ["-y", "igniteui-cli", "mcp"]
