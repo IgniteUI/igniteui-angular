@@ -79,6 +79,11 @@ All notable changes for each version of this project will be documented in this 
     - Setting `pinned` on a hidden column that has no `width` pins the column when it is shown. Previously, when every visible column had a `width` or was held at its `minWidth` or `maxWidth`, the grid `columnWidth` and the hidden column `width` returned `Infinitypx`, so the column was shown in the unpinned area while `pinned` was `true` (#18039).
     - A column that has no `width` and is held at its `maxWidth` shrinks again when the grid gets narrower. Previously it kept its `maxWidth`, the grid showed a horizontal scrollbar, and its `width` returned `Infinitypx`.
     - A row released outside a drop area animates back to its place until the end. Previously a transition in its drag ghost, such as a color change of a chip in a cell, ended the animation early.
+- Themes
+    - `ig.reset` is now always the lowest cascade layer of the theme. Previously `typography()` emitted `ig.base` before the layer order was declared, so a third-party stylesheet imported into `ig.reset` after the theme still overrode the typography of the components (#18037). Import such a stylesheet with `@import 'bootstrap/dist/css/bootstrap.css' layer(ig.reset);`, before or after the theme.
+- `ng add`
+    - The CSS reset option now imports `minireset.css` into the `ig.reset` cascade layer, so in new apps the reset no longer overrides the component styles. In CSS and Less projects, `ng add` now writes this import at the top of the global `styles` file. Previously it added `minireset.css` to the `styles` array in `angular.json`, where a stylesheet cannot be put in a layer (#18037).
+    - If the reset overrides the component styles in your app, you can replace `@import 'minireset.css/minireset';`, or the `minireset.css` entry in `angular.json`, with `@import 'minireset.css/minireset.css' layer(ig.reset);` in the global styles, after any `@use` rules. In Less, use `layer(~"ig.reset")`.
 - `IgxGridToolbarExporterComponent`
     - When an export ends, the export button is enabled and the toolbar progress bar is hidden right away, also in zoneless apps and in OnPush views. Previously both stayed until the next change detection, such as a click on a grid cell (#17853).
 - `IgxExcelExporterService`
@@ -595,12 +600,9 @@ All notable changes for each version of this project will be documented in this 
 
       The 22.1.0 `ng update` migration performs a syntactic replacement of removed wrapper mixins, but cannot reliably infer whether an application's customization was intended as a universal override or as a local theme. Review migrated `tokens()` calls and add `$mode: 'scoped'` where one of the cases above applies.
     - Cascade layering (`ig.reset` → `ig.base` → `ig.material`/`ig.bootstrap`/`ig.fluent`/`ig.indigo` → `ig.derived`) keeps precedence deterministic between structural styles, design-system overrides, and derived/contextual tokens now that styles are split across component bundles and the global preset.
-    - Use the `ig.reset` layer (declared with the lowest precedence of all the layers the theme establishes) to wrap a third-party reset/normalize stylesheet (e.g. minireset.css) in `@layer ig.reset` so it can no longer win against any component or typography style regardless of selector specificity or import order — the de-facto recommended way to combine such resets with Ignite UI for Angular:
+    - Use the `ig.reset` layer (declared with the lowest precedence of all the layers the theme establishes) to import a third-party reset/normalize stylesheet (e.g. minireset.css) into, so it can no longer win against any component or typography style regardless of selector specificity — the de-facto recommended way to combine such resets with Ignite UI for Angular:
         ```css
-        /* app global styles, import order doesn't matter once layered */
-        @layer ig.reset {
-            @import 'minireset.css';
-        }
+        @import 'minireset.css/minireset.css' layer(ig.reset);
         ```
 
 ### Breaking Changes
