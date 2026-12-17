@@ -1,6 +1,6 @@
 import { Directive, ElementRef, EventEmitter, HostListener, Output, PipeTransform, Renderer2, Input, OnInit, AfterViewChecked, booleanAttribute, inject } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { MaskParsingService, MaskOptions, normalizePrompt, parseMask } from './mask-parsing.service';
+import { AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
+import { MaskParsingService, MaskOptions, isMaskedText, normalizePrompt, parseMask } from './mask-parsing.service';
 import { MaskEditKind, MaskHistory, MaskHistoryState, MaskSelection } from './mask-history';
 import {
     IBaseEventArgs, IgxKeyBindingsService, PlatformUtil,
@@ -17,13 +17,14 @@ const ATOMIC_INPUT_TYPES = new Set(['deleteByCut', 'deleteByDrag']);
 @Directive({
     providers: [
         { provide: NG_VALUE_ACCESSOR, useExisting: IgxMaskDirective, multi: true },
+        { provide: NG_VALIDATORS, useExisting: IgxMaskDirective, multi: true },
         IgxKeyBindingsService
     ],
     selector: '[igxMask]',
     exportAs: 'igxMask',
     standalone: true
 })
-export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueAccessor {
+export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueAccessor, Validator {
     protected elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
     protected maskParser = inject(MaskParsingService);
     protected renderer = inject(Renderer2);
@@ -46,11 +47,14 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public set mask(val: string) {
         // B.P. 9th June 2021 #7490
         if (val !== this._mask) {
-            const cleanInputValue = this.maskParser.parseValueFromMask(this.inputValue, this.maskOptions);
+            const cleanInputValue = this.maskParser.parseValueFromMask(this.toMaskedText(this.inputValue), this.maskOptions);
+            const validatedValue = this.maskParser.parseValueFromMask(this._maskedText, this.maskOptions);
             this.setPlaceholder(val);
             this._mask = val;
             this.updateInputValue(cleanInputValue);
+            this._maskedText = validatedValue ? this.maskParser.applyMask(validatedValue, this.maskOptions) : '';
             this.history.clear();
+            this._validatorChangeCallback();
         }
     }
 
@@ -71,7 +75,54 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     }
 
     public set promptChar(value: string) {
-        this._promptChar = normalizePrompt(value, this._promptChar);
+        const promptChar = normalizePrompt(value, this._promptChar);
+        if (promptChar === this._promptChar) {
+            return;
+        }
+
+        // An unfilled position is told by the prompt character, so each text with the mask gets the new one.
+        // The old one would be read as a character of the value where the mask takes any character.
+        const previous = this._promptChar;
+        const parsedMask = parseMask(this.maskOptions.format);
+        const { literals } = parsedMask;
+        const remap = (text: string): string => text
+            .split('')
+            .map((char, position) => char === previous && !literals.has(position) ? promptChar : char)
+            .join('');
+
+        // Asked before the change, about the text that the input shows with the previous prompt character.
+        const showsPromptChar = this.showsPromptChar;
+
+        this._maskedText = remap(this._maskedText);
+        this._promptChar = promptChar;
+
+        if (!showsPromptChar) {
+            // The text has no unfilled position. It stays as it is, also where it has the previous prompt character.
+        } else if (this._focused) {
+            // The text of a focused pipe is a text with the mask only when it has its length and its literals.
+            if (!this.focusedValuePipe || isMaskedText(this.inputValue, parsedMask, previous)) {
+                const { start, end } = this.nativeSelection;
+                this.inputValue = remap(this.inputValue);
+                this._oldText = this.inputValue;
+                // Writing the text moves the caret to its end.
+                this.setSelectionRange(start, end);
+            }
+        } else if (this._displayed && this.inputValue === this._displayed.text) {
+            // The input shows the text of the display pipe. A focused pipe reads that text on the next focus,
+            // so it gets the new prompt character when it has the length of the mask and its literals.
+            // Any other text stays as it is, and the next focus shows the new prompt character.
+            if (isMaskedText(this.inputValue, parsedMask, previous)) {
+                this.inputValue = remap(this.inputValue);
+            }
+            this._displayed = { masked: remap(this._displayed.masked), text: this.inputValue };
+        } else if (this._mask !== undefined && !this.displayValuePipe && isMaskedText(this.inputValue, parsedMask, previous)) {
+            // Also a text that the input has from the start, with no form control, when the mask is set before
+            // the prompt character and has written that text with the default one. Until the mask is set,
+            // the text is not one with the mask, also when it has the length of the default mask.
+            this.inputValue = remap(this.inputValue);
+        }
+
+        this._validatorChangeCallback();
     }
 
     /**
@@ -161,6 +212,17 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     }
 
     /**
+     * Whether the prompt character in the text of the input stands for an unfilled position.
+     * A subclass returns `false` while it shows a text with no unfilled position, such as a whole date.
+     * A change of the prompt character then leaves that text as it is.
+     *
+     * @hidden @internal
+     */
+    protected get showsPromptChar(): boolean {
+        return true;
+    }
+
+    /**
      * The identity of the mask pattern that the history snapshots are taken against.
      *
      * @hidden @internal
@@ -198,6 +260,15 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     private _historyCommandSelection: MaskSelection | null = null;
     /** The selection when an IME composition began. The composition replaces it. */
     private _compositionSelection: MaskSelection | null = null;
+    /** The text with the mask that the display pipe was given, and the text that the pipe returned. */
+    private _displayed: { masked: string; text: string } | null = null;
+    /**
+     * The text with the mask of the current value, which the validation reads. The input can show another text,
+     * such as the result of a pipe, and the bound value does not keep the positions of its characters.
+     */
+    private _maskedText = '';
+    /** Whether the current value is a value at all. A value can leave no character in the mask. */
+    private _hasValue = false;
 
     /**
      * The last edit, when it changed no text and so was not recorded. A subclass whose value holds more
@@ -211,6 +282,7 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
 
     protected _onTouchedCallback: () => void = noop;
     protected _onChangeCallback: (_: any) => void = noop;
+    private _validatorChangeCallback: () => void = noop;
 
     constructor() {
         const step = (direction: 'undo' | 'redo') => (event: KeyboardEvent): void => {
@@ -409,7 +481,9 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
             return;
         }
         this._focused = true;
-        this.showMask(this.inputValue);
+        this.showMask(this.toMaskedText(this.inputValue));
+        // The input shows the mask now. A typed text that equals the result of the pipe is not that result.
+        this._displayed = null;
         // The history survives a blur as long as the focus brings the same text back.
         this.history.resync(this.inputValue);
     }
@@ -467,10 +541,13 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     public writeValue(value: string): void {
         this.history.clear();
 
-
         this.inputValue = value ? this.maskParser.applyMask(value, this.maskOptions) : '';
+        this._maskedText = this.inputValue;
+        this._hasValue = this.isValue(value);
         if (this.displayValuePipe) {
-            this.inputValue = this.displayValuePipe.transform(this.inputValue);
+            this.showDisplayText(this.inputValue);
+        } else {
+            this._displayed = null;
         }
 
         this._dataValue = this.includeLiterals ? this.inputValue : value;
@@ -486,6 +563,50 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
     /** @hidden */
     public registerOnTouched(fn: () => void): void {
         this._onTouchedCallback = fn;
+    }
+
+    /** @hidden @internal */
+    public validate(_control: AbstractControl): ValidationErrors | null {
+        return this.isValidMaskPattern() ? null : { mask: true };
+    }
+
+    /** @hidden @internal */
+    public registerOnValidatorChange(fn: () => void): void {
+        this._validatorChangeCallback = fn;
+    }
+
+    /**
+     * Returns whether the text of the input is valid for the mask.
+     *
+     * The text is valid when each required position of the mask (`0`, `#`, `L`, `A`, `&`) holds a character
+     * that fits it. The text with no character in it is valid, so that the `required` validator decides on it.
+     * In a form, the control has the `mask` error while the text is not valid.
+     *
+     * @returns `true` when the text is valid for the mask, and `false` otherwise.
+     *
+     * @example
+     * ```html
+     * <input #mask="igxMask" [igxMask]="'(000) 000-0000'" [(ngModel)]="phone" />
+     * ```
+     * ```typescript
+     * // `false` for `(555) 12_-____`, `true` for `(555) 123-4567` and for no value
+     * const valid = this.mask.isValidMaskPattern();
+     * ```
+     */
+    public isValidMaskPattern(): boolean {
+        const options = this.maskOptions;
+        if (this._onChangeCallback !== noop) {
+            return !this._hasValue || this.maskParser.isValidString(this._maskedText, options);
+        }
+
+        // With no form control the input holds the value, also one that it has from the start or gets from code.
+        // While the input shows the result of the display pipe, the value is the text that the pipe was given,
+        // also when a focused pipe is there to read that result on the next focus.
+        const displayed = this._displayed;
+        const value = displayed && this.inputValue === displayed.text ? displayed.masked : this.inputValue;
+
+        return !this.isValue(value)
+            || this.maskParser.isValidString(this.maskParser.applyMask(value, options), options);
     }
 
     /** @hidden */
@@ -581,6 +702,9 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
             this.showMask(value);
         } else if (!this.displayValuePipe) {
             this.inputValue = this.inputValue ? this.maskParser.applyMask(value, this.maskOptions) : '';
+        } else if (this._displayed && this.inputValue === this._displayed.text) {
+            // The input keeps the text of the display pipe. The next focus shows the value in the new mask.
+            this._displayed = { masked: value ? this.maskParser.applyMask(value, this.maskOptions) : '', text: this.inputValue };
         }
     }
 
@@ -610,9 +734,21 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
         this.afterInput();
     }
 
+    /**
+     * Returns whether the given value is a value at all. The mask with no character in it is not one,
+     * also when it is set from code as a value with the literals.
+     */
+    private isValue(value: string): boolean {
+        return !!value && value !== this.maskParser.applyMask('', this.maskOptions);
+    }
+
     private emitValue(): void {
         const rawVal = this.maskParser.parseValueFromMask(this.inputValue, this.maskOptions);
-        this._dataValue = this.includeLiterals ? this.inputValue : rawVal;
+        // The mask with no character in it is not a value. As a value it would pass the `required` validator.
+        this._dataValue = this.includeLiterals && rawVal ? this.inputValue : rawVal;
+        // The validators run in the change callback, so the validated text is set before it.
+        this._maskedText = this.inputValue;
+        this._hasValue = !!rawVal;
         this._onChangeCallback(this._dataValue);
 
         this.valueChanged.emit({ rawValue: rawVal, formattedValue: this.inputValue });
@@ -638,10 +774,31 @@ export class IgxMaskDirective implements OnInit, AfterViewChecked, ControlValueA
 
     private showDisplayValue(value: string) {
         if (this.displayValuePipe) {
-            this.inputValue = this.displayValuePipe.transform(value);
-        } else if (value === this.maskParser.applyMask(null!, this.maskOptions)) {
+            // An input that still shows the result of the pipe, such as a readonly one, is not given to the pipe again.
+            this.showDisplayText(this.toMaskedText(value));
+            return;
+        }
+
+        this._displayed = null;
+        if (value === this.maskParser.applyMask(null!, this.maskOptions)) {
             this.inputValue = '';
         }
+    }
+
+    /** Shows `masked` through the display pipe and keeps both texts for the next focus. */
+    private showDisplayText(masked: string): void {
+        this.inputValue = this.displayValuePipe!.transform(masked);
+        this._displayed = { masked, text: this.inputValue };
+    }
+
+    /**
+     * Returns the text with the mask that `text` stands for. The result of the display pipe is neither a text
+     * with the mask nor a raw value, so the mask can't read it. While the input shows that result and
+     * no focused pipe is there to read it, this is the text that the pipe was given.
+     */
+    private toMaskedText(text: string): string {
+        const displayed = this._displayed;
+        return displayed && !this.focusedValuePipe && text === displayed.text ? displayed.masked : text;
     }
 }
 
