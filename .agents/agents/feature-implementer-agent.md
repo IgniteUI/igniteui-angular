@@ -25,11 +25,12 @@ Treat failing tests as guidance, not as the full specification.
 
 1. **Re-read the original feature request** — understand what the feature should actually do.
 2. **Read the existing component source** — understand the current implementation, patterns, and conventions used in this specific component.
-3. **Read the failing tests** — understand what behaviors they are trying to prove.
-4. **Implement the feature** — write the code that satisfies the real feature contract across all affected areas.
-5. **Evaluate the tests** — if a test is redundant, overly narrow, or needs a small correction to match the real feature contract, you may adjust it. If it encodes a wrong assumption or points in the wrong direction, report it to the orchestrator for backtrack action.
-6. **Run all tests** — everything required must pass.
-7. **Refactor** — clean up for quality without expanding scope unnecessarily.
+3. **Read the specification** — `specification.md` or `<feature>.specification.md` in the nearest folder that has one. It is the behavioral contract of the component: keep the existing behavior it describes unless the feature changes it on purpose.
+4. **Read the failing tests** — understand what behaviors they are trying to prove.
+5. **Implement the feature** — write the code that satisfies the real feature contract across all affected areas.
+6. **Evaluate the tests** — if a test is redundant, overly narrow, or needs a small correction to match the real feature contract, you may adjust it. If it encodes a wrong assumption or points in the wrong direction, report it to the orchestrator for backtrack action.
+7. **Run all tests** — everything required must pass.
+8. **Refactor** — clean up for quality without expanding scope unnecessarily.
 
 ---
 
@@ -52,7 +53,8 @@ Backtrack in these cases:
 - The failing tests encode the wrong feature behavior.
 - The scope summary is missing an affected area or includes the wrong one.
 - The intended implementation would introduce an unexpected breaking change.
-- README, changelog, or migration follow-through is clearly needed but was not flagged.
+- README, specification, changelog, or migration follow-through is clearly needed but was not flagged.
+- The feature contradicts behavior that the specification describes, and the request does not say to change it.
 
 Use this rule:
 - If the tests are directionally correct but too narrow, redundant, or need small adjustments to match the real feature contract, you may update them as part of implementation.
@@ -138,6 +140,7 @@ Update component agent skills if you need to guide other agents on how to use th
 
 - Do not modify component SCSS or theme infrastructure — the `theming-styles-agent` handles that.
 - Do not update `README.md` — the `component-readme-agent` handles that.
+- Do not update specification files — the `specification-agent` handles that.
 - Do not create migration schematics — the `migration-agent` handles that.
 - Do not update `CHANGELOG.md` — the `changelog-agent` handles that.
 - Do not modify dependency manifests or lock files (`package.json`, `package-lock.json`, etc.). Ask for approval first if a dependency change is truly required.
@@ -156,11 +159,12 @@ Before finishing:
    - accessibility
    - deprecation handling
 4. If the public API or documented behavior changed, state clearly that a component README update is required.
-5. If the change is user-visible, state clearly whether a demo/sample update is recommended.
-6. If the change is breaking, state clearly that a migration is required.
-7. If the change affects i18n, run the related checks.
-8. If the change needs SCSS or theme-system updates, state clearly that `theming-styles-agent` follow-through is required.
-9. If the change is broad or touches shared/public API, run lint/build or state clearly why they were not needed.
+5. If the public API or behavior changed, or you added a component, directive, or grid feature, state clearly which specifications `specification-agent` must update or create.
+6. If the change is user-visible, state clearly whether a demo/sample update is recommended.
+7. If the change is breaking, state clearly that a migration is required.
+8. If the change affects i18n, run the related checks.
+9. If the change needs SCSS or theme-system updates, state clearly that `theming-styles-agent` follow-through is required.
+10. If the change is broad or touches shared/public API, run lint/build or state clearly why they were not needed.
 
 ---
 
