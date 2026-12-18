@@ -21,7 +21,7 @@ const endOfLoadRules = (content: string, indented: boolean): number => {
         return -1;
     }
     const end = last.index! + last[0].length;
-    const rest = /^(?:[ \t]*\/\*[\s\S]*?\*\/)*[ \t]*(?:\/\/[^\r\n]*)?(?=\r?\n|$)/.exec(content.slice(end));
+    const rest = /^(?:[ \t]*\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/)*[ \t]*(?:\/\/[^\r\n]*)?(?=\r?\n|$)/.exec(content.slice(end));
     return rest ? end + rest[0].length : end;
 };
 
