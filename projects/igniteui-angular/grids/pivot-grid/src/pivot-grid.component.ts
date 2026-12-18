@@ -64,6 +64,7 @@ import {
     IgxGridNavigationService,
     IgxGridRowClassesPipe,
     IgxGridRowStylesPipe,
+    IgxGridSearchService,
     IgxGridSelectionService,
     IgxGridSummaryService,
     IgxGridValidationService,
@@ -82,6 +83,7 @@ import {
     IPivotGridRecord,
     IPivotUISettings,
     IPivotValue,
+    IGridSearchResult,
     IRowDataCancelableEventArgs,
     IRowDataEventArgs,
     IRowDragEndEventArgs,
@@ -224,7 +226,8 @@ export interface IPivotRecordTemplateContext {
         IgxPivotGridNavigationService,
         IgxPivotColumnResizingService,
         IgxForOfSyncService,
-        IgxForOfScrollSyncService
+        IgxForOfScrollSyncService,
+        IgxGridSearchService
     ],
     imports: [
         NgClass,
@@ -1645,6 +1648,32 @@ export class IgxPivotGridComponent extends IgxGridBaseDirective implements OnIni
     */
     public override findPrev(_text: string, _caseSensitive?: boolean, _exactMatch?: boolean): number {
         return 0;
+    }
+
+    /**
+    * @hidden @internal
+    */
+    public override refreshSearchAsync(_updateActiveInfo?: boolean, _endEdit = true): Promise<IGridSearchResult> {
+        return Promise.resolve(this.noSearchResult(''));
+    }
+
+    /**
+    * @hidden @internal
+    */
+    public override findNextAsync(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+        return Promise.resolve(this.noSearchResult(text, caseSensitive, exactMatch));
+    }
+
+    /**
+    * @hidden @internal
+    */
+    public override findPrevAsync(text: string, caseSensitive?: boolean, exactMatch?: boolean): Promise<IGridSearchResult> {
+        return Promise.resolve(this.noSearchResult(text, caseSensitive, exactMatch));
+    }
+
+    /** The pivot grid does not support search. */
+    private noSearchResult(searchText: string, caseSensitive?: boolean, exactMatch?: boolean): IGridSearchResult {
+        return { searchText, caseSensitive: !!caseSensitive, exactMatch: !!exactMatch, matchCount: 0, activeMatchIndex: 0, cancelled: false };
     }
 
     /**

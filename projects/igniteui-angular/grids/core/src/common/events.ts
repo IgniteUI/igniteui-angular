@@ -267,6 +267,43 @@ export interface IColumnSelectionEventArgs extends CancelableEventArgs, IBaseEve
 export interface ISearchInfo extends IBaseSearchInfo {
     matchInfoCache: any[];
     activeMatchIndex: number;
+    /**
+     * Whether all records have been searched. While `false`, `matchCount` and `matchInfoCache` hold the matches
+     * found so far.
+     */
+    complete?: boolean;
+}
+
+/* jsonAPIPlainObject */
+/*  tsPlainInterface */
+/** What the promises of `findNext`, `findPrev` and `refreshSearch` resolve with. */
+export interface IGridSearchResult {
+    /** The searched text. */
+    searchText: string;
+    /** Whether the search is case sensitive. */
+    caseSensitive: boolean;
+    /** Whether the search matches the entire cell value. */
+    exactMatch: boolean;
+    /** The final match count, or the count so far when cancelled. */
+    matchCount: number;
+    /** The index of the active match, as in `lastSearchInfo.activeMatchIndex`. */
+    activeMatchIndex: number;
+    /** Whether another search, `clearSearch()` or the grid's destruction stopped this search. */
+    cancelled: boolean;
+}
+
+/* jsonAPIPlainObject */
+/*  tsPlainInterface */
+/** The arguments of the grid's `searchProgress` event. */
+export interface ISearchProgressEventArgs {
+    /** The searched text. */
+    searchText: string;
+    /** The matches found so far. */
+    matchCount: number;
+    /** The index of the active match, as in `lastSearchInfo.activeMatchIndex`. */
+    activeMatchIndex: number;
+    /** Whether all records have been searched. */
+    complete: boolean;
 }
 
 /* jsonAPIPlainObject */

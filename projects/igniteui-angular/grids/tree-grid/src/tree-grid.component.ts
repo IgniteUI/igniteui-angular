@@ -38,6 +38,7 @@ import {
     IgxGridRowClassesPipe,
     IgxGridRowPinningPipe,
     IgxGridRowStylesPipe,
+    IgxGridSearchService,
     IgxGridSelectionService,
     IgxGridSummaryService,
     IgxGridValidationService,
@@ -136,7 +137,8 @@ let NEXT_ID = 0;
         IgxFilteringService,
         IgxColumnResizingService,
         IgxForOfSyncService,
-        IgxForOfScrollSyncService
+        IgxForOfScrollSyncService,
+        IgxGridSearchService
     ],
     imports: [
         NgClass,

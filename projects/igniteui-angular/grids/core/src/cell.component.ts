@@ -43,7 +43,7 @@ import { IgxGridSelectionService } from './selection/selection.service';
 import { GridSelectionMode } from './common/enums';
 import { CellType, IgxCellTemplateContext, IGX_GRID_BASE, RowType } from './common/grid.interface';
 import { IgxRowDirective } from './row.directive';
-import { IGridEditEventArgs, ISearchInfo } from './common/events';
+import { IGridEditEventArgs } from './common/events';
 import { IgxGridCell } from './grid-public-cell';
 import { IgxIconComponent } from 'igniteui-angular/icon';
 import { IgxGridCellImageAltPipe, IgxStringReplacePipe, IgxColumnFormatterPipe } from './common/pipes';
@@ -53,7 +53,8 @@ import {
     IgxDateTimeEditorDirective,
     IgxTextSelectionDirective,
     IgxFocusDirective,
-    IgxTextHighlightDirective
+    IgxTextHighlightDirective,
+    IBaseSearchInfo
 } from 'igniteui-angular/directives';
 import { fadeOut, scaleInCenter } from 'igniteui-angular/animations';
 import { IgxChipComponent } from 'igniteui-angular/chips';
@@ -491,7 +492,7 @@ export class IgxGridCellComponent implements OnInit, OnChanges, OnDestroy, CellT
      * @internal
      */
     @Input()
-    public set lastSearchInfo(value: ISearchInfo) {
+    public set lastSearchInfo(value: IBaseSearchInfo) {
         this._lastSearchInfo = value;
         this.highlightText(this._lastSearchInfo.searchText, this._lastSearchInfo.caseSensitive, this._lastSearchInfo.exactMatch);
     }
@@ -838,7 +839,7 @@ export class IgxGridCellComponent implements OnInit, OnChanges, OnDestroy, CellT
         return this.grid.i18nFormatter.getCurrencySymbol(this.currencyCode, this.grid.locale);
     }
 
-    protected _lastSearchInfo!: ISearchInfo;
+    protected _lastSearchInfo!: IBaseSearchInfo;
     private _highlight!: IgxTextHighlightDirective;
     private _cellSelection: GridSelectionMode = GridSelectionMode.multiple;
     private _vIndex = -1;

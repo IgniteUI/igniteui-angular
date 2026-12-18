@@ -101,6 +101,7 @@ export * from './resizing/pivot-grid/pivot-resize-handle.directive';
 export * from './resizing/pivot-grid/pivot-resizer.component';
 export * from './resizing/pivot-grid/pivot-resizing.service';
 export * from './grid-navigation.service';
+export * from './grid-search.service';
 export * from './grid-navigation-keys';
 export * from './grid-validation.service';
 export * from './grid.common';

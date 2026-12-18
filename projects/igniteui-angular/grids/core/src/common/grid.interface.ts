@@ -8,7 +8,7 @@ import {
     IActiveNodeChangeEventArgs,
     ICellPosition, IFilteringEventArgs, IColumnResizeEventArgs, IRowToggleEventArgs, IGridToolbarExportEventArgs, IPinRowEventArgs,
     IGridRowEventArgs, IGridEditEventArgs, IRowDataCancelableEventArgs, IGridEditDoneEventArgs,
-    IGridContextMenuEventArgs
+    IGridContextMenuEventArgs, IGridSearchResult, ISearchProgressEventArgs
 } from '../common/events';
 import { ChangeDetectorRef, ElementRef, EventEmitter, InjectionToken, QueryList, TemplateRef, ViewContainerRef } from '@angular/core';
 import { IgxCell, IgxEditRow, IgxGridCRUDService } from './crud.service';
@@ -16,7 +16,7 @@ import { DropPosition, IgxColumnMovingService } from '../moving/moving.service';
 import { Observable, Subject } from 'rxjs';
 import { ColumnPinningPosition, ColumnType, FilteringExpressionsTree, FilteringLogic, GridColumnDataType, GridSelectionRange, GridSummaryCalculationMode, GridTypeBase, IDataCloneStrategy, IFilteringExpressionsTree, IFilteringStrategy, IGridGroupingStrategy, IGridMergeStrategy, IGridResourceStrings, IGridSortingStrategy, IGroupByExpandState, IGroupByRecord, IGroupingExpression, IgxSummaryResult, IPathSegment, ISortingExpression, ISortingOptions, ITreeGridRecord, OverlaySettings, ɵSize, SortingDirection, State, Transaction, TransactionService, type IgxOverlayOutletDirective } from 'igniteui-angular/core';
 import { FormControl, FormGroup, ValidationErrors } from '@angular/forms';
-import type { IForOfState, IgxGridForOfDirective, IgxToggleDirective } from 'igniteui-angular/directives';
+import type { IBaseSearchInfo, IForOfState, IgxGridForOfDirective, IgxToggleDirective } from 'igniteui-angular/directives';
 import type { IgxPaginatorComponent } from 'igniteui-angular/paginator';
 import { IgxSummaryRowComponent } from '../summaries/summary-row.component';
 import { IDimensionsChange, IPivotConfiguration, IPivotDimension, IPivotKeys, IPivotUISettings, IPivotValue, IValuesChange, PivotDimensionType } from '../pivot-grid.interface';
@@ -741,6 +741,13 @@ export interface GridType extends IGridDataBindable {
      * It contains the search text (the user has entered), the match and some settings for the search
      */
     readonly lastSearchInfo: ISearchInfo;
+    /**
+     * @hidden @internal
+     * The search text and options for the cells, without the matches.
+     */
+    readonly cellSearchInfo: IBaseSearchInfo;
+    /** @hidden @internal */
+    readonly activeRowIndexes: number[];
     /** @hidden @internal */
     page: number;
     /** @hidden @internal */
@@ -840,6 +847,7 @@ export interface GridType extends IGridDataBindable {
     treeGroupArea?: any;
 
     activeNodeChange: EventEmitter<IActiveNodeChangeEventArgs>;
+    searchProgress: EventEmitter<ISearchProgressEventArgs>;
     gridKeydown: EventEmitter<IGridKeydownEventArgs>;
     cellClick: EventEmitter<IGridCellEventArgs>;
     rowClick: EventEmitter<IGridRowEventArgs>;
@@ -928,7 +936,14 @@ export interface GridType extends IGridDataBindable {
     deselectColumns(columns: string[] | ColumnType[]): void;
     selectColumns(columns: string[] | ColumnType[]): void;
     selectedColumns(): ColumnType[];
+    /** @deprecated in version 22.4.0. Use `refreshSearchAsync` instead. */
     refreshSearch(): void;
+    refreshSearchAsync(updateActiveInfo?: boolean, endEdit?: boolean): Promise<IGridSearchResult>;
+    /** @hidden @internal */
+    updateSearch(): void;
+    clearSearch(): void;
+    /** @hidden @internal */
+    scrollToSearchMatch(row: any, column: string): void;
     getDefaultExpandState(record: any): boolean;
     trackColumnChanges(index: number, column: any): any;
     getPossibleColumnWidth(baseWidth?: number): string;
@@ -955,6 +970,7 @@ export interface GridType extends IGridDataBindable {
     getEmptyRecordObjectFor(inRow: RowType): any;
     isSummaryRow(rec: any): boolean;
     isRecordPinned(rec: any): boolean;
+    isRecordPinnedByIndex(rowIndex: number): boolean;
     isRecordMerged(rec: any): boolean;
     getInitialPinnedIndex(rec: any): number;
     isRecordPinnedByViewIndex(rowIndex: number): boolean;

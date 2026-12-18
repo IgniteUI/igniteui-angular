@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, ContentChildren, createComponent, C
 import { NgClass, NgTemplateOutlet, NgStyle } from '@angular/common';
 
 import { IgxHierarchicalGridAPIService } from 'igniteui-angular/grids/hierarchical-grid/src/hierarchical-grid-api.service';
-import { IgxFilteringService, IgxGridNavigationService, IgxGridValidationService } from 'igniteui-angular/grids/core';
+import { IgxFilteringService, IgxGridNavigationService, IgxGridSearchService, IgxGridValidationService } from 'igniteui-angular/grids/core';
 import { IgxHierarchicalGridNavigationService } from 'igniteui-angular/grids/hierarchical-grid/src/hierarchical-grid-navigation.service';
 import { IgxGridSummaryService } from 'igniteui-angular/grids/core';
 import { takeUntil } from 'rxjs/operators';
@@ -152,7 +152,8 @@ export class IgxChildGridRowComponent extends IgxChildGridRow {
         IgxColumnResizingService,
         IgxForOfSyncService,
         IgxForOfScrollSyncService,
-        IgxRowIslandAPIService
+        IgxRowIslandAPIService,
+        IgxGridSearchService
     ],
     imports: [
         NgClass,

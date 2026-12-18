@@ -25,6 +25,7 @@ import {
     IgxColumnComponent,
     IgxFilteringService,
     IgxGridPaginatorTemplateContext,
+    IgxGridSearchService,
     IgxGridSelectionService,
     IgxGridToolbarDirective,
     IgxGridToolbarTemplateContext,
@@ -58,7 +59,9 @@ import { IForOfState } from 'igniteui-angular/directives';
     providers: [
         IgxRowIslandAPIService,
         IgxFilteringService,
-        IgxGridSelectionService
+        IgxGridSelectionService,
+        // not the one of the parent grid
+        IgxGridSearchService
     ],
     standalone: true
 })

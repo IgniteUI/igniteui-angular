@@ -421,14 +421,14 @@ describe('Row Pinning #grid', () => {
             expect(rowType.disabled).toBeTruthy();
         });
 
-        it('should search in both pinned and unpinned rows.', () => {
+        it('should search in both pinned and unpinned rows.', async () => {
             // pin 1st row
             let row = grid.gridAPI.get_row_by_index(0);
             row.pinned = true;
             fix.detectChanges();
             expect(grid.pinnedRows.length).toBe(1);
 
-            let finds = grid.findNext('mari');
+            let finds = (await grid.findNextAsync('mari')).matchCount;
             fix.detectChanges();
 
             const fixNativeElement = fix.debugElement.nativeElement;
@@ -436,7 +436,7 @@ describe('Row Pinning #grid', () => {
             expect(spans.length).toBe(2);
             expect(finds).toEqual(3);
 
-            finds = grid.findNext('antonio');
+            finds = (await grid.findNextAsync('antonio')).matchCount;
             fix.detectChanges();
 
             spans = fixNativeElement.querySelectorAll('.igx-highlight');
@@ -449,12 +449,23 @@ describe('Row Pinning #grid', () => {
             fix.detectChanges();
             expect(grid.pinnedRows.length).toBe(2);
 
-            finds = grid.findNext('antonio');
+            finds = (await grid.findNextAsync('antonio')).matchCount;
             fix.detectChanges();
 
             spans = fixNativeElement.querySelectorAll('.igx-highlight');
             expect(spans.length).toBe(2);
             expect(finds).toEqual(2);
+        });
+
+        it('should search with bottom row pinning and no pinned rows.', async () => {
+            const expected = (await grid.findNextAsync('mari')).matchCount;
+            expect(expected).toBeGreaterThan(0);
+            grid.clearSearch();
+            fix.componentInstance.pinningConfig = { columns: ColumnPinningPosition.Start, rows: RowPinningPosition.Bottom };
+            fix.detectChanges();
+            expect(grid.pinnedRows.length).toBe(0);
+
+            expect((await grid.findNextAsync('mari')).matchCount).toBe(expected);
         });
 
         it('should allow pinning onInit', () => {
