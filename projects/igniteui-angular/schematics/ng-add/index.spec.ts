@@ -43,11 +43,6 @@ describe('ng-add schematics', () => {
         devDependencies: {}
     };
 
-    const resetJsonConfigs = (treeArg: UnitTestTree) => {
-        treeArg.overwrite('/angular.json', JSON.stringify(ngJsonConfig));
-        treeArg.overwrite('/package.json', JSON.stringify(pkgJsonConfig));
-    };
-
     beforeEach(() => {
         tree = new UnitTestTree(new EmptyTree());
         tree.create('/angular.json', JSON.stringify(ngJsonConfig));
@@ -119,6 +114,20 @@ describe('ng-add schematics', () => {
         await runner.runSchematic('ng-add', { resetCss: true }, tree);
 
         expect(tree.readContent(`${sourceRoot}/styles.${ext}`)).toBe(`${rules.trimEnd()}\n${resetImport}body\n`);
+    });
+
+    it.each([
+        ['scss', `@use 'a';\n/*\n@use 'b';\n*/\nbody {}\n`, `@use 'a';\nRESET/*\n@use 'b';\n*/\nbody {}\n`],
+        ['scss', `@use 'a' with (\n  $sep: ';',\n  $b: 1\n);\nbody {}\n`, `@use 'a' with (\n  $sep: ';',\n  $b: 1\n);\nRESETbody {}\n`],
+        ['scss', `@use 'a'; // note\nbody {}\n`, `@use 'a'; // note\nRESETbody {}\n`],
+        ['scss', `@use 'a'; /* note\n  continued */\nbody {}\n`, `@use 'a'; /* note\n  continued */\nRESETbody {}\n`],
+        ['sass', `@use 'a' with (\n  $b: 1\n)\nbody\n`, `@use 'a' with (\n  $b: 1\n)\nRESETbody\n`],
+        ['sass', `@use 'a' with (\n  $map: (x: 1)\n)\nbody\n`, `@use 'a' with (\n  $map: (x: 1)\n)\nRESETbody\n`]
+    ])('should add the css reset outside comments and @use configurations of styles.%s: %j', async (ext, content, expected) => {
+        tree.create(`${sourceRoot}/styles.${ext}`, content);
+        await runner.runSchematic('ng-add', { resetCss: true }, tree);
+
+        expect(tree.readContent(`${sourceRoot}/styles.${ext}`)).toBe(expected.replace('RESET', resetImport));
     });
 
     it('should not add the css reset twice', async () => {

@@ -11,19 +11,30 @@ export const resetImport =
     + `@import 'minireset.css/minireset.css' layer(ig.reset);\n`;
 export const lessResetImport = resetImport.replace('ig.reset', '~"ig.reset"');
 
+const blankOut = (content: string): string =>
+    content.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, text => text.replace(/[^\n]/g, ' '));
+
+const endOfLoadRules = (content: string, indented: boolean): number => {
+    const rule = indented ? /^@(?:use|forward)\b(?:\((?:[^()]|\([^()]*\))*\)|[^\n(])*/gm : /^@(?:use|forward)\b[^;]*;/gm;
+    const last = [...blankOut(content).matchAll(rule)].pop();
+    if (!last) {
+        return -1;
+    }
+    const end = last.index! + last[0].length;
+    const rest = /^(?:[ \t]*\/\*[\s\S]*?\*\/)*[ \t]*(?:\/\/[^\r\n]*)?(?=\r?\n|$)/.exec(content.slice(end));
+    return rest ? end + rest[0].length : end;
+};
+
 /** Adds the import before the other styles, but after any `@use` and `@forward`, which Sass requires to be first. */
 const insertImport = (content: string, styleExt: string): string => {
     if (styleExt === 'less') {
         return lessResetImport + content;
     }
-    const loadRule = styleExt === 'sass' ? /^@(?:use|forward)\b.*(?:\r?\n|$)/gm : /^@(?:use|forward)\b[^;]*;.*(?:\r?\n|$)/gm;
-    const lastRule = [...content.matchAll(loadRule)].pop();
-    if (!lastRule) {
+    const index = endOfLoadRules(content, styleExt === 'sass');
+    if (index === -1) {
         return resetImport + content;
     }
-    const index = lastRule.index! + lastRule[0].length;
-    const before = content.slice(0, index);
-    return before + (before.endsWith('\n') ? '' : '\n') + resetImport + content.slice(index);
+    return content.slice(0, index) + '\n' + resetImport + content.slice(index).replace(/^\r?\n/, '');
 };
 
 export const addResetCss = (workspace: workspaces.WorkspaceDefinition, host: Tree): boolean => {
