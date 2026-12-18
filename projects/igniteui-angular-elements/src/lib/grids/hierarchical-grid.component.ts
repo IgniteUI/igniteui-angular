@@ -65,7 +65,7 @@ export class IgxChildGridRowComponent extends IgxChildGridRow {
         this.hGrid = ref.instance;
         this.hGrid.setDataInternal(this.data.childGridsData[this.layout.key]);
         (this.hGrid.nativeElement as any)["__componentRef"] = ref;
-        this.layout.layoutChange.subscribe((ch) => {
+        this._layoutChangeSubscription = this.layout.layoutChange.subscribe((ch) => {
             this._handleLayoutChanges(ch);
         });
         const changes = this.layout.initialChanges;

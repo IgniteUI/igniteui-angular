@@ -1172,5 +1172,23 @@ describe('Elements: ', () => {
             await firstValueFrom(timer(10 /* SCHEDULE_DELAY */ * 4));
             expect(childGrid.paginator).toBe(paginator);
         });
+
+        it('should not update the destroyed child grids when a row island input changes', async () => {
+            const removedGrid = await expandFirstRow();
+            hgrid.expandRow(hgridData[1].ProjectId);
+            await waitFor(() => hgrid.gridAPI.getChildGrids(false).length > 1);
+            const keptGrid = hgrid.gridAPI.getChildGridByID('Developers', hgridData[1].ProjectId) as IgxHierarchicalGridComponent;
+
+            hgrid.data = hgridData.slice(1);
+            await waitFor(() => removedGrid._destroyed);
+            expect(removedGrid._destroyed).toBe(true);
+            const removedHeight = removedGrid.height;
+
+            rowIslandEl.height = '200px';
+            await waitFor(() => keptGrid.height === '200px');
+
+            expect(keptGrid.height).toBe('200px');
+            expect(removedGrid.height).toBe(removedHeight);
+        });
     });
 });

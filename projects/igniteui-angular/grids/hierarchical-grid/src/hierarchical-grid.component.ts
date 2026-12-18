@@ -193,7 +193,8 @@ export class IgxChildGridRowComponent implements AfterViewInit, OnInit, OnDestro
     public expanded = false;
 
     private _data: any;
-    private _layoutChangeSubscription?: Subscription;
+    /** @hidden @internal */
+    protected _layoutChangeSubscription?: Subscription;
 
     /**
      * @hidden
