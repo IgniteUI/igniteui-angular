@@ -119,6 +119,14 @@ jobs:
                 echo "Error: There are changes to the Elements config. Run 'npm run elements:configure' and commit." >&2
                 exit 1
             fi
+      # The wc-grids job assembles igniteui-webcomponents-grids from this build.
+      - name: Upload the Elements build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+            name: igniteui-angular-elements
+            path: dist/igniteui-angular-elements
+            retention-days: 1
+            if-no-files-found: error
       - name: Build i18n & validate output
         run: |
             npm run build:i18n
@@ -197,3 +205,15 @@ jobs:
                 coverage/igniteui-angular/lcov.info
                 coverage/igniteui-angular-extras/lcov.info
                 coverage/igniteui-angular-elements/lcov.info
+
+  # The private igniteui-api-analyzer builds the package, so the job needs a credential that can read it. Runs
+  # from forks and Dependabot get no Actions secrets and skip it.
+  # TODO: remove `false &&` and pass the credential to wc-grids.yml as a secret, once DevOps decides what it is.
+  wc-grids:
+    needs: build-lint
+    if: >-
+        false &&
+        github.repository == 'IgniteUI/igniteui-angular' &&
+        (github.event_name == 'push' ||
+        (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))
+    uses: ./.github/workflows/wc-grids.yml

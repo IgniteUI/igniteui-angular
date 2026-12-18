@@ -1,0 +1,80 @@
+# Builds igniteui-webcomponents-grids from this change with the private igniteui-api-analyzer, so analyzer
+# failures and broken package output show up on CI. nodejs.yml calls it after build-lint, which uploads the
+# Elements build.
+name: Web Components grids
+
+on:
+  # TODO: take the read-only credential for igniteui-api-analyzer as a secret, once DevOps decides what it is.
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # The analyzer branch or commit to build with. A change that needs an analyzer change points it at the
+  # analyzer branch until both are merged. Maintenance branches pin the commit of their release.
+  ANALYZER_REF: master
+
+jobs:
+  # The job will hold the analyzer credential, so no dependency code of this change runs here: packages install
+  # without their scripts, and the analyzer only reads the types.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # TODO: check out with the read-only credential for igniteui-api-analyzer. Without one, the checkout of the
+      # private repository fails, so nodejs.yml keeps this job off until then.
+      - name: Checkout igniteui-api-analyzer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+            repository: IgniteUI/igniteui-api-analyzer
+            ref: ${{ env.ANALYZER_REF }}
+            path: igniteui-api-analyzer
+            persist-credentials: false
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+            path: igniteui-angular
+            persist-credentials: false
+      - name: Use Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+            node-version: 24.x
+            cache: 'npm'
+            cache-dependency-path: |
+                igniteui-angular/package-lock.json
+                igniteui-api-analyzer/package-lock.json
+      - name: Install packages
+        working-directory: igniteui-angular
+        run: npm ci --ignore-scripts
+      - name: Generate the declarations and check that they parse
+        working-directory: igniteui-api-analyzer
+        env:
+            GRID_ROOT: ${{ github.workspace }}/igniteui-angular
+        run: |
+            npm ci --ignore-scripts
+            npm run build
+            npm run verify:grids
+      - name: Download the Elements build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+            name: igniteui-angular-elements
+            path: igniteui-angular/dist/igniteui-angular-elements
+      # Also fails when the bundle does not export a value that the typings declare.
+      - name: Assemble and pack igniteui-webcomponents-grids
+        working-directory: igniteui-api-analyzer
+        run: |
+            npm run assemble:grids -- \
+                --angular-dist ../igniteui-angular/dist/igniteui-angular-elements \
+                --dist dist/igniteui-webcomponents-grids \
+                --version "0.0.0-ci.${{ github.run_number }}"
+            mkdir -p "$RUNNER_TEMP/package"
+            npm pack ./dist/igniteui-webcomponents-grids --ignore-scripts --pack-destination "$RUNNER_TEMP/package"
+      - name: Upload the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+            name: igniteui-webcomponents-grids
+            path: ${{ runner.temp }}/package/*.tgz
+            retention-days: 7
+            if-no-files-found: error
