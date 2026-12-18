@@ -1,7 +1,7 @@
 import { EmptyTree } from '@angular-devkit/schematics';
 import { SchematicTestRunner, UnitTestTree } from '@angular-devkit/schematics/testing';
 import * as path from 'path';
-import { scssImport, cssImport } from './add-normalize';
+import { lessResetImport, resetImport } from './add-normalize';
 import { DEPENDENCIES_MAP, PackageTarget, PackageEntry } from '../utils/dependency-handler';
 import { ProjectType } from '../utils/util';
 
@@ -41,11 +41,6 @@ describe('ng-add schematics', () => {
     const pkgJsonConfig = {
         dependencies: {},
         devDependencies: {}
-    };
-
-    const resetJsonConfigs = (treeArg: UnitTestTree) => {
-        treeArg.overwrite('/angular.json', JSON.stringify(ngJsonConfig));
-        treeArg.overwrite('/package.json', JSON.stringify(pkgJsonConfig));
     };
 
     beforeEach(() => {
@@ -95,49 +90,51 @@ describe('ng-add schematics', () => {
         expect(pkgJsonData.dependencies['@igniteui/angular-schematics']).toBeFalsy();
     });
 
-    it('should properly add css reset', async () => {
-        tree.create(`${sourceRoot}/styles.scss`, '');
-        await runner.runSchematic('ng-add', { normalizeCss: true }, tree);
-        let pkgJsonData = JSON.parse(tree.readContent('/package.json'));
-        expect(tree.readContent(`${sourceRoot}/styles.scss`)).toEqual(scssImport);
-        expect(pkgJsonData.dependencies['minireset.css']).toBeTruthy();
-        resetJsonConfigs(tree);
-        tree.delete(`${sourceRoot}/styles.scss`);
+    it.each([
+        ['scss', resetImport],
+        ['sass', resetImport],
+        ['css', resetImport],
+        ['less', lessResetImport]
+    ])('should add the css reset in the ig.reset layer of styles.%s', async (ext, expected) => {
+        tree.create(`${sourceRoot}/styles.${ext}`, 'body {}\n');
+        await runner.runSchematic('ng-add', { resetCss: true }, tree);
 
-        tree.create(`${sourceRoot}/styles.sass`, '');
-        await runner.runSchematic('ng-add', { normalizeCss: true }, tree);
-        pkgJsonData = JSON.parse(tree.readContent('/package.json'));
-        expect(tree.readContent(`${sourceRoot}/styles.sass`)).toEqual(scssImport);
-        expect(pkgJsonData.dependencies['minireset.css']).toBeTruthy();
-        resetJsonConfigs(tree);
-        tree.delete(`${sourceRoot}/styles.sass`);
+        expect(tree.readContent(`${sourceRoot}/styles.${ext}`)).toBe(`${expected}body {}\n`);
+        expect(JSON.parse(tree.readContent('/package.json')).dependencies['minireset.css']).toBeTruthy();
+        // An entry in angular.json can't be layered
+        expect(tree.readContent('/angular.json')).not.toContain('minireset');
+    });
 
-        tree.create(`${sourceRoot}/styles.css`, '');
-        await runner.runSchematic('ng-add', { normalizeCss: true }, tree);
-        pkgJsonData = JSON.parse(tree.readContent('/package.json'));
-        expect(tree.readContent(`${sourceRoot}/styles.css`)).toBe('');
-        expect(pkgJsonData.dependencies['minireset.css']).toBeTruthy();
-        expect(JSON.parse(tree.readContent('/angular.json')).projects['testProj'].architect.build.options.styles).toContain(cssImport);
-        resetJsonConfigs(tree);
-        tree.delete(`${sourceRoot}/styles.css`);
+    it.each([
+        ['scss', `@use 'a' with (\n  $b: 1\n);\n@use 'c';\n`],
+        ['scss', `@forward 'a';`],
+        ['sass', `@use 'a'\n@use 'c'\n`]
+    ])('should add the css reset after the @use and @forward rules of styles.%s', async (ext, rules) => {
+        tree.create(`${sourceRoot}/styles.${ext}`, `${rules}body\n`.replace(';body', ';\nbody'));
+        await runner.runSchematic('ng-add', { resetCss: true }, tree);
 
-        tree.create(`${sourceRoot}/styles.less`, '');
-        await runner.runSchematic('ng-add', { normalizeCss: true }, tree);
-        pkgJsonData = JSON.parse(tree.readContent('/package.json'));
-        expect(tree.readContent(`${sourceRoot}/styles.less`)).toBe('');
-        expect(pkgJsonData.dependencies['minireset.css']).toBeTruthy();
-        expect(JSON.parse(tree.readContent('/angular.json')).projects['testProj'].architect.build.options.styles).toContain(cssImport);
-        resetJsonConfigs(tree);
-        tree.delete(`${sourceRoot}/styles.less`);
+        expect(tree.readContent(`${sourceRoot}/styles.${ext}`)).toBe(`${rules.trimEnd()}\n${resetImport}body\n`);
+    });
 
-        tree.create(`${sourceRoot}/styles.styl`, '');
-        await runner.runSchematic('ng-add', { normalizeCss: true }, tree);
-        pkgJsonData = JSON.parse(tree.readContent('/package.json'));
-        expect(tree.readContent(`${sourceRoot}/styles.styl`)).toBe('');
-        expect(pkgJsonData.dependencies['minireset.css']).toBeTruthy();
-        expect(JSON.parse(tree.readContent('/angular.json')).projects['testProj'].architect.build.options.styles).toContain(cssImport);
-        resetJsonConfigs(tree);
-        tree.delete(`${sourceRoot}/styles.styl`);
+    it.each([
+        ['scss', `@use 'a';\n/*\n@use 'b';\n*/\nbody {}\n`, `@use 'a';\nRESET/*\n@use 'b';\n*/\nbody {}\n`],
+        ['scss', `@use 'a' with (\n  $sep: ';',\n  $b: 1\n);\nbody {}\n`, `@use 'a' with (\n  $sep: ';',\n  $b: 1\n);\nRESETbody {}\n`],
+        ['scss', `@use 'a'; // note\nbody {}\n`, `@use 'a'; // note\nRESETbody {}\n`],
+        ['scss', `@use 'a'; /* note\n  continued */\nbody {}\n`, `@use 'a'; /* note\n  continued */\nRESETbody {}\n`],
+        ['sass', `@use 'a' with (\n  $b: 1\n)\nbody\n`, `@use 'a' with (\n  $b: 1\n)\nRESETbody\n`],
+        ['sass', `@use 'a' with (\n  $map: (x: 1)\n)\nbody\n`, `@use 'a' with (\n  $map: (x: 1)\n)\nRESETbody\n`]
+    ])('should add the css reset outside comments and @use configurations of styles.%s: %j', async (ext, content, expected) => {
+        tree.create(`${sourceRoot}/styles.${ext}`, content);
+        await runner.runSchematic('ng-add', { resetCss: true }, tree);
+
+        expect(tree.readContent(`${sourceRoot}/styles.${ext}`)).toBe(expected.replace('RESET', resetImport));
+    });
+
+    it('should not add the css reset twice', async () => {
+        tree.create(`${sourceRoot}/styles.scss`, `@import 'minireset.css/minireset';\n`);
+        await runner.runSchematic('ng-add', { resetCss: true }, tree);
+
+        expect(tree.readContent(`${sourceRoot}/styles.scss`)).toBe(`@import 'minireset.css/minireset';\n`);
     });
 
 });
