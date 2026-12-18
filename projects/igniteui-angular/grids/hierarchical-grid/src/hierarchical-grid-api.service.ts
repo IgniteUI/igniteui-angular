@@ -78,6 +78,26 @@ export class IgxHierarchicalGridAPIService extends GridBaseAPIService<GridType> 
         childrenForLayout!.set(parentRowID, grid);
     }
 
+    /**
+     * Removes a child grid from the registry, for example when the record it belongs to left the data.
+     *
+     * @hidden @internal
+     * @param grid The child grid to remove.
+     * @example
+     * ```typescript
+     * parentGrid.gridAPI.unsetChildGrid(childGrid);
+     * ```
+     */
+    public unsetChildGrid(grid: GridType) {
+        this.childGrids.forEach((layoutMap) => {
+            layoutMap.forEach((childGrid, rowID) => {
+                if (childGrid === grid) {
+                    layoutMap.delete(rowID);
+                }
+            });
+        });
+    }
+
     public getChildGridsForRowIsland(rowIslandKey: string): GridType[] {
         const childrenForLayout = this.childGrids.get(rowIslandKey);
         const children: GridType[] = [];
