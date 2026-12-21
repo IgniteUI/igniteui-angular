@@ -3496,6 +3496,36 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
                 expect(fixture.componentInstance.nestedRowIsland.rowIslandAPI.getChildGrids(false)).not.toContain(nestedGrid);
             });
 
+            it('should not keep a removed child grid in the destroyed row outlet that showed it', async () => {
+                fixture = TestBed.createComponent(IgxHierarchicalGridChildGridProbeComponent);
+                const [kept, removed] = fixture.componentInstance.data;
+                await setData([kept, removed]);
+                hierarchicalGrid = fixture.componentInstance.hgrid;
+                const cache: Map<any, any> = hierarchicalGrid['childGridTemplates'];
+                const update = async (change: () => void) => {
+                    change();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                };
+                // The outlet of the second row creates the child grid of the kept record and keeps it when it collapses.
+                await update(() => hierarchicalGrid.expandRow(kept.ID));
+                await update(() => hierarchicalGrid.collapseRow(kept.ID));
+                const outlet = cache.get(kept.ID).creator;
+                // Another outlet creates the child grid of the removed record, which then moves into the second row.
+                await update(() => hierarchicalGrid.expandRow(removed.ID));
+                await setData([removed, kept]);
+                const { view: removedView, owner, creator } = cache.get(removed.ID);
+                expect(owner).toBe(outlet);
+                expect(creator).not.toBe(outlet);
+
+                // The second row is destroyed while it shows the child grid, and then the child grid is destroyed.
+                await setData([kept]);
+
+                expect(removedView.destroyed).toBe(true);
+                expect(cache.get(kept.ID).creator).toBe(outlet);
+                expect(outlet['_viewRef']).not.toBe(removedView);
+            });
+
             it('should not check the destroyed child grids when the paginators change', async () => {
                 await createGrid(IgxHierarchicalGridChildPaginatorProbeComponent);
                 const records = fixture.componentInstance.data;
