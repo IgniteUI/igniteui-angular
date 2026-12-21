@@ -114,6 +114,7 @@ A run of typed characters is a single undo step, and so is a run of deletes in t
 | `clear` | void | Clears the input element of user input. |
 | `increment` | void | Increments default OR specified time portion. |
 | `decrement` | void | Decrements default OR specified time portion. |
+| `isValidMaskPattern` | boolean | Returns whether the text of the editor is a whole date or time, or the editor has no text. While the editor is not focused, it returns `true`. The editor does not add the `mask` error of `igxMask` to its form control. |
 
 #### Events
 | Name | Type | Description |

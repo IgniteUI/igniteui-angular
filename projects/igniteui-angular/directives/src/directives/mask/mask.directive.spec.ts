@@ -1,6 +1,6 @@
 import { Component, Input, ViewChild, ElementRef, Pipe, PipeTransform, Renderer2, ChangeDetectionStrategy, DebugElement } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel, Validators } from '@angular/forms';
 import { IgxMaskDirective } from './mask.directive';
 
 import { UIInteractions } from '../../../../test-utils/ui-interactions.spec';
@@ -22,6 +22,7 @@ describe('igxMask', () => {
                 DefMaskComponent,
                 DigitPlusMinusMaskComponent,
                 DigitSpaceMaskComponent,
+                DisplayPipeMaskComponent,
                 EventFiringComponent,
                 IncludeLiteralsComponent,
                 LetterSpaceMaskComponent,
@@ -351,7 +352,7 @@ describe('igxMask', () => {
         const comp = fixture.componentInstance;
         const input = comp.input;
 
-        expect(input.nativeElement.value).toEqual('3456____');
+        expect(input.nativeElement.value).toEqual('3456****');
 
         input.nativeElement.dispatchEvent(new Event('focus'));
         await fixture.whenStable();
@@ -752,6 +753,101 @@ describe('igxMask', () => {
         input.dispatchEvent(new Event('focus'));
         fixture.detectChanges();
         expect(input.value).toEqual('(555) 1234-567');
+    });
+
+    it('should keep a typed character that equals a literal of the mask', async () => {
+        const fixture = TestBed.createComponent(DefMaskComponent);
+        fixture.componentInstance.mask = '+1 (000) 000-0000';
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+
+        UIInteractions.simulateTyping('5551234567', inputElement, 4, 4);
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('+1 (555) 123-4567');
+        expect(fixture.componentInstance.value).toEqual('5551234567');
+
+        // the focus applies the mask to the text of the input again
+        inputElement.triggerEventHandler('blur', { target: input });
+        inputElement.triggerEventHandler('focus');
+        fixture.detectChanges();
+
+        expect(input.value).toEqual('+1 (555) 123-4567');
+    });
+
+    it('should show the text with the mask on focus with a display pipe and no focused pipe', async () => {
+        const fixture = TestBed.createComponent(DisplayPipeMaskComponent);
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        expect(input.value).toEqual('12.30 %');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('12.30');
+
+        // the next edit saves the text of the input
+        UIInteractions.simulateTyping('5', inputElement, 4, 5);
+        fixture.detectChanges();
+        expect(input.value).toEqual('12.35');
+        expect(fixture.componentInstance.value).toEqual('1235');
+
+        inputElement.triggerEventHandler('blur', { target: input });
+        expect(input.value).toEqual('12.35 %');
+
+        // a readonly input keeps the text of the pipe, and the pipe does not get its own result
+        input.readOnly = true;
+        inputElement.triggerEventHandler('focus');
+        inputElement.triggerEventHandler('blur', { target: input });
+        expect(input.value).toEqual('12.35 %');
+
+        input.readOnly = false;
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('12.35');
+    });
+
+    it('should keep the positions of the value on focus when the display pipe hides the prompts', async () => {
+        const fixture = TestBed.createComponent(DisplayPipeMaskComponent);
+        fixture.componentInstance.mask = '(000) 000-0000';
+        fixture.componentInstance.value = '55512';
+        fixture.componentInstance.displayFormat = new HidePromptsPipe();
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        expect(input.value).toEqual('(555) 12');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('(555) 12_-____');
+
+        inputElement.triggerEventHandler('blur', { target: input });
+        expect(input.value).toEqual('(555) 12');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('(555) 12_-____');
+        expect(fixture.componentInstance.value).toEqual('55512');
+    });
+
+    it('should show the value in a new mask on focus with a display pipe', async () => {
+        const fixture = TestBed.createComponent(DisplayPipeMaskComponent);
+        fixture.detectChanges();
+        await fixture.whenStable(); // NgModel updateValue Promise
+        const inputElement = fixture.debugElement.query(By.css('input'));
+        const input = inputElement.nativeElement as HTMLInputElement;
+
+        fixture.componentInstance.mask = '000.0';
+        fixture.detectChanges();
+        expect(input.value).toEqual('12.30 %');
+
+        inputElement.triggerEventHandler('focus');
+        expect(input.value).toEqual('123.0');
     });
 
     it('should handle deleteContentBackward input event after compositionend (line 209 branch)', async () => {
@@ -1169,9 +1265,11 @@ describe('igxMask', () => {
             type('2', input, 1);
             expect(element.value).toEqual('12-__');
             input.injector.get(IgxMaskDirective).promptChar = '*';
+            // the positions with no character show the new prompt character
+            expect(element.value).toEqual('12-**');
 
             undo(input);
-            expect(element.value).toEqual('12-__');
+            expect(element.value).toEqual('12-**');
         });
 
         it('should keep the history after a blur and a refocus', async () => {
@@ -1257,6 +1355,375 @@ describe('igxMask', () => {
             undo(input);
             expect(element.value).toEqual('(1__) ____-___');
             expectSelection(element, 7);
+        });
+    });
+
+    describe('Validation', () => {
+        const PHONE_MASK = '(000) 000-0000';
+
+        /** Creates an input with the given mask and value, bound with `ngModel`. */
+        const setup = async (mask: string, value?: string) => {
+            const fixture = TestBed.createComponent(DefMaskComponent);
+            fixture.componentInstance.mask = mask;
+            fixture.componentInstance.value = value;
+            fixture.detectChanges();
+            await fixture.whenStable(); // NgModel updateValue Promise
+
+            const input = fixture.debugElement.query(By.css('input'));
+            const control = input.injector.get(NgModel).control;
+            input.triggerEventHandler('focus');
+            fixture.detectChanges();
+
+            return { fixture, input, control, directive: fixture.componentInstance.maskDirective };
+        };
+
+        /** Deletes all the text, as the Delete key does with the whole text selected. */
+        const clear = (input: DebugElement) => {
+            const element = input.nativeElement as HTMLInputElement;
+            element.setSelectionRange(0, element.value.length);
+            UIInteractions.triggerEventHandlerKeyDown('Delete', input);
+            element.value = '';
+            input.triggerEventHandler('input', { target: element });
+        };
+
+        it('should be invalid until each required position is filled', async () => {
+            const { fixture, input, control, directive } = await setup(PHONE_MASK);
+            const group = fixture.debugElement.query(By.css('igx-input-group')).nativeElement as HTMLElement;
+            const INVALID_CLASS = 'igx-input-group--invalid';
+
+            UIInteractions.simulateTyping('55512', input, 1, 1);
+            fixture.detectChanges();
+
+            expect(input.nativeElement.value).toEqual('(555) 12_-____');
+            expect(control.errors).toEqual({ mask: true });
+            expect(directive.isValidMaskPattern()).toBe(false);
+            // the input group shows the invalid state of the control
+            expect(group.classList.contains(INVALID_CLASS)).toBe(true);
+            expect(input.nativeElement.getAttribute('aria-invalid')).toEqual('true');
+
+            UIInteractions.simulateTyping('34567', input, 8, 8);
+            fixture.detectChanges();
+
+            expect(input.nativeElement.value).toEqual('(555) 123-4567');
+            expect(control.errors).toBeNull();
+            expect(directive.isValidMaskPattern()).toBe(true);
+            expect(group.classList.contains(INVALID_CLASS)).toBe(false);
+            expect(input.nativeElement.getAttribute('aria-invalid')).toEqual('false');
+        });
+
+        it('should be valid with no value', async () => {
+            const { fixture, input, control, directive } = await setup(PHONE_MASK);
+
+            expect(control.errors).toBeNull();
+            expect(directive.isValidMaskPattern()).toBe(true);
+
+            // the input still shows the mask, with no character in it
+            UIInteractions.simulateTyping('5', input, 1, 1);
+            clear(input);
+            fixture.detectChanges();
+
+            expect(input.nativeElement.value).toEqual('(___) ___-____');
+            expect(control.errors).toBeNull();
+            expect(directive.isValidMaskPattern()).toBe(true);
+        });
+
+        it('should have no value when the text with the literals has no character', async () => {
+            const fixture = TestBed.createComponent(IncludeLiteralsComponent);
+            fixture.detectChanges();
+            await fixture.whenStable(); // NgModel updateValue Promise
+
+            const input = fixture.debugElement.query(By.css('input'));
+            const control = input.injector.get(NgModel).control;
+            control.addValidators(Validators.required);
+
+            // the value of the component fills a part of the mask
+            expect(input.nativeElement.value).toEqual('(555) 55__-___');
+            expect(control.errors).toEqual({ mask: true });
+
+            input.triggerEventHandler('focus');
+            clear(input);
+            fixture.detectChanges();
+
+            // the mask with no character in it is not a value, so the `required` validator rejects it
+            expect(input.nativeElement.value).toEqual('(___) ____-___');
+            expect(control.value).toEqual('');
+            expect(control.errors).toEqual({ required: true });
+
+            UIInteractions.simulateTyping('5', input, 1, 1);
+            fixture.detectChanges();
+
+            expect(control.value).toEqual('(5__) ____-___');
+            expect(control.errors).toEqual({ mask: true });
+        });
+
+        it('should be invalid for a value that leaves no character in the mask', async () => {
+            const { fixture, input, control, directive } = await setup('000', 'abc');
+
+            // no character of the value fits the mask, so the input shows the mask with no character in it
+            expect(input.nativeElement.value).toEqual('___');
+            expect(control.errors).toEqual({ mask: true });
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            // the mask with no character in it is no value, also when it is set from code
+            fixture.componentInstance.value = '___';
+            fixture.detectChanges();
+            await fixture.whenStable(); // NgModel updateValue Promise
+
+            expect(control.errors).toBeNull();
+            expect(directive.isValidMaskPattern()).toBe(true);
+        });
+
+        it('should validate the text of an input with no form control', () => {
+            const fixture = TestBed.createComponent(OneWayBindComponent);
+            fixture.detectChanges();
+
+            const input = fixture.debugElement.query(By.css('input'));
+            const directive = input.injector.get(IgxMaskDirective);
+
+            // the value is in the input from the start, before a focus and before an edit
+            expect(input.nativeElement.value).toEqual('3456****');
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            input.triggerEventHandler('focus');
+            expect(input.nativeElement.value).toEqual('3456****');
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            input.triggerEventHandler('blur', { target: input.nativeElement });
+            fixture.componentInstance.value = 34567890;
+            fixture.detectChanges();
+
+            expect(directive.isValidMaskPattern()).toBe(true);
+
+            // the result of a display pipe is not the value, also when a focused pipe reads it on the next focus
+            directive.displayValuePipe = { transform: (value: string) => `# ${value}` };
+            directive.focusedValuePipe = new InputFormatPipe();
+            input.triggerEventHandler('focus');
+            input.triggerEventHandler('blur', { target: input.nativeElement });
+
+            expect(input.nativeElement.value).toEqual('# 34567890');
+            expect(directive.isValidMaskPattern()).toBe(true);
+        });
+
+        it('should show the prompt character in the text of an input with no form control', () => {
+            const fixture = TestBed.createComponent(OneWayBindComponent);
+            // each position takes any character, so also a prompt character that is no longer one
+            fixture.componentInstance.myMask = '&&&&';
+            fixture.componentInstance.value = 12;
+            fixture.detectChanges();
+
+            const input = fixture.debugElement.query(By.css('input'));
+            const directive = input.injector.get(IgxMaskDirective);
+
+            // the mask is set before the prompt character and writes the text with the default one
+            expect(input.nativeElement.value).toEqual('12**');
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            directive.promptChar = '-';
+
+            expect(input.nativeElement.value).toEqual('12--');
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            input.triggerEventHandler('focus');
+            expect(input.nativeElement.value).toEqual('12--');
+        });
+
+        it('should keep the text of an input with no form control when the prompt character is set before the mask', () => {
+            TestBed.overrideTemplate(OneWayBindComponent,
+                `<input type="text" [value]="value" [promptChar]="'*'" [igxMask]="myMask" />`);
+            const fixture = TestBed.createComponent(OneWayBindComponent);
+            fixture.componentInstance.myMask = 'CCCCCCCCCCCC';
+            // the text has the length of the default mask, and the default prompt character is one of its characters
+            fixture.componentInstance.value = 'first_name';
+            fixture.detectChanges();
+
+            const input = fixture.debugElement.query(By.css('input'));
+
+            expect(input.nativeElement.value).toEqual('first_name**');
+        });
+
+        it('should not require the positions of the optional flags', async () => {
+            const { fixture, input, control, directive } = await setup('09-00');
+
+            UIInteractions.simulateTyping('1', input, 0, 0);
+            fixture.detectChanges();
+            expect(control.errors).toEqual({ mask: true });
+
+            // the second position takes a digit or a space and stays empty
+            UIInteractions.simulateTyping('23', input, 3, 3);
+            fixture.detectChanges();
+
+            expect(input.nativeElement.value).toEqual('1_-23');
+            expect(control.value).toEqual('123');
+            expect(control.errors).toBeNull();
+            expect(directive.isValidMaskPattern()).toBe(true);
+        });
+
+        it('should validate a value that is set from code by its text with the mask, also with a display pipe', async () => {
+            const fixture = TestBed.createComponent(DisplayPipeMaskComponent);
+            fixture.detectChanges();
+            await fixture.whenStable(); // NgModel updateValue Promise
+
+            const input = fixture.debugElement.query(By.css('input'));
+            const control = input.injector.get(NgModel).control;
+
+            expect(input.nativeElement.value).toEqual('12.30 %');
+            expect(control.errors).toBeNull();
+
+            fixture.componentInstance.value = '12';
+            fixture.detectChanges();
+            await fixture.whenStable(); // NgModel updateValue Promise
+
+            expect(input.nativeElement.value).toEqual('12.__ %');
+            expect(control.errors).toEqual({ mask: true });
+        });
+
+        it('should validate again when the mask changes', async () => {
+            const { fixture, control, directive } = await setup('0000', '1234');
+            expect(control.errors).toBeNull();
+
+            fixture.componentInstance.mask = '00000';
+            fixture.detectChanges();
+
+            expect(control.errors).toEqual({ mask: true });
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            fixture.componentInstance.mask = '000';
+            fixture.detectChanges();
+
+            expect(control.errors).toBeNull();
+            expect(directive.isValidMaskPattern()).toBe(true);
+        });
+
+        it('should stay valid with no value when the prompt character changes', async () => {
+            const { fixture, input, control, directive } = await setup(PHONE_MASK);
+
+            UIInteractions.simulateTyping('5', input, 1, 1);
+            clear(input);
+            fixture.detectChanges();
+            expect(control.errors).toBeNull();
+
+            // the old prompt characters are not characters of the value
+            directive.promptChar = '*';
+            fixture.detectChanges();
+
+            expect(input.nativeElement.value).toEqual('(***) ***-****');
+            expect(control.errors).toBeNull();
+            expect(directive.isValidMaskPattern()).toBe(true);
+        });
+
+        it('should not read an old prompt character as a character of the value', async () => {
+            // the first position takes any character, so also a prompt character that is no longer one
+            const { fixture, input, control, directive } = await setup('&0');
+            const element = input.nativeElement as HTMLInputElement;
+            expect(element.value).toEqual('__');
+            element.setSelectionRange(1, 1);
+
+            directive.promptChar = '*';
+            fixture.detectChanges();
+
+            // the positions with no character get the new prompt character, and the caret stays where it is
+            expect(element.value).toEqual('**');
+            expect(element.selectionStart).toEqual(1);
+
+            UIInteractions.simulateTyping('1', input, 1, 1);
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('*1');
+            expect(control.value).toEqual('1');
+            expect(control.errors).toEqual({ mask: true });
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            // the same goes for the text with the mask that an input shows without the focus
+            input.triggerEventHandler('blur', { target: element });
+            directive.promptChar = '-';
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('-1');
+            expect(control.errors).toEqual({ mask: true });
+            expect(directive.isValidMaskPattern()).toBe(false);
+        });
+
+        it('should show a new prompt character in the text of a focused pipe that has the mask', async () => {
+            const { fixture, input, control, directive } = await setup('0&', '1');
+            const element = input.nativeElement as HTMLInputElement;
+            const focusWith = (pipe: PipeTransform) => {
+                input.triggerEventHandler('blur', { target: element });
+                directive.focusedValuePipe = pipe;
+                input.triggerEventHandler('focus');
+                fixture.detectChanges();
+            };
+
+            // the pipe changes the case only, so its text is still a text with the mask
+            focusWith(new InputFormatPipe());
+            expect(element.value).toEqual('1_');
+            element.setSelectionRange(1, 1);
+
+            directive.promptChar = '*';
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('1*');
+            expect(element.selectionStart).toEqual(1);
+
+            // the second position takes any character, so also a prompt character that is no longer one
+            UIInteractions.simulateTyping('2', input, 0, 0);
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('2*');
+            expect(control.value).toEqual('2');
+            expect(control.errors).toEqual({ mask: true });
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            // a text that the pipe gives another length is not a text with the mask, and it stays as it is
+            focusWith(new PercentDisplayPipe());
+            expect(element.value).toEqual('2* %');
+
+            directive.promptChar = '-';
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('2* %');
+        });
+
+        it('should show a new prompt character in the text of a display pipe that has the mask', async () => {
+            const { fixture, input, control, directive } = await setup('&&', 'a');
+            const element = input.nativeElement as HTMLInputElement;
+            const blurWith = (pipe: PipeTransform) => {
+                directive.displayValuePipe = pipe;
+                input.triggerEventHandler('blur', { target: element });
+                fixture.detectChanges();
+            };
+
+            // both pipes change the case only, and the focused one reads the text that the display one left
+            directive.focusedValuePipe = new InputFormatPipe();
+            blurWith(new DisplayFormatPipe());
+            expect(element.value).toEqual('a_');
+
+            directive.promptChar = '*';
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('a*');
+
+            input.triggerEventHandler('focus');
+            fixture.detectChanges();
+            expect(element.value).toEqual('A*');
+
+            // the second position takes any character, so also a prompt character that is no longer one
+            UIInteractions.simulateTyping('b', input, 0, 0);
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('b*');
+            expect(control.value).toEqual('b');
+            expect(control.errors).toEqual({ mask: true });
+            expect(directive.isValidMaskPattern()).toBe(false);
+
+            // a text that the pipe gives another length is not a text with the mask, and it stays as it is
+            blurWith(new PercentDisplayPipe());
+            expect(element.value).toEqual('b* %');
+
+            directive.promptChar = '-';
+            fixture.detectChanges();
+
+            expect(element.value).toEqual('b* %');
+            expect(control.errors).toEqual({ mask: true });
         });
     });
 });
@@ -1537,7 +2004,7 @@ class OneWayBindComponent {
     public input: ElementRef;
 
     public myMask = 'AAAAAAAA';
-    public value = 3456;
+    public value: number | string = 3456;
 }
 
 @Component({
@@ -1558,6 +2025,38 @@ class PlaceholderMaskComponent {
 
     public mask = '(00) (00)';
     public value = null;
+}
+
+@Pipe({ name: 'percentDisplay', standalone: true })
+export class PercentDisplayPipe implements PipeTransform {
+    public transform(value: any): string {
+        return value ? `${value} %` : value;
+    }
+}
+
+/** Hides the prompts and the literals after the last character. */
+@Pipe({ name: 'hidePrompts', standalone: true })
+export class HidePromptsPipe implements PipeTransform {
+    public transform(value: any): string {
+        return value ? value.replace(/_/g, '').replace(/[-() ]+$/, '') : value;
+    }
+}
+
+@Component({
+    template: `
+    <igx-input-group>
+        <input type="text" igxInput
+            [displayValuePipe]="displayFormat"
+            [(ngModel)]="value"
+            [igxMask]="mask"/>
+    </igx-input-group>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [FormsModule, IgxInputGroupComponent, IgxInputDirective, IgxMaskDirective]
+})
+class DisplayPipeMaskComponent {
+    public mask = '00.00';
+    public value = '1230';
+    public displayFormat: PipeTransform = new PercentDisplayPipe();
 }
 
 @Component({

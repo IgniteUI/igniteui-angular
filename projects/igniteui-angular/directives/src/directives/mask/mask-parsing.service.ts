@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 
 
 const FLAGS = new Set('aACL09#&?');
+/** The flags whose position must be filled for the text to be valid. */
+const REQUIRED_FLAGS = new Set('0#LA&');
 const REGEX = new Map([
     ['C', /(?!^$)/u], // Non-empty
     ['&', /[^\p{Separator}]/u], // Non-whitespace
@@ -94,6 +96,32 @@ export function normalizePrompt(value: string | null | undefined, current: strin
     return FLAGS.has(char) || isSurrogate(char) ? current : char;
 }
 
+/**
+ * Returns whether `value` is a text with the mask: it has the length of the mask and each literal
+ * is in its place. Any other value is a raw value, with no literals in it.
+ * A literal is recognized as it is written in the mask, and also after the conversion of its digit to ASCII.
+ */
+export function isMaskedText(value: string, { literals, mask }: ParsedMask, promptChar: string): boolean {
+    if (value.length !== mask.length) {
+        return false;
+    }
+
+    for (let position = 0; position < value.length; position++) {
+        const char = value[position];
+        const literal = literals.get(position);
+
+        if (literal === undefined) {
+            // The mask never writes half of an astral character, so a value that has one is a raw value.
+            if (isSurrogate(char)) {
+                return false;
+            }
+        } else if (char !== literal && toAsciiDigit(char, promptChar) !== literal) {
+            return false;
+        }
+    }
+
+    return true;
+}
 
 export function parseMask(format: string): ParsedMask {
     const literals = new Map<number, string>();
@@ -125,10 +153,10 @@ export class MaskParsingService {
     public applyMask(inputVal: string, maskOptions: MaskOptions, pos = 0): string {
         let outputVal = '';
         let value = '';
-        const { literals, mask } = parseMask(maskOptions.format);
+        const parsedMask = parseMask(maskOptions.format);
+        const { literals, mask } = parsedMask;
         const literalKeys: number[] = Array.from(literals.keys());
         const nonLiteralIndices: number[] = this.getNonLiteralIndices(mask, literalKeys);
-        const literalValues: string[] = Array.from(literals.values());
 
         if (inputVal != null) {
             value = inputVal.toString();
@@ -146,7 +174,11 @@ export class MaskParsingService {
             return outputVal;
         }
 
-        const nonLiteralValues: string[] = this.getNonLiteralValues(value, literalValues, maskOptions.promptChar);
+        // A literal is told by its position and not by its value, so that the same character can be typed.
+        const chars = isMaskedText(value, parsedMask, maskOptions.promptChar)
+            ? value.split('').filter((_, position) => !literals.has(position))
+            : Array.from(value);
+        const nonLiteralValues: string[] = chars.map((char) => toAsciiDigit(char, maskOptions.promptChar));
 
         for (let i = 0; i < nonLiteralValues.length; i++) {
             const char = nonLiteralValues[i];
@@ -171,13 +203,16 @@ export class MaskParsingService {
 
     public parseValueFromMask(maskedValue: string, maskOptions: MaskOptions): string {
         let outputVal = '';
-        const literalValues: string[] = Array.from(parseMask(maskOptions.format).literals.values());
+        const parsedMask = parseMask(maskOptions.format);
+        // A text without the mask, such as the result of a display pipe, has no literals to skip.
+        const masked = isMaskedText(maskedValue, parsedMask, maskOptions.promptChar);
 
-        for (const val of maskedValue) {
-            if (literalValues.indexOf(val) === -1) {
-                if (val !== maskOptions.promptChar) {
-                    outputVal += val;
-                }
+        for (let i = 0; i < maskedValue.length; i++) {
+            const val = maskedValue[i];
+            const isLiteral = masked && parsedMask.literals.has(i);
+
+            if (!isLiteral && val !== maskOptions.promptChar) {
+                outputVal += val;
             }
         }
 
@@ -226,6 +261,30 @@ export class MaskParsingService {
     }
 
     /**
+     * Returns whether each required position of the mask (`0`, `#`, `L`, `A`, `&`) holds a character that fits it.
+     * A prompt character and a missing character do not fill a position.
+     * `maskedValue` is a text with the mask, so each position is read as it is.
+     */
+    public isValidString(maskedValue: string, maskOptions: MaskOptions): boolean {
+        const { literals, mask } = parseMask(maskOptions.format);
+
+        for (let position = 0; position < mask.length; position++) {
+            if (literals.has(position) || !REQUIRED_FLAGS.has(mask.charAt(position))) {
+                continue;
+            }
+
+            const char = maskedValue.charAt(position);
+            if (!char
+                || char === maskOptions.promptChar
+                || !this.validateCharOnPosition(char, position, mask, maskOptions.asciiDigitsOnly)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Validates only non literal positions. A position holds one UTF-16 code unit,
      * so an astral character, such as most emoji, never fits. With `asciiDigitsOnly`, a number
      * other than the digits 0-9 does not fit either.
@@ -249,26 +308,5 @@ export class MaskParsingService {
         }
 
         return nonLiteralsIndices;
-    }
-    /**
-     * Returns the characters of `value` that are not literals, with their digits converted to ASCII.
-     * A literal is recognized as it is written in the mask, and also after the conversion,
-     * so that a converted digit is handled as its ASCII digit.
-     */
-    private getNonLiteralValues(value: string, literalValues: string[], promptChar: string): string[] {
-        const nonLiteralValues: string[] = [];
-
-        for (const val of value) {
-            if (literalValues.indexOf(val) !== -1) {
-                continue;
-            }
-
-            const char = toAsciiDigit(val, promptChar);
-            if (literalValues.indexOf(char) === -1) {
-                nonLiteralValues.push(char);
-            }
-        }
-
-        return nonLiteralValues;
     }
 }
