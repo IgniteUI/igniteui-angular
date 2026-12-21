@@ -305,7 +305,7 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
     protected destroy$ = new Subject<any>();
 
     private _totalItemCount: number = null!;
-    private _adjustToIndex!: number | null;
+    protected _adjustToIndex!: number | null;
     // Start properties related to virtual size handling due to browser limitation
     /** Maximum size for an element of the browser. */
     private _maxSize!: number;
@@ -1004,6 +1004,8 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
         // browser has cleared the target of an event in a shadow tree.
         this.scrollComponent.scrollAmount = this.scrollComponent.nativeElement.scrollTop;
         if (!this._bScrollInternal) {
+            // A scroll that the directive did not start supersedes the item that scrollTo() scrolled to.
+            this._adjustToIndex = null;
             this._calcVirtualScrollPosition(this.scrollComponent.scrollAmount);
         } else {
             this._bScrollInternal = false;
@@ -1225,6 +1227,8 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
         // Read the scroll element, not the event target, which the browser clears after the dispatch in a shadow tree.
         this.scrollComponent.scrollAmount = this.scrollComponent.nativeElement.scrollLeft;
         if (!this._bScrollInternal) {
+            // A scroll that the directive did not start supersedes the item that scrollTo() scrolled to.
+            this._adjustToIndex = null;
             this._calcVirtualScrollPosition(this.scrollComponent.scrollAmount);
         } else {
             this._bScrollInternal = false;
@@ -1912,6 +1916,8 @@ export class IgxGridForOfDirective<T, U extends T[] = T[]> extends IgxForOfDirec
             return;
         }
         if (!this._bScrollInternal) {
+            // A scroll that the directive did not start supersedes the item that scrollTo() scrolled to.
+            this._adjustToIndex = null;
             this._calcVirtualScrollPosition(this.scrollComponent.scrollAmount);
         } else {
             this._bScrollInternal = false;
