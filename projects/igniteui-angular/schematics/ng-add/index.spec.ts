@@ -126,7 +126,9 @@ describe('ng-add schematics', () => {
         ['scss', `@use 'a'; @use 'b';\nbody {}\n`, `@use 'a'; @use 'b';\nRESETbody {}\n`],
         ['scss', `@use 'a';\n  @use 'b';\nbody {}\n`, `@use 'a';\n  @use 'b';\nRESETbody {}\n`],
         ['sass', `@use 'a' with (\n  $map: (light: (primary: red))\n)\nbody\n`, `@use 'a' with (\n  $map: (light: (primary: red))\n)\nRESETbody\n`],
-        ['sass', `@use 'a' with ($map: (x: (y: (z: 1))))\nbody\n`, `@use 'a' with ($map: (x: (y: (z: 1))))\nRESETbody\n`]
+        ['sass', `@use 'a' with ($map: (x: (y: (z: 1))))\nbody\n`, `@use 'a' with ($map: (x: (y: (z: 1))))\nRESETbody\n`],
+        ['scss', `@use 'a' with ($image: url(https://example.com/a.png));\nbody {}\n`, `@use 'a' with ($image: url(https://example.com/a.png));\nRESETbody {}\n`],
+        ['scss', `$background: url(//cdn.example.com/a.png); @use 'sass:math';\nbody {}\n`, `$background: url(//cdn.example.com/a.png); @use 'sass:math';\nRESETbody {}\n`]
     ])('should add the css reset outside comments and @use configurations of styles.%s: %j', async (ext, content, expected) => {
         tree.create(`${sourceRoot}/styles.${ext}`, content);
         await runner.runSchematic('ng-add', { resetCss: true }, tree);

@@ -12,7 +12,7 @@ export const resetImport =
 export const lessResetImport = resetImport.replace('ig.reset', '~"ig.reset"');
 
 const blankOut = (content: string): string =>
-    content.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, text => text.replace(/[^\n]/g, ' '));
+    content.replace(/url\(\s*[^)"'\s]*\s*\)|\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, text => text.startsWith('url(') ? text : text.replace(/[^\n]/g, ' '));
 
 const endOfLoadRules = (content: string, indented: boolean): number => {
     const blank = blankOut(content);
