@@ -33,6 +33,7 @@
 | Version | Date | Notes |
 |---|---|---|
 | 1 | 2026-12-04 | Moved from the wiki (Grid-Toolbar-Specification) and updated to the current implementation (22.4.0) |
+| 2 | 2026-12-21 | The column hiding and pinning buttons without `buttonText` are named by their tooltip and column count (#17852) |
 
 ## Overview
 
@@ -155,9 +156,9 @@ Toolbar for the child grids of a hierarchical grid:
 
 | Resource string | Default (EN) | Used for |
 |---|---|---|
-| `igx_grid_toolbar_hiding_button_tooltip` | Open column hiding dropdown | `title` of the hiding button |
+| `igx_grid_toolbar_hiding_button_tooltip` | Open column hiding dropdown | `title` of the hiding button, and with the hidden column count its accessible name when `buttonText` is not set |
 | `igx_grid_toolbar_hiding_title` | Visible columns | Default `title` of the hiding list |
-| `igx_grid_toolbar_pinning_button_tooltip` | Open column pinning dropdown | `title` of the pinning button |
+| `igx_grid_toolbar_pinning_button_tooltip` | Open column pinning dropdown | `title` of the pinning button, and with the pinned column count its accessible name when `buttonText` is not set |
 | `igx_grid_toolbar_pinning_title` | Pinned columns | Default `title` of the pinning list |
 | `igx_grid_toolbar_actions_filter_prompt` | Filter columns list ... | Default `prompt` of the hiding and pinning lists |
 | `igx_grid_hiding_check_all_label` / `igx_grid_hiding_uncheck_all_label` | Show All / Hide All | Default `checkAllText` / `uncheckAllText` of the hiding list |
@@ -308,6 +309,7 @@ The toolbar is styled with `grid-toolbar-theme()`: background, foreground and ac
 
 - The toolbar has `role="presentation"`; it does not use the ARIA `toolbar` pattern, and its content keeps its own roles.
 - The action buttons are native `button` elements with `type="button"` and a `title` from the resource strings.
+- When `buttonText` is not set, or has only white space, the column hiding and pinning buttons have an `aria-label` made of their tooltip and the number of hidden or pinned columns, for example "Open column hiding dropdown, 0". When `buttonText` is set, they have no `aria-label`, and their visible content, the column count and `buttonText`, is their accessible name.
 - The hiding and pinning lists use the ARIA of the column actions component.
 
 ### RTL support

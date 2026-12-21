@@ -98,6 +98,8 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxGridToolbarExporterComponent`
     - When an export ends, the export button is enabled and the toolbar progress bar is hidden right away, also in zoneless apps and in OnPush views. Previously both stayed until the next change detection, such as a click on a grid cell (#17853).
+- `IgxGridToolbarHidingComponent`, `IgxGridToolbarPinningComponent`
+    - When `buttonText` is not set, screen readers announce the button by its tooltip and the number of hidden or pinned columns, for example "Open column hiding dropdown, 0". Previously the button was announced only by the column count, such as "0" (#17852).
 - `IgxExcelExporterService`
     - The export time of a grid with summaries grows in proportion to the number of rows. Previously it grew with the square of the row count, so a grid with 40,000 rows and summaries took about 2 minutes to export instead of a few seconds (#18114).
 - `IgxOverlayService`

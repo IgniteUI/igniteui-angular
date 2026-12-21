@@ -5,6 +5,7 @@
         grid?.resourceStrings.igx_grid_toolbar_pinning_button_tooltip
       )
     "
+    [attr.aria-label]="buttonText?.trim() ? null : grid?.resourceStrings.igx_grid_toolbar_pinning_button_tooltip + ', ' + grid.pinnedColumnsCount"
     #btn
     igxButton="outlined"
     type="button"
