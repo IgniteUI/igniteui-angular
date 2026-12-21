@@ -3,13 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { IgxMaskDirective } from './mask.directive';
 
-import { UIInteractions } from '../../../../test-utils/ui-interactions.spec';
+import { parkPointer, UIInteractions } from '../../../../test-utils/ui-interactions.spec';
 import { MaskParsingService, Replaced } from './mask-parsing.service';
 import { By } from '@angular/platform-browser';
 import { IgxInputGroupComponent } from '../../../../input-group/src/input-group/input-group.component';
 import { IgxInputDirective } from 'igniteui-angular/input-group';
 import { PlatformUtil } from 'igniteui-angular/core';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 describe('igxMask', () => {
@@ -30,7 +30,8 @@ describe('igxMask', () => {
                 PipesMaskComponent,
                 PlaceholderMaskComponent,
                 MaskTestComponent,
-                ReadonlyMaskTestComponent
+                ReadonlyMaskTestComponent,
+                SelectionMaskComponent
             ]
         }).compileComponents();
     });
@@ -786,6 +787,261 @@ describe('igxMask', () => {
 
         // The branch should have run without throwing; mask is still applied
         expect(inputEl.value).toBeDefined();
+    });
+
+    describe('Selection on focus and click', () => {
+        const EMPTY_MASK = '(___) ____-___';
+
+        const setup = async (value = '', configure: (component: SelectionMaskComponent) => void = () => { }) => {
+            const fixture = TestBed.createComponent(SelectionMaskComponent);
+            fixture.componentInstance.value = value;
+            configure(fixture.componentInstance);
+            fixture.detectChanges();
+            await fixture.whenStable(); // NgModel writeValue Promise
+            fixture.detectChanges();
+
+            const element = fixture.componentInstance.input.nativeElement as HTMLInputElement;
+            return { fixture, element, component: fixture.componentInstance };
+        };
+
+        /** Moves the focus to the input with the keyboard, as the user does. */
+        const tabInto = async (component: SelectionMaskComponent) => {
+            component.before.nativeElement.focus();
+            await userEvent.keyboard('{Tab}');
+        };
+
+        /** Clicks in the middle of the given text of the input. */
+        const clickInText = (element: HTMLInputElement, text: string) => {
+            const style = getComputedStyle(element);
+            const context = document.createElement('canvas').getContext('2d');
+            context.font = style.font;
+            const x = parseFloat(style.paddingLeft) + context.measureText(text).width / 2;
+            return userEvent.click(element, { position: { x, y: element.clientHeight / 2 } });
+        };
+
+        /** Clicks in the empty area after the text of the input. */
+        const clickAfterText = (element: HTMLInputElement) =>
+            userEvent.click(element, { position: { x: element.clientWidth - 2, y: element.clientHeight / 2 } });
+
+        // The real clicks leave the pointer over the content of the tests that run next in the same page
+        afterEach(() => parkPointer());
+
+        const expectSelection = (element: HTMLInputElement, start: number, end = start) => {
+            expect(element.selectionStart).toEqual(start);
+            expect(element.selectionEnd).toEqual(end);
+        };
+
+        it('should select the empty mask on focus from the keyboard, so that typing starts at the first position', async () => {
+            const { element, component } = await setup();
+
+            await tabInto(component);
+            expect(document.activeElement).toBe(element);
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+
+            await userEvent.keyboard('5');
+            expect(element.value).toEqual('(5__) ____-___');
+            expectSelection(element, 2);
+        });
+
+        it('should select the empty mask on focus from code', async () => {
+            const { element } = await setup();
+
+            element.focus();
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should select the empty mask on a click inside it', async () => {
+            const { element } = await setup();
+
+            await clickInText(element, EMPTY_MASK);
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should leave the selection of the empty mask to the click when a press brings the focus', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // WebKit moves the caret of a click after the click event when the press lands on selected text,
+            // so the focus of a press selects nothing
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            input.triggerEventHandler('focus', {});
+            expect(element.value).toEqual(EMPTY_MASK);
+            expect(element.selectionStart).toEqual(element.selectionEnd);
+
+            element.setSelectionRange(3, 3);
+            input.triggerEventHandler('click', {});
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should place the caret on a click after a press that focused the empty mask and ended outside of it', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // The press brings the focus, but the pointer is released outside, so the input gets no click
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            input.triggerEventHandler('focus', {});
+
+            element.setSelectionRange(3, 3);
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            input.triggerEventHandler('click', {});
+            expectSelection(element, 3);
+        });
+
+        it('should select the empty mask on a click with the secondary button, which sends no click event', async () => {
+            const { element } = await setup();
+
+            const style = getComputedStyle(element);
+            const position = { x: parseFloat(style.paddingLeft) + 20, y: element.clientHeight / 2 };
+            await userEvent.click(element, { button: 'right', position });
+            expect(document.activeElement).toBe(element);
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should select the empty mask when the press that brings the focus opens the context menu', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // A long press on a touch screen, or Control with a click on macOS. Neither sends a click event
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            input.triggerEventHandler('focus', {});
+            expect(element.selectionStart).toEqual(element.selectionEnd);
+
+            input.triggerEventHandler('contextmenu', {});
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should select the empty mask on focus after a press that was canceled', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // A touch that starts on the input and scrolls the page is canceled. It sends no focus and no click
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            input.triggerEventHandler('pointercancel', {});
+
+            element.focus();
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should select the empty mask on focus after a press while it was disabled', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            // A disabled input gets the pointer events of a press, but no focus, no click and no blur
+            element.disabled = true;
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            element.disabled = false;
+
+            element.focus();
+            expect(element.value).toEqual(EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+        });
+
+        it('should keep the caret on the click of a press when the mask got text during the press', async () => {
+            const { fixture, element } = await setup();
+            const input = fixture.debugElement.query(By.css('input'));
+
+            input.triggerEventHandler('pointerdown', { button: 0 });
+            element.focus();
+            expect(element.value).toEqual(EMPTY_MASK);
+
+            // The pointer is still down
+            element.setSelectionRange(1, 1);
+            await userEvent.keyboard('5');
+            expect(element.value).toEqual('(5__) ____-___');
+
+            input.triggerEventHandler('click', {});
+            expectSelection(element, 2);
+        });
+
+        it('should place the caret on the next click inside the empty mask', async () => {
+            const { element } = await setup();
+
+            await clickInText(element, EMPTY_MASK);
+            expectSelection(element, 0, EMPTY_MASK.length);
+
+            await clickInText(element, EMPTY_MASK);
+            expect(element.selectionStart).toEqual(element.selectionEnd);
+            expect(element.selectionStart).toBeGreaterThan(0);
+            expect(element.selectionStart).toBeLessThan(EMPTY_MASK.length);
+        });
+
+        it('should select the text on focus from the keyboard', async () => {
+            const { element, component } = await setup('1234567890');
+
+            await tabInto(component);
+            expect(element.value).toEqual('(123) 4567-890');
+            expectSelection(element, 0, element.value.length);
+        });
+
+        it('should select the text on focus from the keyboard when the focus rewrites the text', async () => {
+            const { element, component } = await setup('SSS', host => {
+                host.mask = 'CCC';
+                host.displayFormat = new DisplayFormatPipe();
+                host.inputFormat = new InputFormatPipe();
+            });
+            expect(element.value).toEqual('sss');
+
+            await tabInto(component);
+            expect(element.value).toEqual('SSS');
+            expectSelection(element, 0, 3);
+        });
+
+        it('should select the text on a click that leaves the caret at its end', async () => {
+            const { element } = await setup('1234567890');
+
+            // The click that brings the focus
+            await clickAfterText(element);
+            expect(element.value).toEqual('(123) 4567-890');
+            expectSelection(element, 0, element.value.length);
+
+            // A click in the focused input
+            element.setSelectionRange(3, 3);
+            await clickAfterText(element);
+            expectSelection(element, 0, element.value.length);
+        });
+
+        it('should place the caret on a click inside the text of a value', async () => {
+            const { element } = await setup('1234567890');
+
+            await clickInText(element, '(123) 4567-890');
+            expect(element.selectionStart).toEqual(element.selectionEnd);
+            expect(element.selectionStart).toBeGreaterThan(0);
+            expect(element.selectionStart).toBeLessThan(element.value.length);
+        });
+
+        it('should keep a range that ends at the end of the text on click', async () => {
+            const { fixture, element } = await setup('1234567890');
+            const input = fixture.debugElement.query(By.css('input'));
+
+            element.focus();
+            element.setSelectionRange(6, element.value.length);
+            input.triggerEventHandler('click', {});
+            expectSelection(element, 6, element.value.length);
+        });
+
+        it('should not select on focus or on click while readonly', async () => {
+            const { element } = await setup('1234567890', host => host.readonly = true);
+
+            await clickAfterText(element);
+            expect(document.activeElement).toBe(element);
+            expectSelection(element, element.value.length);
+        });
+
+        it('should not show or select the mask of an empty readonly input', async () => {
+            const { element, component } = await setup('', host => host.readonly = true);
+
+            await tabInto(component);
+            expect(document.activeElement).toBe(element);
+            expect(element.value).toEqual('');
+
+            await clickAfterText(element);
+            expect(element.value).toEqual('');
+        });
     });
 
     describe('Undo / redo', () => {
@@ -1596,6 +1852,34 @@ class PipesMaskComponent {
 class MaskTestComponent {
     @ViewChild('input', { static: true })
     public input: ElementRef;
+}
+
+@Component({
+    template: `
+    <button #before type="button">Before</button>
+    <igx-input-group>
+        <input #input type="text" igxInput
+            [readonly]="readonly"
+            [displayValuePipe]="displayFormat"
+            [focusedValuePipe]="inputFormat"
+            [(ngModel)]="value"
+            [igxMask]="mask"/>
+    </igx-input-group>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [FormsModule, IgxInputGroupComponent, IgxInputDirective, IgxMaskDirective]
+})
+class SelectionMaskComponent {
+    @ViewChild('before', { static: true })
+    public before: ElementRef<HTMLButtonElement>;
+
+    @ViewChild('input', { static: true })
+    public input: ElementRef<HTMLInputElement>;
+
+    public mask = '(000) 0000-000';
+    public value = '';
+    public readonly = false;
+    public displayFormat: PipeTransform;
+    public inputFormat: PipeTransform;
 }
 
 @Component({
