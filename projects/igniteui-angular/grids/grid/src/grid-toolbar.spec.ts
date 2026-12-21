@@ -133,6 +133,57 @@ describe('IgxGrid - Grid Toolbar #grid - ', () => {
             expect(exporterButtonType).toBe(expectedButtonType);
         }));
 
+        it('should name the hiding and pinning buttons by their tooltip and column count (#17852)', async () => {
+            await wait();
+            fixture.detectChanges();
+
+            const hidingButton = $(TOOLBAR_HIDING_TAG).querySelector('button');
+            const pinningButton = $(TOOLBAR_PINNING_TAG).querySelector('button');
+            const strings = instance.grid.resourceStrings;
+
+            expect(hidingButton.getAttribute('aria-label')).toBe(`${strings.igx_grid_toolbar_hiding_button_tooltip}, 0`);
+            expect(pinningButton.getAttribute('aria-label')).toBe(`${strings.igx_grid_toolbar_pinning_button_tooltip}, 0`);
+            expect(hidingButton.title).toBe(strings.igx_grid_toolbar_hiding_button_tooltip);
+            expect(pinningButton.title).toBe(strings.igx_grid_toolbar_pinning_button_tooltip);
+
+            instance.grid.getColumnByName('ProductID').hidden = true;
+            instance.grid.getColumnByName('ProductName').hidden = true;
+            instance.grid.getColumnByName('InStock').pinned = true;
+            instance.grid.resourceStrings = {
+                igx_grid_toolbar_hiding_button_tooltip: 'Custom hiding',
+                igx_grid_toolbar_pinning_button_tooltip: 'Custom pinning'
+            };
+            fixture.detectChanges();
+
+            expect(hidingButton.getAttribute('aria-label')).toBe('Custom hiding, 2');
+            expect(pinningButton.getAttribute('aria-label')).toBe('Custom pinning, 1');
+        });
+
+        it('should name the hiding and pinning buttons by their buttonText when it is set (#17852)', async () => {
+            await wait();
+            fixture.detectChanges();
+
+            const hidingButton = $(TOOLBAR_HIDING_TAG).querySelector('button');
+            const pinningButton = $(TOOLBAR_PINNING_TAG).querySelector('button');
+            const strings = instance.grid.resourceStrings;
+
+            instance.hidingAction.buttonText = 'Columns';
+            instance.pinningAction.buttonText = 'Pinned';
+            fixture.detectChanges();
+
+            expect(hidingButton.hasAttribute('aria-label')).toBe(false);
+            expect(pinningButton.hasAttribute('aria-label')).toBe(false);
+            expect(hidingButton.textContent).toContain('Columns');
+            expect(pinningButton.textContent).toContain('Pinned');
+
+            instance.hidingAction.buttonText = '   ';
+            instance.pinningAction.buttonText = '   ';
+            fixture.detectChanges();
+
+            expect(hidingButton.getAttribute('aria-label')).toBe(`${strings.igx_grid_toolbar_hiding_button_tooltip}, 0`);
+            expect(pinningButton.getAttribute('aria-label')).toBe(`${strings.igx_grid_toolbar_pinning_button_tooltip}, 0`);
+        });
+
         it('toolbar exporter props', () => {
             const exporterButton = $(TOOLBAR_EXPORTER_TAG).querySelector('button');
 
