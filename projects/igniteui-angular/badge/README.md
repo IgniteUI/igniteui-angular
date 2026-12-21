@@ -22,7 +22,7 @@ A walkthrough of how to get started can be found [here](https://www.infragistics
 | `shape` | string | Set the shape of the badge to either `rounded` or `square`. Default is `rounded`. |
 | `role` | string | Set the `role` attribute of the badge. Default is `status`. |
 | `label` | string | Set the `aria-label` of the badge, its accessible name. Default is `badge`. |
-| `aria-label` | string | Alias of `label`. An `aria-label` set on the badge in a template becomes its accessible name. |
+| `aria-label` | string \| null | Alias of `label`. An `aria-label` set on the badge in a template becomes its accessible name. `null` restores the default `badge`. |
 
 # Examples
 
