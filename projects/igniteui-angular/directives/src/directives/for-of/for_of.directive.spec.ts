@@ -445,6 +445,151 @@ describe('IgxForOf directive -', () => {
             expect(cache).toEqual([130, 100, 100, 100, 100, 100, 100, 130, 130, 130]);
         });
 
+        it('should not pin the scroll to the bottom on a size update that runs before the scroll event of scrollTo()', async () => {
+            useFakeClock();
+            const virtualContainer = fix.componentInstance.parentVirtDir;
+            // A fresh array: the generated data is shared between the tests and its items are changed here.
+            const data = Array.from({ length: 100 }, (_, i) => ({ 1: `${i}`, height: '50px' }));
+            fix.componentInstance.data = data;
+            fix.detectChanges();
+            await remeasure(fix);
+            // Grids pass the container size as a number.
+            virtualContainer.igxForContainerSize = 300;
+
+            // Scroll to 20px above the bottom and let the directive handle the scroll.
+            const bottomGap = 20;
+            const scrollTop = verticalScroller.scrollHeight - 300 - bottomGap;
+            fix.componentInstance.scrollTop(scrollTop);
+            fix.detectChanges();
+            await remeasure(fix);
+            expect(verticalScroller.scrollTop).toBe(scrollTop);
+
+            virtualContainer.scrollTo(0);
+            expect(verticalScroller.scrollTop).toBe(0);
+
+            // Before the scroll event arrives, an item in view shrinks by the gap and the sizes are recalculated:
+            // the position before scrollTo() is now at the bottom.
+            data[virtualContainer.state.startIndex].height = `${50 - bottomGap}px`;
+            fix.detectChanges();
+            virtualContainer.recalcUpdateSizes();
+
+            // the scroll event
+            await frames(2);
+            fix.detectChanges();
+
+            expect(verticalScroller.scrollTop).toBe(0);
+            expect(virtualContainer.state.startIndex).toBe(0);
+            expect(displayContainer.children[0].textContent).toBe('0');
+        });
+
+        it('should not shift the scroll on a later size change after scrollTo() pinned the scroll to the bottom', async () => {
+            useFakeClock();
+            const virtualContainer = fix.componentInstance.parentVirtDir;
+            // A fresh array: the generated data is shared between the tests and its items are changed here.
+            const data = Array.from({ length: 100 }, (_, i) => ({ 1: `${i}`, height: '50px' }));
+            fix.componentInstance.data = data;
+            fix.detectChanges();
+            await remeasure(fix);
+            // Grids pass the container size as a number.
+            virtualContainer.igxForContainerSize = 300;
+            fix.componentInstance.scrollTop(2000);
+            fix.detectChanges();
+            await remeasure(fix);
+
+            // Before the scroll event arrives, the items in view shrink and the sizes are recalculated:
+            // the scroll is pinned to the bottom, where the last item already is.
+            virtualContainer.scrollTo(data.length - 1);
+            const startIndex = virtualContainer.state.startIndex;
+            const chunkSize = virtualContainer.state.chunkSize;
+            for (let i = startIndex; i < startIndex + chunkSize; i++) {
+                data[i].height = '40px';
+            }
+            fix.detectChanges();
+            virtualContainer.recalcUpdateSizes();
+            // the scroll event
+            await frames(2);
+            fix.detectChanges();
+            await remeasure(fix);
+            expect(displayContainer.children[chunkSize - 1].textContent).toBe(`${data.length - 1}`);
+
+            verticalScroller.scrollTop = 0;
+            await frames(2);
+            fix.detectChanges();
+            await remeasure(fix);
+            expect(verticalScroller.scrollTop).toBe(0);
+
+            // A later size change in view keeps the scroll position.
+            data[0].height = '60px';
+            fix.detectChanges();
+            await remeasure(fix);
+            await frames(2);
+            fix.detectChanges();
+
+            expect(verticalScroller.scrollTop).toBe(0);
+        });
+
+        it('should keep the item of scrollTo() in view when a size update brings its scroll position to the bottom', async () => {
+            useFakeClock();
+            const virtualContainer = fix.componentInstance.parentVirtDir;
+            // A fresh array: the generated data is shared between the tests and its items are changed here.
+            const data = Array.from({ length: 10 }, (_, i) => ({ 1: `${i}`, height: i === 0 ? '1000px' : '50px' }));
+            fix.componentInstance.data = data;
+            fix.detectChanges();
+            await remeasure(fix);
+            // Grids pass the container size as a number.
+            virtualContainer.igxForContainerSize = 300;
+
+            // Item 1 is scrolled to the end of the view.
+            virtualContainer.scrollTo(1);
+            expect(verticalScroller.scrollTop).toBe(750);
+
+            // Before the scroll event arrives, item 0 shrinks and the sizes are recalculated:
+            // the scroll position of scrollTo() is now at the bottom.
+            data[0].height = '600px';
+            fix.detectChanges();
+            virtualContainer.recalcUpdateSizes();
+            // the scroll event
+            await frames(2);
+            fix.detectChanges();
+            await remeasure(fix);
+
+            // Item 1, at 600px to 650px, is at the end of the view.
+            expect(verticalScroller.scrollTop).toBe(350);
+        });
+
+        it('should not adjust the scroll to the item of scrollTo() after a scroll that the user started', async () => {
+            useFakeClock();
+            const virtualContainer = fix.componentInstance.parentVirtDir;
+            // A fresh array: the generated data is shared between the tests and its items are changed here.
+            const data = Array.from({ length: 100 }, (_, i) => ({ 1: `${i}`, height: '50px' }));
+            fix.componentInstance.data = data;
+            fix.detectChanges();
+            await remeasure(fix);
+
+            // No item changes its size after scrollTo().
+            virtualContainer.scrollTo(50);
+            await frames(2);
+            fix.detectChanges();
+            await remeasure(fix);
+            // Item 50 ends at 2550px, at the end of the 300px view.
+            expect(verticalScroller.scrollTop).toBe(2250);
+
+            verticalScroller.scrollTop = 0;
+            await frames(2);
+            fix.detectChanges();
+            await remeasure(fix);
+            expect(verticalScroller.scrollTop).toBe(0);
+
+            // A later size change in view keeps the scroll position.
+            data[0].height = '60px';
+            fix.detectChanges();
+            await remeasure(fix);
+            await frames(2);
+            fix.detectChanges();
+
+            expect(verticalScroller.scrollTop).toBe(0);
+        });
+
         it('should take item borders and margins into account when calculating its size', () => {
             const virtualContainer = fix.componentInstance.parentVirtDir;
             const node = document.createElement('div');
