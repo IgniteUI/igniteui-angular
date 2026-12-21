@@ -32,6 +32,7 @@
 | Version | Date | Notes |
 |---|---|---|
 | 1 | 2026-12-02 | Moved from the wiki (Badge-Specification) and updated to the current implementation (22.4.0) |
+| 2 | 2026-12-21 | `role` and `label` are inputs, and `aria-label` is an input alias of `label` (#17851) |
 
 ## Overview
 
@@ -102,7 +103,7 @@ Import `IgxBadgeComponent` (or `IgxBadgeModule`) from `igniteui-angular/badge`.
 
 ### Localization
 
-The badge has no resource strings. `aria-label` (`badge`) and `aria-roledescription` are English strings built by the component.
+The badge has no resource strings. The default `aria-label` (`badge`) and `aria-roledescription` are English strings built by the component. Set `label` or `aria-label` to give the badge a localized accessible name.
 
 ### Keyboard navigation
 
@@ -122,6 +123,9 @@ None. The badge is not focusable.
 | `shape` | `'rounded' \| 'square'` | `'rounded'` | The shape of the badge. Ignored for a dot badge. |
 | `outlined` | `boolean` | `false` | Draws an outline around the badge. |
 | `dot` | `boolean` | `false` | Renders the badge as a dot without content. |
+| `role` | `string` | `'status'` | The `role` of the host element. |
+| `label` | `string` | `'badge'` | The `aria-label` of the host element, the accessible name of the badge. |
+| `aria-label` | `string \| null` | `'badge'` | Alias of `label`, so an `aria-label` set on the badge in a template becomes its accessible name. `null` sets the default `'badge'`. Reading the `ariaLabel` property returns `label`. |
 
 ### Outputs
 
@@ -135,8 +139,6 @@ None.
 
 | Name | Type | Description |
 |---|---|---|
-| `role` | `string` | The `role` of the host. Default `status`. |
-| `label` | `string` | The `aria-label` of the host. Default `badge`. |
 | `cssClass` | `string` | The `igx-badge` class of the host. |
 | `infoClass` | `boolean` | Read-only. `true` when `type` is `info`. |
 | `successClass` | `boolean` | Read-only. `true` when `type` is `success`. |
@@ -166,8 +168,8 @@ The badge is styled with `badge-theme()`, which sets the `$background-color`, th
 
 The host has:
 
-- `role="status"`.
-- `aria-label="badge"`.
+- `role`, `status` by default. Set the `role` input to change it, for example `role="note"` or `role="img"`.
+- `aria-label`, `badge` by default. Set the `label` input or the `aria-label` attribute to give the badge a meaningful name, for example `aria-label="3 new messages"`, because the default does not describe its meaning. A dot badge has no visible content, so its `aria-label` is the only place to state what it indicates.
 - `aria-roledescription` that describes the type and the content, for example `success type badge with icon type check`, `error badge type with value 6`, or `primary badge type without value`.
 
 ### RTL support
@@ -182,6 +184,7 @@ The badge has no direction-dependent behavior. Its padding uses logical CSS prop
 | Value and icon can be shown together. | A non-zero `value` is rendered even when `icon` is set. |
 | A dot badge hides its content elements. | The value, the icon and projected elements get `display: none`. Projected bare text nodes are not hidden. |
 | The size is set with `--ig-size`. | There is no size input. |
+| `label` and `aria-label` set the same value. | When both are set, the one applied last wins. Set only one of them. |
 
 ## References
 

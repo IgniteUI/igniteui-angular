@@ -13,7 +13,10 @@ describe('Badge', () => {
                 InitBadgeWithIconComponent,
                 IgxBadgeComponent,
                 InitBadgeWithIconARIAComponent,
-                InitBadgeWithDotComponent
+                InitBadgeWithDotComponent,
+                InitBadgeWithStaticAriaLabelComponent,
+                InitBadgeWithBoundRoleAndLabelComponent,
+                InitBadgeWithBoundAriaLabelComponent
             ]
         }).compileComponents();
     });
@@ -80,6 +83,8 @@ describe('Badge', () => {
 
         const container = fixture.nativeElement.querySelectorAll('.igx-badge')[0];
         expect(container.getAttribute('aria-roledescription')).toMatch(expectedDescription);
+        expect(container.getAttribute('role')).toBe('note');
+        expect(container.getAttribute('aria-label')).toBe('Live status');
     });
 
     it('Initializes badge with dot property', () => {
@@ -96,6 +101,61 @@ describe('Badge', () => {
         expect(badge.dot).toBeTruthy();
         expect(fixture.debugElement.query(By.css('.igx-badge--dot'))).toBeTruthy();
         expect(fixture.debugElement.query(By.css('.igx-badge--success'))).toBeTruthy();
+    });
+
+    describe('Accessibility', () => {
+        it('applies the default role and aria-label and updates them when set in code', () => {
+            const { fixture, badge, hostElement } = createComponent(InitBadgeWithDefaultsComponent);
+
+            expect(hostElement.getAttribute('role')).toBe('status');
+            expect(hostElement.getAttribute('aria-label')).toBe('badge');
+
+            badge.role = 'note';
+            badge.label = 'Live status';
+            detectChanges(fixture);
+
+            expect(hostElement.getAttribute('role')).toBe('note');
+            expect(hostElement.getAttribute('aria-label')).toBe('Live status');
+        });
+
+        it('keeps a static aria-label set on the host', () => {
+            const { badge, hostElement } = createComponent(InitBadgeWithStaticAriaLabelComponent);
+
+            expect(badge.label).toBe('Live status');
+            expect(hostElement.getAttribute('aria-label')).toBe('Live status');
+        });
+
+        it('updates the host through [role] and [label] bindings', () => {
+            const { fixture, hostElement } = createComponent(InitBadgeWithBoundRoleAndLabelComponent);
+
+            expect(hostElement.getAttribute('role')).toBe('note');
+            expect(hostElement.getAttribute('aria-label')).toBe('Live status');
+
+            fixture.componentInstance.role = 'img';
+            fixture.componentInstance.label = 'Offline';
+            detectChanges(fixture);
+
+            expect(hostElement.getAttribute('role')).toBe('img');
+            expect(hostElement.getAttribute('aria-label')).toBe('Offline');
+        });
+
+        it('updates the host through an [aria-label] binding', () => {
+            const { fixture, badge, hostElement } = createComponent(InitBadgeWithBoundAriaLabelComponent);
+
+            expect(hostElement.getAttribute('aria-label')).toBe('Live status');
+
+            fixture.componentInstance.label = 'Offline';
+            detectChanges(fixture);
+
+            expect(badge.label).toBe('Offline');
+            expect(hostElement.getAttribute('aria-label')).toBe('Offline');
+
+            fixture.componentInstance.label = null;
+            detectChanges(fixture);
+
+            expect(badge.label).toBe('badge');
+            expect(hostElement.getAttribute('aria-label')).toBe('badge');
+        });
     });
 });
 
@@ -127,7 +187,7 @@ class InitBadgeWithIconComponent {
 }
 
 @Component({
-    template: `<igx-badge icon="person"></igx-badge>`,
+    template: `<igx-badge icon="person" role="note" label="Live status"></igx-badge>`,
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [IgxBadgeComponent]
 })
@@ -142,6 +202,36 @@ class InitBadgeWithIconARIAComponent {
 })
 class InitBadgeWithDotComponent {
     public badge = viewChild.required(IgxBadgeComponent);
+}
+
+@Component({
+    template: `<igx-badge type="success" shape="square" [dot]="true" aria-label="Live status"></igx-badge>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxBadgeComponent]
+})
+class InitBadgeWithStaticAriaLabelComponent {
+    public badge = viewChild.required(IgxBadgeComponent);
+}
+
+@Component({
+    template: `<igx-badge [role]="role" [label]="label"></igx-badge>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxBadgeComponent]
+})
+class InitBadgeWithBoundRoleAndLabelComponent {
+    public badge = viewChild.required(IgxBadgeComponent);
+    public role = 'note';
+    public label = 'Live status';
+}
+
+@Component({
+    template: `<igx-badge [aria-label]="label"></igx-badge>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxBadgeComponent]
+})
+class InitBadgeWithBoundAriaLabelComponent {
+    public badge = viewChild.required(IgxBadgeComponent);
+    public label: string | null = 'Live status';
 }
 
 function createComponent<T extends { badge: Signal<IgxBadgeComponent> }>(component: Type<T>) {
