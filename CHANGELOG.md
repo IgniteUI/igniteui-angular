@@ -28,6 +28,8 @@ All notable changes for each version of this project will be documented in this 
     - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
     - In a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element, vertical scrolling and the filter row now work. Previously, in a grid that renders more than 100 cells, each scroll threw `Cannot read properties of null (reading 'scrollTop')` and the rows did not follow the scrollbar. Text typed in the filter row threw an error and did not filter the grid (#17860).
+- `IgxTabsComponent`
+    - The scroll buttons scroll the headers from where they are after the focus moves to a header that is out of view, for example with `Tab`, and the browser scrolls it into view. The buttons are enabled and disabled for that position. Previously the previous button could scroll the headers forward, and the next button back, from the position before the browser scrolled (#17883).
 
 ## 21.2.28
 
