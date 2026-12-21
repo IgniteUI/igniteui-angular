@@ -112,8 +112,12 @@ export class IgxBadgeComponent {
 
     /**
      * Sets/gets the role attribute value.
+     * Default value is `status`.
      *
      * @example
+     * ```html
+     * <igx-badge role="note"></igx-badge>
+     * ```
      * ```typescript
      * @ViewChild("MyBadge", { read: IgxBadgeComponent })
      * public badge: IgxBadgeComponent;
@@ -122,6 +126,7 @@ export class IgxBadgeComponent {
      * ```
      */
     @HostBinding('attr.role')
+    @Input()
     public role = 'status';
 
     /**
@@ -160,8 +165,12 @@ export class IgxBadgeComponent {
 
     /**
      * Sets/gets the aria-label attribute value.
+     * Default value is `badge`. Can also be set through the `aria-label` attribute of the badge.
      *
      * @example
+     * ```html
+     * <igx-badge label="3 new messages"></igx-badge>
+     * ```
      * ```typescript
      * @ViewChild("MyBadge", { read: IgxBadgeComponent })
      * public badge: IgxBadgeComponent;
@@ -170,7 +179,32 @@ export class IgxBadgeComponent {
      * ```
      */
     @HostBinding('attr.aria-label')
+    @Input()
     public label = 'badge';
+
+    /**
+     * Sets/gets the aria-label attribute value. Alias of `label`.
+     *
+     * @remarks
+     * Lets an `aria-label` set on the badge in a template become its accessible name.
+     * Set either `label` or `aria-label`, not both. `null` restores the default `badge`.
+     *
+     * @param value - The accessible name of the badge, or `null` for the default.
+     * @returns The value of `label`.
+     *
+     * @example
+     * ```html
+     * <igx-badge dot type="success" aria-label="Online"></igx-badge>
+     * ```
+     */
+    @Input('aria-label')
+    public set ariaLabel(value: string | null) {
+        this.label = value ?? 'badge';
+    }
+
+    public get ariaLabel(): string {
+        return this.label;
+    }
 
     /**
      * Sets/gets whether the badge is outlined.
