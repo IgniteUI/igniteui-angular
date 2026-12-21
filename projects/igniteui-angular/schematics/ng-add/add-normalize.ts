@@ -15,12 +15,26 @@ const blankOut = (content: string): string =>
     content.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, text => text.replace(/[^\n]/g, ' '));
 
 const endOfLoadRules = (content: string, indented: boolean): number => {
-    const rule = indented ? /^@(?:use|forward)\b(?:\((?:[^()]|\([^()]*\))*\)|[^\n(])*/gm : /^@(?:use|forward)\b[^;]*;/gm;
-    const last = [...blankOut(content).matchAll(rule)].pop();
+    const blank = blankOut(content);
+    const last = [...blank.matchAll(/@(?:use|forward)\b/g)].pop();
     if (!last) {
         return -1;
     }
-    const end = last.index! + last[0].length;
+
+    let end = last.index!;
+    for (let depth = 0; end < blank.length; end++) {
+        const char = blank[end];
+        if (char === '(') {
+            depth++;
+        } else if (char === ')') {
+            depth--;
+        } else if (depth === 0 && char === (indented ? '\n' : ';')) {
+            break;
+        }
+    }
+    if (!indented) {
+        end = Math.min(end + 1, blank.length);
+    }
     const rest = /^(?:[ \t]*\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/)*[ \t]*(?:\/\/[^\r\n]*)?(?=\r?\n|$)/.exec(content.slice(end));
     return rest ? end + rest[0].length : end;
 };
