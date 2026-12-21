@@ -411,14 +411,25 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
         this._sizesCache = value;
     }
 
-    private get _isScrolledToBottom() {
+    /**
+     * The live scroll position. `scrollAmount` is updated by the scroll handler, so after a programmatic scroll it keeps
+     * the previous position until the scroll event arrives. A detached scrollbar has lost its position, so keep it then.
+     * Reading `scrollTop` needs an up-to-date layout: read it before changing the DOM, to not force an extra layout.
+     */
+    private get _liveScrollPosition() {
+        const scroll = this.getScroll();
+        return this.igxForScrollOrientation === 'vertical' && scroll?.isConnected ?
+            scroll.scrollTop : this.scrollComponent.scrollAmount;
+    }
+
+    private _isScrolledToBottom(scrollPosition: number) {
         if (!this.getScroll()) {
             return true;
         }
         const scrollHeight = this.scrollComponent.size;
         // Use === and not >= because `scrollTop + container size` can't be bigger than `scrollHeight`, unless something isn't updated.
         // Also use Math.round because Chrome has some inconsistencies and `scrollTop + container` can be float when zooming the page.
-        return Math.round(this.scrollComponent.scrollAmount + this.igxForContainerSize) === scrollHeight;
+        return Math.round(scrollPosition + this.igxForContainerSize) === scrollHeight;
     }
 
     private get _isAtBottomIndex() {
@@ -920,6 +931,8 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
             // update scrBar heights/widths
             const reducer = (acc: number, val: number) => acc + val;
 
+            // Read before the scrollbar size changes: the items were just measured, so the layout is up to date.
+            const scrollPosition = this._liveScrollPosition;
             this._virtSize += totalDiff;
             if (this._virtSize > this._maxSize) {
                 this._virtRatio = this._virtSize / this._maxSize;
@@ -929,13 +942,15 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
             if (!this.scrollComponent.destroyed) {
                 this.scrollComponent.cdr.detectChanges();
             }
-            const scrToBottom = this._isScrolledToBottom && !this.dc.instance.notVirtual;
+            const scrToBottom = this._isScrolledToBottom(scrollPosition) && !this.dc.instance.notVirtual;
             if (scrToBottom && !this._isAtBottomIndex) {
                 const containerSize = parseFloat(this.igxForContainerSize);
                 const maxVirtScrollTop = this._virtSize - containerSize;
                 this._bScrollInternal = true;
                 this._virtScrollPosition = maxVirtScrollTop;
                 this.scrollPosition = maxVirtScrollTop / this._virtRatio;
+                // The item that scrollTo() scrolled to is in view at the bottom, so there is nothing left to adjust.
+                this._adjustToIndex = null;
                 return;
             }
             if (this._adjustToIndex) {
