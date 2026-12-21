@@ -122,6 +122,31 @@ $dark-palette: palette(
 @include theme($palette: $dark-palette, $schema: $dark-material-schema);
 ```
 
+## Third-Party Stylesheets
+
+> **Docs:** [Third-party Stylesheets](https://www.infragistics.com/products/ignite-ui-angular/angular/components/themes/sass/global-themes#third-party-stylesheets)
+
+Since 22.1.0 the component styles are in cascade layers, so unlayered third-party CSS (Bootstrap stylesheet, a CSS reset...etc.) overrides them. Import it into `ig.reset`, the lowest layer, before the theme:
+
+```scss
+// CSS file, from npm or with url() from a CDN
+@import 'bootstrap/dist/css/bootstrap.css' layer(ig.reset);
+```
+
+```scss
+// Sass source
+@use 'sass:meta';
+
+@layer ig.reset {
+  @include meta.load-css('bootstrap/scss/bootstrap');
+}
+```
+
+- A `<link>` or a direct entry in the `angular.json` `styles` array can't be layered. Replace it with an import.
+- Don't nest `@import` in `@layer ig.reset { }` (invalid CSS, the browser ignores it), and don't use `layer()` with a path to an `.scss` file (Sass doesn't compile it).
+- Keep the application's own styles unlayered, so they still override the theme.
+- Before 22.4.0, a stylesheet imported after the theme still overrides the typography of the components.
+
 ## Component-Level Theming
 
 > **Docs:** [Component Themes](https://www.infragistics.com/products/ignite-ui-angular/angular/components/themes/sass/component-themes)
