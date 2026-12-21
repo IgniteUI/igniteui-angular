@@ -942,7 +942,9 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
             if (!this.scrollComponent.destroyed) {
                 this.scrollComponent.cdr.detectChanges();
             }
-            const scrToBottom = this._isScrolledToBottom(scrollPosition) && !this.dc.instance.notVirtual;
+            const scrToBottom = this._isScrolledToBottom(scrollPosition) && !this.dc.instance.notVirtual &&
+                (!this._adjustToIndex ||
+                    this._adjustToIndex === (this.isRemote ? this.totalItemCount : this.igxForOf!.length) - 1);
             if (scrToBottom && !this._isAtBottomIndex) {
                 const containerSize = parseFloat(this.igxForContainerSize);
                 const maxVirtScrollTop = this._virtSize - containerSize;
