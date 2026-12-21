@@ -221,8 +221,8 @@ export class IgxChildGridRowComponent implements AfterViewInit, OnInit, OnDestro
         this._layoutChangeSubscription?.unsubscribe();
         if (this.hGrid) {
             // The child grid of a removed record is destroyed while the root grid lives on.
-            this.parentGrid.gridAPI.unsetChildGrid(this.hGrid);
-            this.layout.rowIslandAPI.unsetChildGrid(this.hGrid);
+            this.parentGrid.gridAPI.unsetChildGrid(this.data.rowID, this.layout.key, this.hGrid);
+            this.layout.rowIslandAPI.unsetChildGrid(this.data.rowID, this.hGrid);
         }
     }
 

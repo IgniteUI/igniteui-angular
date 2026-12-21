@@ -102,6 +102,7 @@ export class IgxTemplateOutletDirective implements OnChanges {
      * Removes a view from the cache without destroying it, so the outlet does not insert it again.
      * Unlike `cleanView`, it finds the view itself rather than its template ID, because a reused view
      * gets the new context, so its template ID can differ from the key it is cached under.
+     * The outlet also lets go of the view when it showed the view last and no longer holds it.
      *
      * @hidden @internal
      * @param view The view to remove.
@@ -118,6 +119,11 @@ export class IgxTemplateOutletDirective implements OnChanges {
                     collection.delete(id);
                 }
             }
+        }
+
+        // The grid detaches the view of a destroyed row without the outlet, which then still references it.
+        if (this._viewRef === view && !this.hasAttachedView(view)) {
+            this._viewRef = null!;
         }
     }
 
