@@ -104,6 +104,8 @@ All notable changes for each version of this project will be documented in this 
     - A modal overlay that is hidden in the same frame it is shown no longer shows its backdrop while it closes. Previously the backdrop appeared after the overlay was hidden and stayed until the close animation ended. In the grids, this left a grey backdrop over the rows after the loading indicator closed, when a grid with `autoGenerate`, such as a child grid of `IgxHierarchicalGridComponent` loaded on demand, got its data while `isLoading` was still `true` (#18008).
 - `IgxTabsComponent`
     - The scroll buttons scroll the headers from where they are after the focus moves to a header that is out of view, for example with `Tab`, and the browser scrolls it into view. The buttons are enabled and disabled for that position. Previously the previous button could scroll the headers forward, and the next button back, from the position before the browser scrolled (#17883).
+- `IgxBadgeComponent`
+    - `role` and `label` are now inputs, and `aria-label` is an input alias of `label`, so `role="note"`, `aria-label="Online"`, `[role]`, `[label]` and `[aria-label]` set in a template become the role and the accessible name of the badge. Previously the badge replaced a static `role` and `aria-label` with `status` and `badge`, `[role]` and `[label]` did not compile, and the values could only be set in code. The defaults are still `status` and `badge` (#17851).
 
 ## 22.3.3
 
