@@ -58,6 +58,12 @@ export class IgxTemplateOutletDirective implements OnChanges {
             case TemplateOutletAction.UseCachedView: this._useCachedView(cachedView); break;
             case TemplateOutletAction.UpdateViewContext: this._updateExistingContext(this.igxTemplateOutletContext); break;
         }
+
+        // Angular keeps the previous context until the next change, and with it the view that was moved in.
+        const previousContext = changes['igxTemplateOutletContext']?.previousValue;
+        if (previousContext?.moveView) {
+            previousContext.moveView = null;
+        }
     }
 
     public cleanCache(): void {
@@ -121,9 +127,16 @@ export class IgxTemplateOutletDirective implements OnChanges {
             }
         }
 
+        if (this.hasAttachedView(view)) {
+            return;
+        }
+
         // The grid detaches the view of a destroyed row without the outlet, which then still references it.
-        if (this._viewRef === view && !this.hasAttachedView(view)) {
+        if (this._viewRef === view) {
             this._viewRef = null!;
+        }
+        if (this.igxTemplateOutletContext?.moveView === view) {
+            this.igxTemplateOutletContext.moveView = null;
         }
     }
 

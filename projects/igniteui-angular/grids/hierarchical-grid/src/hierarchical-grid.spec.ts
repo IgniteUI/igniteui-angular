@@ -2310,6 +2310,12 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
                 const { view: removedView, owner, creator } = cache.get(removed.ID);
                 expect(owner).toBe(outlet);
                 expect(creator).not.toBe(outlet);
+                // Angular keeps the current and the previous context of the outlet, and both have the moved view.
+                const contexts = [outlet.igxTemplateOutletContext];
+                await update(() => hierarchicalGrid.cdr.markForCheck());
+                contexts.push(outlet.igxTemplateOutletContext);
+                expect(contexts[1]).not.toBe(contexts[0]);
+                expect(contexts[1].moveView).toBe(removedView);
 
                 // The second row is destroyed while it shows the child grid, and then the child grid is destroyed.
                 await setData([kept]);
@@ -2317,6 +2323,7 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
                 expect(removedView.destroyed).toBe(true);
                 expect(cache.get(kept.ID).creator).toBe(outlet);
                 expect(outlet['_viewRef']).not.toBe(removedView);
+                expect(contexts.map(({ moveView }) => moveView === removedView)).toEqual([false, false]);
             });
 
             it('should not check the destroyed child grids when the paginators change', async () => {
