@@ -68,7 +68,14 @@ jobs:
             NODE_OPTIONS: --max_old_space_size=4096 --no-experimental-strip-types
             TZ: America/New_York
       - name: Bundle Tree-Shake & SSR Test
-        run: npm run build:bundletest
+        run: |
+            set -o pipefail
+            npm run build:bundletest 2>&1 | tee "$RUNNER_TEMP/bundle-test.log"
+            # Angular logs an error that a component throws while a page is prerendered, and the build still succeeds.
+            if grep -E "^(ERROR|uncaughtException|unhandledRejection) " "$RUNNER_TEMP/bundle-test.log"; then
+                echo "Error: The bundle-test app logged the errors above while its pages were prerendered." >&2
+                exit 1
+            fi
 
   # Browser suites, run once with coverage. They build the specs from source,
   # so they don't wait for the builds above.

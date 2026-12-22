@@ -8,7 +8,10 @@ import {
     ViewChildren,
     OnInit,
     ChangeDetectionStrategy,
-    signal
+    signal,
+    ViewEncapsulation,
+    ElementRef,
+    inject
 } from '@angular/core';
 
 import { BasicGridComponent, BasicGridSearchComponent, GridAutoGenerateComponent, GridWithSizeComponent, PagingComponent } from './grid-base-components.spec';
@@ -3098,4 +3101,37 @@ export class CollapsibleGroupWithExplicitChildWidthsComponent {
     @ViewChild(IgxGridComponent, { read: IgxGridComponent, static: true })
     public grid: IgxGridComponent;
     public data = SampleTestData.contactInfoDataFull();
+}
+
+/**
+ * Renders the grid in the open shadow root of the component, inside `@if`, so that the grid is created before it is attached.
+ * The styles of the page, including the theme, are copied to the shadow root, as an application adds its theme there.
+ */
+@Component({
+    selector: 'igx-grid-shadow-root',
+    template: `
+    @if (showGrid) {
+        <igx-grid #grid [data]="data" height="300px" width="600px" [autoGenerate]="true" [allowFiltering]="true"></igx-grid>
+    }`,
+    encapsulation: ViewEncapsulation.ShadowDom,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IgxGridComponent]
+})
+export class IgxGridInShadowRootComponent {
+    @ViewChild(IgxGridComponent)
+    public grid: IgxGridComponent;
+
+    constructor() {
+        const root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.shadowRoot!;
+        root.prepend(...Array.from(document.head.querySelectorAll('style'), style => style.cloneNode(true)));
+    }
+
+    public showGrid = true;
+    public data = Array.from({ length: 200 }, (_row, rowIndex) => {
+        const record: Record<string, number | string> = { ID: rowIndex };
+        for (let col = 0; col < 10; col++) {
+            record[`Col${col}`] = `r${rowIndex}c${col}`;
+        }
+        return record;
+    });
 }

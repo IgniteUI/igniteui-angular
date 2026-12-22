@@ -975,12 +975,14 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
      * @hidden
      * Function that is called when scrolling vertically
      */
-    protected onScroll(event: any) {
+    protected onScroll(_event: any) {
         /* in certain situations this may be called when no scrollbar is visible */
         if (!parseFloat(this.scrollComponent.nativeElement.style.height)) {
             return;
         }
-        this.scrollComponent.scrollAmount = event.target.scrollTop;
+        // Read the scroll element, not the event target: the grid handles the event after a throttle, when the
+        // browser has cleared the target of an event in a shadow tree.
+        this.scrollComponent.scrollAmount = this.scrollComponent.nativeElement.scrollTop;
         if (!this._bScrollInternal) {
             this._calcVirtualScrollPosition(this.scrollComponent.scrollAmount);
         } else {
@@ -1182,13 +1184,14 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
      * @hidden
      * Function that is called when scrolling horizontally
      */
-    protected onHScroll(event: any) {
+    protected onHScroll(_event: any) {
         /* in certain situations this may be called when no scrollbar is visible */
         const firstScrollChild = this.scrollComponent.nativeElement.children.item(0) as HTMLElement;
         if (!parseFloat(firstScrollChild.style.width)) {
             return;
         }
-        this.scrollComponent.scrollAmount = event.target.scrollLeft;
+        // Read the scroll element, not the event target, which the browser clears after the dispatch in a shadow tree.
+        this.scrollComponent.scrollAmount = this.scrollComponent.nativeElement.scrollLeft;
         if (!this._bScrollInternal) {
             this._calcVirtualScrollPosition(this.scrollComponent.scrollAmount);
         } else {
@@ -1868,8 +1871,10 @@ export class IgxGridForOfDirective<T, U extends T[] = T[]> extends IgxForOfDirec
         }
     }
 
-    public override onScroll(event: any) {
-        this.scrollComponent.scrollAmount = event.target.scrollTop;
+    public override onScroll(_event: any) {
+        // Read the scroll element, not the event target: the grid handles the event after a throttle, when the
+        // browser has cleared the target of an event in a shadow tree.
+        this.scrollComponent.scrollAmount = this.scrollComponent.nativeElement.scrollTop;
         if (!this.scrollComponent.size) {
             return;
         }

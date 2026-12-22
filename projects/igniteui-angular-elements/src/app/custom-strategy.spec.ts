@@ -623,6 +623,31 @@ describe('Elements: ', () => {
             gridEl.selectRows([1, 2]);
             expect((await selectionChanged).detail).toEqual([1, 2]);
         });
+
+        describe('in a shadow root', () => {
+            let root: ShadowRoot;
+
+            beforeEach(() => {
+                root = testContainer.attachShadow({ mode: 'open' });
+            });
+
+            it('should adopt the structural styles of the grid into the shadow root', async () => {
+                const gridEl = document.createElement('igc-grid');
+                gridEl.autoGenerate = true;
+                gridEl.data = SampleTestData.foodProductData();
+                root.appendChild(gridEl);
+
+                let cell: HTMLElement | null = null;
+                for (let waited = 0; waited < 3000 && !cell; waited += 20) {
+                    await firstValueFrom(timer(20));
+                    cell = gridEl.querySelector('igx-grid-cell');
+                }
+
+                // The structural styles of the grid are an adopted stylesheet, which the document shares with the shadow root.
+                expect(root.adoptedStyleSheets.some(sheet => document.adoptedStyleSheets.includes(sheet))).toBe(true);
+                expect(getComputedStyle(cell!).display).toBe('flex');
+            });
+        });
     });
 
     describe('Element property handling.', () => {

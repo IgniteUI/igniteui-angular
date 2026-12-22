@@ -1066,7 +1066,10 @@ export class IgxOverlayService implements OnDestroy {
             const wrapperElement = info.elementRef!.nativeElement.parentElement.parentElement;
             wrapperElement.classList.remove('igx-overlay__wrapper');
             this.applyAnimationParams(wrapperElement, info.settings!.positionStrategy!.settings.openAnimation);
-            requestAnimationFrame(() => {
+            if (info.modalClassesFrame !== undefined) {
+                cancelAnimationFrame(info.modalClassesFrame);
+            }
+            info.modalClassesFrame = requestAnimationFrame(() => {
                 wrapperElement.classList.add('igx-overlay__wrapper--modal');
             });
         }
@@ -1074,6 +1077,9 @@ export class IgxOverlayService implements OnDestroy {
 
     private removeModalClasses(info: OverlayInfo) {
         if (info.settings!.modal) {
+            if (info.modalClassesFrame !== undefined) {
+                cancelAnimationFrame(info.modalClassesFrame);
+            }
             const wrapperElement = info.elementRef!.nativeElement.parentElement.parentElement;
             this.applyAnimationParams(wrapperElement, info.settings!.positionStrategy!.settings.closeAnimation);
             wrapperElement.classList.remove('igx-overlay__wrapper--modal');
