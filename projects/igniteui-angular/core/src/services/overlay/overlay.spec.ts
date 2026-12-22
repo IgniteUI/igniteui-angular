@@ -698,6 +698,75 @@ describe('igxOverlay', () => {
             overlay.detachAll();
         }));
 
+        it('Should not add the modal backdrop when hidden in the same frame it is shown.', fakeAsync(() => {
+            const fixture = TestBed.createComponent(EmptyPageComponent);
+            fixture.detectChanges();
+            const overlay = fixture.componentInstance.overlay;
+            const id = overlay.attach(SimpleDynamicComponent, fixture.componentInstance.viewContainerRef);
+            const wrapper = overlay.getOverlayById(id).wrapperElement;
+
+            overlay.show(id);
+            overlay.hide(id);
+            tick(DEBOUNCE_TIME);
+
+            expect(wrapper.classList.contains(CLASS_OVERLAY_WRAPPER_MODAL)).toBe(false);
+
+            overlay.detachAll();
+        }));
+
+        it('Should not add the modal backdrop when shown several times and hidden in the same frame.', fakeAsync(() => {
+            const fixture = TestBed.createComponent(EmptyPageComponent);
+            fixture.detectChanges();
+            const overlay = fixture.componentInstance.overlay;
+            const id = overlay.attach(SimpleDynamicComponent, fixture.componentInstance.viewContainerRef);
+            const wrapper = overlay.getOverlayById(id).wrapperElement;
+
+            overlay.show(id);
+            overlay.show(id);
+            overlay.show(id);
+            overlay.hide(id);
+            tick(DEBOUNCE_TIME);
+
+            expect(wrapper.classList.contains(CLASS_OVERLAY_WRAPPER_MODAL)).toBe(false);
+
+            overlay.detachAll();
+        }));
+
+        it('Should add the modal backdrop when shown again in the same frame it is hidden.', fakeAsync(() => {
+            const fixture = TestBed.createComponent(EmptyPageComponent);
+            fixture.detectChanges();
+            const overlay = fixture.componentInstance.overlay;
+            const id = overlay.attach(SimpleDynamicComponent, fixture.componentInstance.viewContainerRef);
+            const wrapper = overlay.getOverlayById(id).wrapperElement;
+
+            overlay.show(id);
+            overlay.hide(id);
+            overlay.show(id);
+            tick(DEBOUNCE_TIME);
+
+            expect(wrapper.classList.contains(CLASS_OVERLAY_WRAPPER_MODAL)).toBe(true);
+
+            overlay.detachAll();
+        }));
+
+        it('Should keep the modal backdrop when hiding is cancelled in the same frame it is shown.', fakeAsync(() => {
+            const fixture = TestBed.createComponent(EmptyPageComponent);
+            fixture.detectChanges();
+            const overlay = fixture.componentInstance.overlay;
+            const id = overlay.attach(SimpleDynamicComponent, fixture.componentInstance.viewContainerRef);
+            const wrapper = overlay.getOverlayById(id).wrapperElement;
+            const closing = overlay.closing.subscribe(e => e.cancel = true);
+
+            overlay.show(id);
+            overlay.hide(id);
+            tick(DEBOUNCE_TIME);
+
+            expect(wrapper.classList.contains(CLASS_OVERLAY_WRAPPER_MODAL)).toBe(true);
+
+            closing.unsubscribe();
+            overlay.detachAll();
+        }));
+
         it('Should hide all components and the overlay when HideAll() is called.', fakeAsync(() => {
             const fixture = TestBed.createComponent(EmptyPageComponent);
             fixture.detectChanges();

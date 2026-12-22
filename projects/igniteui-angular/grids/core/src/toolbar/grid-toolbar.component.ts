@@ -1,4 +1,4 @@
-import { Component, ContentChild, ElementRef, HostBinding, Input, OnDestroy, booleanAttribute, inject } from '@angular/core';
+import { Component, ContentChild, ElementRef, HostBinding, Input, OnDestroy, booleanAttribute, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { pinLeft, unpinLeft } from '@igniteui/material-icons-extended';
 import { IgxGridToolbarActionsComponent } from './common';
@@ -45,7 +45,13 @@ export class IgxGridToolbarComponent implements OnDestroy {
      * and an exporting is in progress.
      */
     @Input({ transform: booleanAttribute })
-    public showProgress = false;
+    public get showProgress(): boolean {
+        return this._showProgress();
+    }
+
+    public set showProgress(value: boolean) {
+        this._showProgress.set(value);
+    }
 
     /**
      * Gets/sets the grid component for the toolbar component.
@@ -97,6 +103,7 @@ export class IgxGridToolbarComponent implements OnDestroy {
 
     protected _grid: GridType;
     protected sub: Subscription;
+    private readonly _showProgress = signal(false);
 
     constructor() {
         this.iconService.addSvgIconFromText(pinLeft.name, pinLeft.value, 'imx-icons', true);

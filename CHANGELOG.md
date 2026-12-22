@@ -2,7 +2,7 @@
 
 All notable changes for each version of this project will be documented in this file.
 
-## 21.2.29
+## 21.2.31
 
 ### Behavioral Changes
 
@@ -19,6 +19,33 @@ All notable changes for each version of this project will be documented in this 
 - `IgxHierarchicalGridComponent`
     - The grid destroys the child grids of records that are no longer in its data, for example after remote paging, deleting a row or binding new records. Previously these child grids stayed alive, and kept receiving row island changes, until the root grid was destroyed (#17808). Records that filtering, paging or a collapsed row hides are still in the data and keep their child grids. With remote virtualization, when `totalItemCount` is set, the data holds only the loaded records, so the grid cannot tell a removed record from one that is not loaded. It keeps all its child grids until it is destroyed.
 
+## 21.2.30
+
+### Bug Fixes
+
+- `IgxGridToolbarExporterComponent`
+    - When an export ends, the export button is enabled and the toolbar progress bar is hidden right away, also in zoneless apps and in OnPush views. Previously both stayed until the next change detection, such as a click on a grid cell (#17853).
+- `IgxExcelExporterService`
+    - The export time of a grid with summaries grows in proportion to the number of rows. Previously it grew with the square of the row count, so a grid with 40,000 rows and summaries took about 2 minutes to export instead of a few seconds (#18114).
+- `IgxOverlayService`
+    - A modal overlay that is hidden in the same frame it is shown no longer shows its backdrop while it closes. Previously the backdrop appeared after the overlay was hidden and stayed until the close animation ended. In the grids, this left a grey backdrop over the rows after the loading indicator closed, when a grid with `autoGenerate`, such as a child grid of `IgxHierarchicalGridComponent` loaded on demand, got its data while `isLoading` was still `true` (#18008).
+
+## 21.2.29
+
+### Bug Fixes
+
+- `IgxQueryBuilderComponent`
+    - Dropping a condition dragged with the mouse on another condition no longer leaves a timer running, so the application becomes stable again (`ApplicationRef.isStable`, `fixture.whenStable()`). Destroying the query builder while a condition is dragged no longer throws `Cannot read properties of null (reading 'getBoundingClientRect')` (#17804).
+- `IgxForOfDirective`
+    - In Safari, the horizontal scrollbar of a horizontally virtualized `igxFor` is now visible and usable when the list first renders. Previously it was collapsed until change detection ran again.
+- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
+    - **Behavioral Change** - `promptChar` rejects a mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), an emoji or another character that takes two UTF-16 code units, and an empty value. The previous prompt character, `_` by default, stays in effect. Previously, with the mask `00/00` and the prompt `0`, a typed `0` was taken for an empty position and was dropped from the value (#17817).
+    - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.
+- `IgxDateTimeEditorDirective`
+    - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
+- `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`, `IgxPivotGridComponent`
+    - In a shadow root, such as the shadow root of a component with `ViewEncapsulation.ShadowDom` or of a custom element, vertical scrolling and the filter row now work. Previously, in a grid that renders more than 100 cells, each scroll threw `Cannot read properties of null (reading 'scrollTop')` and the rows did not follow the scrollbar. Text typed in the filter row threw an error and did not filter the grid (#17860).
+
 ## 21.2.28
 
 ### Bug Fixes
@@ -28,19 +55,12 @@ All notable changes for each version of this project will be documented in this 
 - `IgxComboComponent`, `IgxSimpleComboComponent`
     - The default "Add item" button no longer takes the background or outline of a focused list item when it is reached with the keyboard. It shows the focus state of a flat button instead (#17992).
     - In `IgxSimpleComboComponent`, "Add item" no longer appears focused before it is reached with the keyboard, for example right after typing text that matches no item or when the list reopens (#17992).
-- `IgxForOfDirective`
-    - In Safari, the horizontal scrollbar of a horizontally virtualized `igxFor` is now visible and usable when the list first renders. Previously it was collapsed until change detection ran again.
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
     - Auto-sizing columns with `width="auto"` no longer throws when a column group is partly scrolled out of view and one of its child columns with a cell template has no rendered cells. Such a column is now measured when it is scrolled into view.
 - `provideIgniteIntl()`
     - The US time zone abbreviations `UT`, `EDT`, `CST`, `CDT`, `MDT`, `PST` and `PDT`, in any letter case, are formatted with fixed offsets, as with the Angular date pipe. This applies to date formatting such as `IColumnPipeArgs.timezone` and the date pipe. A format that shows the zone shows the offset, such as `GMT-8` for `PST`. Previously `UT`, `EDT`, `CDT`, `MDT` and `PDT` produced the unformatted date text, and `CST` and `PST` were shifted by daylight saving time. `EST` and `MST` are formatted as before (#18031).
 - `IgxMaskDirective`
     - No mask position accepts an emoji or another character that takes two UTF-16 code units. Previously such a character was written into one position, which made the masked text longer than the mask and left the caret in the middle of the character (#17818).
-- `IgxMaskDirective`, `IgxDateTimeEditorDirective`
-    - **Behavioral Change** - `promptChar` rejects a mask rule character (`0`, `9`, `#`, `L`, `?`, `A`, `a`, `&`, `C`), an emoji or another character that takes two UTF-16 code units, and an empty value. The previous prompt character, `_` by default, stays in effect. Previously, with the mask `00/00` and the prompt `0`, a typed `0` was taken for an empty position and was dropped from the value (#17817).
-    - `promptChar` returns the one character in use. Previously it returned the whole text that was set, such as `* @#`, while the mask used the first character.
-- `IgxDateTimeEditorDirective`
-    - A `promptChar` that is special in a regular expression is read as that character. Previously `[`, `(`, `*` or `+` threw an error when the typed date was read, and with `.` the typed digits were dropped.
 
 ## 21.2.27
 

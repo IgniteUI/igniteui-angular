@@ -371,11 +371,16 @@ export class IgxGridFilteringRowComponent implements OnInit, AfterViewInit, OnDe
             return;
         }
 
-        // The 'iskeyPressed' flag is needed for a case in IE, because the input event is fired on focus and for some reason,
-        // when you have a japanese character as a placeholder, on init the value here is empty string .
-        const target = eventArgs.target;
         if (this.column.dataType === GridColumnDataType.DateTime) {
             this.value = eventArgs;
+            return;
+        }
+        // The 'iskeyPressed' flag is needed for a case in IE, because the input event is fired on focus and for some reason,
+        // when you have a japanese character as a placeholder, on init the value here is empty string .
+        // Read the input, not the event target: the debounced call runs after the dispatch, when the browser
+        // has cleared the target of an event in a shadow tree.
+        const target = this.input?.nativeElement;
+        if (!target) {
             return;
         }
         if (this.platform.isEdge && target.type !== 'number'

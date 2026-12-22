@@ -210,6 +210,7 @@ export interface OverlayInfo {
     transformY?: number;
     event?: Event;
     wrapperElement?: HTMLElement;
+    modalClassesFrame?: number;
     size?: string;
 }
 

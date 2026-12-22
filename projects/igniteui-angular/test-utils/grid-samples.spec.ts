@@ -1,4 +1,4 @@
-import { Component, TemplateRef, ViewChild, Input, AfterViewInit, QueryList, ViewChildren, OnInit } from '@angular/core';
+import { Component, TemplateRef, ViewChild, Input, AfterViewInit, QueryList, ViewChildren, OnInit, ViewEncapsulation, ElementRef, inject } from '@angular/core';
 
 import {
     BasicGridComponent, BasicGridSearchComponent, GridAutoGenerateComponent,
@@ -2894,4 +2894,48 @@ export class CollapsibleGroupWithExplicitChildWidthsComponent {
     @ViewChild(IgxGridComponent, { read: IgxGridComponent, static: true })
     public grid: IgxGridComponent;
     public data = SampleTestData.contactInfoDataFull();
+}
+
+/**
+ * Renders the grid in the open shadow root of the component, inside `@if`.
+ * The styles of the page, including the theme, are copied to the shadow root, as an application adds its theme there.
+ */
+@Component({
+    selector: 'igx-grid-shadow-root',
+    template: `
+    @if (showGrid) {
+        <igx-grid #grid [data]="data" height="300px" width="600px" [autoGenerate]="true" [allowFiltering]="true"></igx-grid>
+    }`,
+    encapsulation: ViewEncapsulation.ShadowDom,
+    imports: [IgxGridComponent]
+})
+export class IgxGridInShadowRootComponent {
+    @ViewChild(IgxGridComponent)
+    public grid: IgxGridComponent;
+    public showGrid = true;
+    public data = Array.from({ length: 200 }, (_row, rowIndex) => {
+        const record: Record<string, number | string> = { ID: rowIndex };
+        for (let col = 0; col < 10; col++) {
+            record[`Col${col}`] = `r${rowIndex}c${col}`;
+        }
+        return record;
+    });
+
+    constructor() {
+        const root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.shadowRoot;
+        const sheets: CSSStyleSheet[] = [];
+        for (const sheet of Array.from(document.styleSheets)) {
+            let rules: CSSRuleList;
+            try {
+                rules = sheet.cssRules;
+            } catch {
+                // The rules of a stylesheet from another origin, such as a font, cannot be read.
+                continue;
+            }
+            const copy = new CSSStyleSheet();
+            copy.replaceSync(Array.from(rules, rule => rule.cssText).join('\n'));
+            sheets.push(copy);
+        }
+        root.adoptedStyleSheets = [...sheets, ...root.adoptedStyleSheets];
+    }
 }
