@@ -38,6 +38,7 @@
 | Version | Date | Notes |
 |---|---|---|
 | 1 | 2026-12-03 | Moved from the wiki (IgxForOfDirective-specification) and updated to the current implementation (22.4.0) |
+| 2 | 2026-12-21 | Documented the scroll position on vertical size changes after `scrollTo()` and at the end of the items (#17805) |
 
 ## Overview
 
@@ -136,6 +137,7 @@ The parent of the directive should have the container size, `overflow: hidden` a
 ### Item sizes
 
 - **Vertical**: `igxForItemSize` is the initial size of each item. After the items render, their height plus vertical borders and margins is measured, and the item sizes, the scrollbar and the scroll position are updated. When the rendered items change size, they are measured again.
+- **Scroll position on vertical size changes**: the current scroll position is used, also right after a call to `scrollTo()` or another scroll method, before the browser reports the scroll. When `scrollTo()` scrolled an item to the end of the view, the scroll position is adjusted so that the item stays at the end of the view. Otherwise, when the changed sizes put the scroll position at the end of the items, the view is kept at the end. A scroll that the user starts, with the scrollbar, the mouse wheel or a touch pan, cancels the adjustment for the item of `scrollTo()`.
 - **Horizontal**: the size of each item is the numeric value of its `igxForSizePropName` property (`width` by default), or `igxForItemSize` when the item has no numeric value. Rendered items are measured too, with horizontal borders and margins.
 
 ### Data changes
