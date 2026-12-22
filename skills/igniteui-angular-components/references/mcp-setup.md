@@ -22,7 +22,7 @@ From the project root:
 npx -y igniteui-cli ai-config
 ```
 
-This configures **both** the `igniteui-cli` and `igniteui-theming` MCP servers, copies the Ignite UI Agent Skills into the project, and preserves any existing server entries in the config files. Inline options such as `--agents claude copilot` and `--assistants generic cursor` select which agents and editors to configure. `generic` writes `.mcp.json` in the workspace root, which VS Code, Claude Code and GitHub Copilot read.
+This configures **both** the `igniteui-cli` and `igniteui-theming` MCP servers, copies the Ignite UI Agent Skills into the project, and preserves any existing server entries in the config files. Inline options such as `--agents claude copilot` and `--assistants generic cursor` select which agents and editors to configure. `generic` writes `.mcp.json` in the workspace root, which VS Code, Claude Code and GitHub Copilot read. `antigravity` writes `.agents/mcp_config.json`, which Antigravity reads, and `.gemini/settings.json`, which Gemini CLI reads; `gemini` is still accepted and writes the same files.
 
 When `igniteui-cli` is installed globally (`npm install -g igniteui-cli`), use `ig ai-config` instead.
 
@@ -70,6 +70,10 @@ claude mcp add igniteui-cli -- npx -y igniteui-cli mcp
   }
 }
 ```
+
+### Antigravity — `.agents/mcp_config.json`
+
+Add the same `mcpServers` entry as shown for Cursor above. Gemini CLI reads `.gemini/settings.json`, which takes the same entry.
 
 ### Claude Desktop
 
