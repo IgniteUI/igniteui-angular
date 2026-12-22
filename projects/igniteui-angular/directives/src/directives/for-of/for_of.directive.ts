@@ -296,7 +296,7 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
     protected destroy$ = new Subject<any>();
 
     private _totalItemCount: number = null;
-    protected _adjustToIndex;
+    protected _adjustToIndex: number = null;
     // Start properties related to virtual size handling due to browser limitation
     /** Maximum size for an element of the browser. */
     private _maxSize;
@@ -375,6 +375,8 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
     }
     public set scrollPosition(val: number) {
         if (val === this.scrollComponent.scrollAmount) {
+            // Nothing scrolls, so no scroll event follows to take the flag of a scroll that the directive started.
+            this._bScrollInternal = false;
             return;
         }
         if (this.igxForScrollOrientation === 'horizontal' && this.scrollComponent) {
@@ -932,7 +934,7 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
                 this.scrollComponent.cdr.detectChanges();
             }
             const scrToBottom = this._isScrolledToBottom(scrollPosition) && !this.dc.instance.notVirtual &&
-                (!this._adjustToIndex ||
+                (this._adjustToIndex === null ||
                     this._adjustToIndex === (this.isRemote ? this.totalItemCount : this.igxForOf.length) - 1);
             if (scrToBottom && !this._isAtBottomIndex) {
                 const containerSize = parseFloat(this.igxForContainerSize);
@@ -944,7 +946,7 @@ export class IgxForOfDirective<T, U extends T[] = T[]> extends IgxForOfToken<T,U
                 this._adjustToIndex = null;
                 return;
             }
-            if (this._adjustToIndex) {
+            if (this._adjustToIndex !== null) {
                 // in case scrolled to specific index where after scroll heights are changed
                 // need to adjust the offsets so that item is last in view.
                 const updatesToIndex = this._adjustToIndex - this.state.startIndex + 1;

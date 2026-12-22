@@ -15,6 +15,8 @@ All notable changes for each version of this project will be documented in this 
 - `IgxForOfDirective`
     - A scroll with `scrollTo()`, for example to the first record with `Ctrl + Home` in a grid, stays where it was scrolled when the items in view change size before the scroll is handled. Previously, when the view had been at the end, or the size change brought the old position to the end, the items of the end were rendered again, also in grids whose row heights change after rendering, such as a hierarchical grid with child grids (#17805).
     - After `scrollTo()`, a scroll with the scrollbar, the mouse wheel or a touch pan keeps its position when the items in view change size later. Previously the scroll position was moved by the size change, as if the item of `scrollTo()` was still to be kept at the end of the view.
+    - A scroll with the scrollbar, the mouse wheel or a touch pan right after a `scrollTo()` call that did not scroll, for example to an item that was already at the end of the view, renders the items at the new scroll position. Previously the items of the previous position stayed rendered until the next scroll.
+    - After `scrollTo(0)` scrolls the end of a first item that is taller than the view to the end of the view, the end of the item stays there when the item changes size, as for the other items. Previously the scroll position did not change.
 
 ## 21.2.29
 
