@@ -18,6 +18,7 @@ const PIVOT_HEADER_ROW = 'igx-pivot-header-row';
 const HEADER_CELL_CSS_CLASS = '.igx-grid-th';
 const ACTIVE_CELL_CSS_CLASS = '.igx-grid-th--active';
 const CSS_CLASS_ROW_DIMENSION_CONTAINER = '.igx-grid__tbody-pivot-dimension';
+const CSS_CLASS_MRL_ROW_DIMENSION_CONTAINER = '.igx-grid__tbody-pivot-mrl-dimension';
 const CSS_CLASS_TBODY_CONTENT = '.igx-grid__tbody-content';
 
 describe('IgxPivotGrid - Keyboard navigation #pivotGrid', () => {
@@ -282,6 +283,53 @@ describe('IgxPivotGrid - Keyboard navigation #pivotGrid', () => {
             expect(firstHeader.nativeElement.getAttribute('role')).toBe('columnheader');
             activeCells = fixture.debugElement.queryAll(By.css(`${ACTIVE_CELL_CSS_CLASS}`));
             expect(activeCells.length).toBe(1);
+        });
+
+        it('should set aria-activedescendant to the active row header in any row group for horizontal row layout', async () => {
+            pivotGrid.pivotUI = { ...pivotGrid.pivotUI, rowLayout: PivotRowLayoutType.Horizontal };
+            fixture.detectChanges();
+            expect(pivotGrid.rowDimensionMrlRowsCollection.length).toBeGreaterThan(1);
+
+            const container = fixture.debugElement.query(By.css(CSS_CLASS_MRL_ROW_DIMENSION_CONTAINER));
+            const allHeaders = fixture.debugElement.queryAll(By.directive(IgxPivotRowDimensionHeaderComponent));
+            const firstHeader = allHeaders[0];
+            const lastHeader = allHeaders[allHeaders.length - 1];
+
+            UIInteractions.simulateClickAndSelectEvent(firstHeader);
+            fixture.detectChanges();
+            GridFunctions.verifyHeaderIsFocused(firstHeader.parent);
+            GridFunctions.verifyPivotElementActiveDescendant(container, firstHeader.nativeElement.id);
+
+            UIInteractions.triggerKeyDownEvtUponElem('End', container.nativeElement);
+            await nextFrame();
+            fixture.detectChanges();
+            GridFunctions.verifyHeaderIsFocused(lastHeader.parent);
+            GridFunctions.verifyPivotElementActiveDescendant(container, lastHeader.nativeElement.id);
+
+            UIInteractions.triggerKeyDownEvtUponElem('Home', container.nativeElement);
+            await nextFrame();
+            fixture.detectChanges();
+            GridFunctions.verifyHeaderIsFocused(firstHeader.parent);
+            GridFunctions.verifyPivotElementActiveDescendant(container, firstHeader.nativeElement.id);
+        });
+
+        it.each([
+            { rowLayout: PivotRowLayoutType.Horizontal, containerClass: CSS_CLASS_MRL_ROW_DIMENSION_CONTAINER },
+            { rowLayout: PivotRowLayoutType.Vertical, containerClass: CSS_CLASS_ROW_DIMENSION_CONTAINER }
+        ])('should remove aria-activedescendant when the data is cleared for $rowLayout row layout', ({ rowLayout, containerClass }) => {
+            pivotGrid.pivotUI = { ...pivotGrid.pivotUI, rowLayout };
+            fixture.detectChanges();
+
+            const container = fixture.debugElement.query(By.css(containerClass));
+            const firstHeader = fixture.debugElement.query(By.directive(IgxPivotRowDimensionHeaderComponent));
+            UIInteractions.simulateClickAndSelectEvent(firstHeader);
+            fixture.detectChanges();
+            GridFunctions.verifyPivotElementActiveDescendant(container, firstHeader.nativeElement.id);
+
+            fixture.componentInstance.data = [];
+            fixture.detectChanges();
+            expect(fixture.debugElement.query(By.directive(IgxPivotRowDimensionHeaderComponent))).toBeNull();
+            GridFunctions.verifyPivotElementActiveDescendant(container, null);
         });
 
         it('should allow navigating within the cells of the body', async () => {
