@@ -12,6 +12,11 @@ All notable changes for each version of this project will be documented in this 
     - The export time of a grid with summaries grows in proportion to the number of rows. Previously it grew with the square of the row count, so a grid with 40,000 rows and summaries took about 2 minutes to export instead of a few seconds (#18114).
 - `IgxOverlayService`
     - A modal overlay that is hidden in the same frame it is shown no longer shows its backdrop while it closes. Previously the backdrop appeared after the overlay was hidden and stayed until the close animation ended. In the grids, this left a grey backdrop over the rows after the loading indicator closed, when a grid with `autoGenerate`, such as a child grid of `IgxHierarchicalGridComponent` loaded on demand, got its data while `isLoading` was still `true` (#18008).
+- `IgxForOfDirective`
+    - A scroll with `scrollTo()`, for example to the first record with `Ctrl + Home` in a grid, stays where it was scrolled when the items in view change size before the scroll is handled. Previously, when the view had been at the end, or the size change brought the old position to the end, the items of the end were rendered again, also in grids whose row heights change after rendering, such as a hierarchical grid with child grids (#17805).
+    - After `scrollTo()`, a scroll with the scrollbar, the mouse wheel or a touch pan keeps its position when the items in view change size later. Previously the scroll position was moved by the size change, as if the item of `scrollTo()` was still to be kept at the end of the view.
+    - A scroll with the scrollbar, the mouse wheel or a touch pan right after a `scrollTo()` call that did not scroll, for example to an item that was already at the end of the view, renders the items at the new scroll position. Previously the items of the previous position stayed rendered until the next scroll.
+    - After `scrollTo(0)` scrolls the end of a first item that is taller than the view to the end of the view, the end of the item stays there when the item changes size, as for the other items. Previously the scroll position did not change.
 
 ## 22.3.3
 
