@@ -393,7 +393,7 @@ The pivot grid is styled with `grid-theme()`, the theme of `igx-grid`; the chips
 ### ARIA support
 
 - The host has `role="grid"`.
-- The body (`role="rowgroup"`, or `role="row"` when there are no records) and every row dimension column (`role="rowgroup"`) have `aria-activedescendant` pointing at the active cell or row dimension cell.
+- The body (`role="rowgroup"`, or `role="row"` when there are no records) and every row dimension column (`role="rowgroup"`) have `aria-activedescendant` pointing at the active cell or row dimension cell. In the horizontal row layout, one `role="rowgroup"` element contains all the row dimension columns, and its `aria-activedescendant` points at the active row dimension cell in any row group.
 - Row dimension cells have `role="rowheader"`; column headers and row dimension headers have `role="columnheader"`.
 - Rows have `aria-selected` when one of their row dimension values is selected.
 - A hidden row of the leaf column headers with `role="columnheader"` is rendered for screen readers; it is hidden with `aria-hidden` while a column header, a row dimension cell or a row dimension header is active.

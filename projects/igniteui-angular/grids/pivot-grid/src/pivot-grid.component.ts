@@ -2169,7 +2169,7 @@ export class IgxPivotGridComponent extends IgxGridBaseDirective implements OnIni
 
         const rowDimensions = this.rowDimensionContentCollection.length > 0 ?
             this.rowDimensionContentCollection.toArray() :
-            this.rowDimensionMrlComponent.rowDimensionContentCollection.toArray();
+            this.rowDimensionMrlRowsCollection.toArray().flatMap(row => row.rowDimensionContentCollection.toArray());
 
         const rowDimensionContentActive = rowDimensions.find(rd => rd && rd.headerGroups?.some(hg => hg.active));
         const activeHeader = rowDimensionContentActive?.headerGroups.toArray().find(hg => hg.active);

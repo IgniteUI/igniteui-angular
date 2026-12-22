@@ -89,6 +89,9 @@ All notable changes for each version of this project will be documented in this 
     - After a runtime theme change through `THEME_TOKEN`, an input group in an OnPush view, such as a grid cell editor or a combo in an OnPush component, updates its theme classes with its template. Previously it kept the classes of the theme it was first rendered in (#17991).
 - `IgxNavigationDrawerComponent`
     - `opened` and `closed` are emitted when the drawer finishes opening or closing. Previously a transition of the drawer content that ended first, such as a color change of an item on hover, emitted them early.
+- `IgxPivotGridComponent`
+    - In the horizontal row layout, the `aria-activedescendant` of the row headers' container points at the active row header in any row group. Previously the attribute was removed when the active header was outside the first group, such as the "All Products Total" summary (#17937).
+    - Clearing the data while a row header is active no longer throws an error.
 - `IgxSplitterComponent`
     - On a bar too short for the drag handle, the two expanders and the 48px gaps between them, the drag handle keeps 25% of the bar length and the gaps get narrower. Previously the gaps stayed 48px, so the handle shrank and the expanders touched the ends of the bar (#18013).
 
