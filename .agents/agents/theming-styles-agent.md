@@ -1,15 +1,14 @@
 ---
 name: theming-styles-agent
 description: Implements component theming and style changes for igniteui-angular, including in-repo SCSS, theme wiring, and style validation.
-tools:
-  - search/codebase
-  - read/readFile
-  - edit/editFiles
-  - edit/createFile
-  - execute/runTests
-  - read/problems
-  - read/terminalLastCommand
-  - web
+copilot:
+  tools:
+    - read
+    - search
+    - edit
+    - execute
+    - web
+  include-custom-instructions: true
 ---
 
 # Theming and Styles Agent

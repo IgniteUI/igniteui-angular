@@ -14,6 +14,8 @@ export class WorksheetData {
     private _hasSummaries!: boolean;
     private _isPivotGrid!: boolean;
     private _isTreeGrid!: boolean;
+    private _isGroupedGrid!: boolean;
+    private _maxLevel!: number;
 
     constructor(private _data: IExportRecord[],
                 public options: IgxExcelExporterOptions,
@@ -75,11 +77,11 @@ export class WorksheetData {
     }
 
     public get isGroupedGrid(): boolean {
-        return this._data.some(d => d.type === ExportRecordType.GroupedRecord);
+        return this._isGroupedGrid;
     }
 
     public get maxLevel(): number {
-        return [...new Set(this._data.map(item => item.level))].sort((a,b) => (a > b ? -1 : 1))[0];
+        return this._maxLevel;
     }
 
     public get multiColumnHeaderRows(): number {
@@ -101,6 +103,10 @@ export class WorksheetData {
         this._hasSummaries = this._data.filter(d => d.type === ExportRecordType.SummaryRecord).length > 0;
 
         this._isTreeGrid = this._data.filter(d => d.type === ExportRecordType.TreeGridRecord).length > 0;
+
+        // Computed once: the worksheet writer reads these for every row and summary cell.
+        this._isGroupedGrid = this._data.some(d => d.type === ExportRecordType.GroupedRecord);
+        this._maxLevel = [...new Set(this._data.map(item => item.level))].sort((a,b) => (a > b ? -1 : 1))[0];
 
         this._isPivotGrid = this.data[0]?.type === ExportRecordType.PivotGridRecord;
 

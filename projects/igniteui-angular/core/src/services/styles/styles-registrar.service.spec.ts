@@ -92,6 +92,121 @@ describe('IgxStylesRegistrar', () => {
             expect(style).toBeDefined();
             expect(document.adoptedStyleSheets.length).toBe(initialSheets.length);
         });
+
+        describe('with a host', () => {
+            let container: HTMLElement;
+
+            beforeEach(() => {
+                container = document.createElement('div');
+                document.body.appendChild(container);
+            });
+
+            afterEach(() => {
+                container.remove();
+            });
+
+            const hostInShadowRoot = () => {
+                const root = container.attachShadow({ mode: 'open' });
+                const host = document.createElement('div');
+                root.appendChild(host);
+                return { root, host };
+            };
+
+            it('should adopt the stylesheet into the shadow root of the host and into the document', () => {
+                const { root, host } = hostInShadowRoot();
+
+                TestBed.inject(IgxStylesRegistrar).register(Symbol('shadow'), '.igx-register-shadow { color: red; }', host);
+
+                const added = document.adoptedStyleSheets.slice(initialSheets.length);
+                expect(added.length).toBe(1);
+                expect(root.adoptedStyleSheets).toEqual([added[0]]);
+            });
+
+            it('should adopt the stylesheet into a shadow root once per id', () => {
+                const { root, host } = hostInShadowRoot();
+                const sibling = document.createElement('div');
+                root.appendChild(sibling);
+                const registrar = TestBed.inject(IgxStylesRegistrar);
+                const id = Symbol('shadow-once');
+
+                registrar.register(id, '.igx-register-shadow-once { color: red; }', host);
+                registrar.register(id, '.igx-register-shadow-once { color: red; }', sibling);
+
+                expect(root.adoptedStyleSheets.length).toBe(1);
+            });
+
+            it('should adopt an already registered stylesheet into a new shadow root', () => {
+                const registrar = TestBed.inject(IgxStylesRegistrar);
+                const id = Symbol('shadow-later');
+                registrar.register(id, '.igx-register-shadow-later { color: red; }');
+                const { root, host } = hostInShadowRoot();
+
+                registrar.register(id, '.igx-register-shadow-later { color: red; }', host);
+
+                const added = document.adoptedStyleSheets.slice(initialSheets.length);
+                expect(added.length).toBe(1);
+                expect(root.adoptedStyleSheets).toEqual([added[0]]);
+            });
+
+            it('should keep the stylesheets that the shadow root already has', () => {
+                const { root, host } = hostInShadowRoot();
+                const own = new CSSStyleSheet();
+                root.adoptedStyleSheets = [own];
+
+                TestBed.inject(IgxStylesRegistrar).register(Symbol('shadow-keep'), '.igx-register-shadow-keep { color: red; }', host);
+
+                expect(root.adoptedStyleSheets.length).toBe(2);
+                expect(root.adoptedStyleSheets[0]).toBe(own);
+            });
+
+            it('should adopt the stylesheet into the document only for a host in the document', () => {
+                const host = document.createElement('div');
+                container.appendChild(host);
+
+                TestBed.inject(IgxStylesRegistrar).register(Symbol('light'), '.igx-register-light { color: red; }', host);
+
+                expect(document.adoptedStyleSheets.length - initialSheets.length).toBe(1);
+            });
+
+            it('should adopt the stylesheet into the document only for a host that is not connected', () => {
+                const host = document.createElement('div');
+
+                TestBed.inject(IgxStylesRegistrar).register(Symbol('detached'), '.igx-register-detached { color: red; }', host);
+
+                expect(document.adoptedStyleSheets.length - initialSheets.length).toBe(1);
+            });
+
+            it('should append a style element to the document only outside the browser', () => {
+                TestBed.configureTestingModule({
+                    providers: [{ provide: PlatformUtil, useValue: { isBrowser: false } }]
+                });
+                const { root, host } = hostInShadowRoot();
+
+                TestBed.inject(IgxStylesRegistrar).register(Symbol('server-shadow'), '.igx-register-server-shadow { color: red; }', host);
+
+                const style = Array.from(document.head.querySelectorAll('style'))
+                    .find(s => s.textContent?.includes('.igx-register-server-shadow'));
+                style?.setAttribute('data-registrar-test', '');
+                expect(style).toBeDefined();
+                expect(root.adoptedStyleSheets.length).toBe(0);
+                expect(root.querySelector('style')).toBeNull();
+            });
+
+            it('should not look up the root of the host outside the browser', () => {
+                TestBed.configureTestingModule({
+                    providers: [{ provide: PlatformUtil, useValue: { isBrowser: false } }]
+                });
+                // The DOM of the server does not implement getRootNode.
+                const host = {} as Node;
+
+                expect(() => TestBed.inject(IgxStylesRegistrar)
+                    .register(Symbol('server-host'), '.igx-register-server-host { color: red; }', host)).not.toThrow();
+
+                Array.from(document.head.querySelectorAll('style'))
+                    .find(s => s.textContent?.includes('.igx-register-server-host'))
+                    ?.setAttribute('data-registrar-test', '');
+            });
+        });
     });
 
     describe('retain', () => {
