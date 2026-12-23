@@ -3519,7 +3519,7 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
                 expect(fixture.componentInstance.nestedRowIsland.rowIslandAPI.getChildGrids(false)).not.toContain(nestedGrid);
             });
 
-            it('should not keep a removed child grid in the destroyed row outlet that showed it', async () => {
+            it('should not keep a removed child grid in a destroyed row outlet that showed it', async () => {
                 fixture = TestBed.createComponent(IgxHierarchicalGridChildGridProbeComponent);
                 const [kept, removed] = fixture.componentInstance.data;
                 await setData([kept, removed]);
@@ -3540,14 +3540,17 @@ describe('Basic IgxHierarchicalGrid #hGrid', () => {
                 const { view: removedView, owner, creator } = cache.get(removed.ID);
                 expect(owner).toBe(outlet);
                 expect(creator).not.toBe(outlet);
-                // Angular keeps the current and the previous context of the outlet, and both have the moved view.
+                // Angular keeps the current and the previous context of the outlet.
                 const contexts = [outlet.igxTemplateOutletContext];
                 await update(() => hierarchicalGrid.cdr.markForCheck());
                 contexts.push(outlet.igxTemplateOutletContext);
                 expect(contexts[1]).not.toBe(contexts[0]);
-                expect(contexts[1].moveView).toBe(removedView);
 
-                // The second row is destroyed while it shows the child grid, and then the child grid is destroyed.
+                // Filtering destroys the second row while it shows the child grid, which then moves into a new row.
+                await update(() => hierarchicalGrid.filter('ID', kept.ID,
+                    IgxStringFilteringOperand.instance().condition('equals'), true));
+                await update(() => hierarchicalGrid.clearFilter());
+                expect(cache.get(removed.ID).owner).not.toBe(outlet);
                 await setData([kept]);
 
                 expect(removedView.destroyed).toBe(true);

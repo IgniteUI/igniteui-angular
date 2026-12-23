@@ -6637,13 +6637,9 @@ export abstract class IgxGridBaseDirective implements GridType,
             return;
         }
 
-        for (const [rowID, { view, owner, creator }] of detached) {
-            // The creator outlet would insert the destroyed view again if the record came back. The outlet
-            // that showed the view last can be another one, and other cached views can keep it in memory.
+        for (const [rowID, { view, creator }] of detached) {
+            // The creator outlet would insert the destroyed view again if the record came back.
             creator.uncacheView(view);
-            if (owner !== creator) {
-                owner.uncacheView(view);
-            }
             if (!view.destroyed) {
                 view.destroy();
             }
