@@ -39,6 +39,7 @@
 | Version | Date | Notes |
 |---|---|---|
 | 1 | 2026-12-04 | Moved from the wiki (igxPivotGrid-Specification) and updated to the current implementation (22.4.0) |
+| 2 | 2026-12-23 | Fixed `aria-activedescendant` in the horizontal row layout (#17937) |
 
 ## Overview
 
