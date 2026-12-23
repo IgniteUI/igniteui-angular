@@ -3,6 +3,7 @@ import {
     EmbeddedViewRef,
     Input,
     OnChanges,
+    OnDestroy,
     SimpleChange,
     SimpleChanges,
     TemplateRef,
@@ -20,7 +21,7 @@ import { IBaseEventArgs } from 'igniteui-angular/core';
     selector: '[igxTemplateOutlet]',
     standalone: true
 })
-export class IgxTemplateOutletDirective implements OnChanges {
+export class IgxTemplateOutletDirective implements OnChanges, OnDestroy {
     private readonly _viewContainerRef = inject(ViewContainerRef);
 
     /**
@@ -29,6 +30,9 @@ export class IgxTemplateOutletDirective implements OnChanges {
      * where the key is the template id and value is the embedded view for the related template.
      */
     private readonly _embeddedViewsMap: Map<string, Map<any, EmbeddedViewRef<any>>> = new Map();
+
+    /** The template IDs of the cached views, so a view is removed from the cache without searching for it. */
+    private readonly _cachedViewIds = new WeakMap<EmbeddedViewRef<any>, { type: string; id: any }>();
 
     private _viewRef!: EmbeddedViewRef<any>;
 
@@ -58,12 +62,11 @@ export class IgxTemplateOutletDirective implements OnChanges {
             case TemplateOutletAction.UseCachedView: this._useCachedView(cachedView); break;
             case TemplateOutletAction.UpdateViewContext: this._updateExistingContext(this.igxTemplateOutletContext); break;
         }
+    }
 
-        // Angular keeps the previous context until the next change, and with it the view that was moved in.
-        const previousContext = changes['igxTemplateOutletContext']?.previousValue;
-        if (previousContext?.moveView) {
-            previousContext.moveView = null;
-        }
+    public ngOnDestroy(): void {
+        // The grids keep destroyed outlets in their caches, and with them the view that an outlet showed last.
+        this._viewRef = null!;
     }
 
     public cleanCache(): void {
@@ -106,9 +109,8 @@ export class IgxTemplateOutletDirective implements OnChanges {
 
     /**
      * Removes a view from the cache without destroying it, so the outlet does not insert it again.
-     * Unlike `cleanView`, it finds the view itself rather than its template ID, because a reused view
+     * Unlike `cleanView`, it takes the view itself rather than its template ID, because a reused view
      * gets the new context, so its template ID can differ from the key it is cached under.
-     * The outlet also lets go of the view when it showed the view last and no longer holds it.
      *
      * @hidden @internal
      * @param view The view to remove.
@@ -119,24 +121,14 @@ export class IgxTemplateOutletDirective implements OnChanges {
      * ```
      */
     public uncacheView(view: EmbeddedViewRef<any>): void {
-        for (const collection of this._embeddedViewsMap.values()) {
-            for (const [id, cachedView] of collection) {
-                if (cachedView === view) {
-                    collection.delete(id);
-                }
-            }
-        }
-
-        if (this.hasAttachedView(view)) {
+        const templateId = this._cachedViewIds.get(view);
+        if (!templateId) {
             return;
         }
 
-        // The grid detaches the view of a destroyed row without the outlet, which then still references it.
-        if (this._viewRef === view) {
-            this._viewRef = null!;
-        }
-        if (this.igxTemplateOutletContext?.moveView === view) {
-            this.igxTemplateOutletContext.moveView = null;
+        const collection = this._embeddedViewsMap.get(templateId.type);
+        if (collection?.get(templateId.id) === view) {
+            collection.delete(templateId.id);
         }
     }
 
@@ -168,6 +160,7 @@ export class IgxTemplateOutletDirective implements OnChanges {
 
                 if (!resCollection.has(templateId.id)) {
                     resCollection.set(templateId.id, this._viewRef);
+                    this._cachedViewIds.set(this._viewRef, templateId);
                 }
             }
         }
@@ -177,6 +170,8 @@ export class IgxTemplateOutletDirective implements OnChanges {
         // using external view and inserting it in current view.
         const view = this.igxTemplateOutletContext['moveView'];
         const owner = this.igxTemplateOutletContext['owner'];
+        // The contexts outlive the move and would keep the view in memory after the grid destroys it.
+        this.igxTemplateOutletContext['moveView'] = null;
 
         if (view !== this._viewRef) {
             const viewIndex = owner._viewContainerRef.indexOf(view);
