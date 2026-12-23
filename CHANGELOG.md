@@ -2,6 +2,14 @@
 
 All notable changes for each version of this project will be documented in this file.
 
+## 22.3.5
+
+### Bug Fixes
+
+- `IgxPivotGridComponent`
+    - In the horizontal row layout, the `aria-activedescendant` of the row headers' container points at the active row header in any row group. Previously the attribute was removed when the active header was outside the first group, such as the "All Products Total" summary (#17937).
+    - Clearing the data while a row header is active no longer throws an error.
+
 ## 22.3.4
 
 ### Bug Fixes
