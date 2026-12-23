@@ -6497,8 +6497,9 @@ export abstract class IgxGridBaseDirective implements GridType,
         if (!detached.size || this.gridAPI.get_all_data().some(keepViewOf)) {
             return;
         }
+        // The data does not have the added rows and the changed primary keys of the pending transactions.
         if (this.transactions.enabled && this.transactions.getAggregatedChanges(true)
-            .some(transaction => transaction.type === TransactionType.ADD && keepViewOf(transaction.newValue))) {
+            .some(({ newValue }) => newValue && keepViewOf(newValue))) {
             return;
         }
 

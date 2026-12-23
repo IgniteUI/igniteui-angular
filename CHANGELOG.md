@@ -8,6 +8,7 @@ All notable changes for each version of this project will be documented in this 
 
 - `IgxGridComponent`
     - A record that leaves the data and comes back, for example after remote paging to another page and back, gets a new detail view. The state of its previous detail view, such as a checked checkbox, is lost. Previously the grid showed the previous detail view again.
+    - A record whose primary key is edited gets a new detail view. Previously it kept its detail view, unless batch editing was on.
 - `IgxHierarchicalGridComponent`
     - A record that leaves the data and comes back, for example after remote paging to another page and back, gets a new child grid. The state of its previous child grid, such as its sorting or expanded rows, is lost. Previously the grid showed the previous child grid again.
 
