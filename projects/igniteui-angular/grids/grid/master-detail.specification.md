@@ -36,6 +36,7 @@
 | Version | Date | Notes |
 |---|---|---|
 | 1 | 2026-12-04 | Moved from the wiki (Grid-Master-Detail) and updated to the current implementation (22.4.0) |
+| 2 | 2026-12-23 | The detail views of records that leave the data are destroyed (#17808) |
 
 ## Overview
 
@@ -162,7 +163,10 @@ There is no expand or collapse indicator in the header.
 
 - The detail row is added to the data view after paging, so detail rows do not count as records for paging and do not change the number of records per page.
 - `dataView` contains a record `{ detailsData: <master record> }` after each expanded master record. Row indexes (for example in `navigateTo`, `getRowByIndex` and `getCellByColumn`) count these detail rows.
-- A detail view keeps the state of its template when its row is scrolled out of view, paged out, filtered out or collapsed, and is shown again. The detail views are destroyed when the grid is destroyed.
+- A detail view keeps the state of its template while its master record is in the data of the grid. The row can be scrolled out of view, on another page with local paging, filtered out, collapsed or in a collapsed group. With batch editing, a row with pending changes, such as an added row or a row with a new key, keeps its detail view too.
+- When a record leaves the data, for example because its row is deleted, other data is bound or remote paging loads another page, its detail view is destroyed. A record that comes back gets a new detail view, with the initial state of the template. Records are matched by row identifier, so with `primaryKey` a new object with the same key keeps the detail view, and a record whose key is edited gets a new one.
+- With remote virtualization (`totalItemCount`), the data holds only the loaded records, so the detail views of records that leave it are kept.
+- All detail views are destroyed when the grid is destroyed.
 
 ### Feature integration
 
@@ -277,6 +281,7 @@ Master-detail has no right-to-left specific logic.
 | No header indicator | There is no built-in UI to expand or collapse all rows. Use `expandAll()` and `collapseAll()`. |
 | Tab inside details | Focus moves through the template in DOM order, as the browser does. Elements of detail rows that are virtualized out of view are not in the DOM and cannot receive focus. |
 | Row indexes | Row indexes in the data view count the detail rows. |
+| Remote virtualization | When `totalItemCount` is set, the detail views of removed records are kept until the grid is destroyed. |
 | Unique identifiers | With `primaryKey`, the key values must be unique; without it, the states are kept by record reference, so replacing the record objects resets their state. |
 
 ## References
