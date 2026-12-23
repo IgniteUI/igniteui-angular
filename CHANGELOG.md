@@ -56,6 +56,7 @@ All notable changes for each version of this project will be documented in this 
     - `Tab` combined with `Ctrl` or `Meta` no longer moves the focus inside the focus trap. The browser default runs. Previously the focus trap ignored these modifiers and handled the keys as `Tab` or `Shift` + `Tab`. Browsers and operating systems usually use these combinations themselves, so they rarely reach the page. `Option` + `Tab`, which Safari uses to move the focus to links, is still trapped.
 - `IgxGridComponent`
     - A record that leaves the data and comes back, for example after remote paging to another page and back, gets a new detail view. The state of its previous detail view, such as a checked checkbox, is lost. Previously the grid showed the previous detail view again.
+    - A record whose primary key is edited gets a new detail view. Previously it kept its detail view, unless batch editing was on.
 - `IgxHierarchicalGridComponent`
     - A record that leaves the data and comes back, for example after remote paging to another page and back, gets a new child grid. The state of its previous child grid, such as its sorting or expanded rows, is lost. Previously the grid showed the previous child grid again.
 - `IgxDragDirective`
@@ -81,7 +82,6 @@ All notable changes for each version of this project will be documented in this 
 - `IgxGridComponent`
     - The grid destroys the detail views of records that are no longer in its data, for example after remote paging, deleting a row or binding new records. Previously these views and the components in them stayed alive until the grid was destroyed (#17808). Records that filtering, paging or a collapsed group hides are still in the data and keep their detail views. With remote virtualization, when `totalItemCount` is set, the data holds only the loaded records, so the grid cannot tell a removed record from one that is not loaded. It keeps all detail views until it is destroyed, as before.
     - A detail view is no longer reused for another record when the data changes, so a record no longer shows the state of another record's detail, such as a checked checkbox.
-    - A record whose primary key is edited gets a new detail view. Previously it kept its detail view, unless batch editing was on.
 - `IgxHierarchicalGridComponent`
     - The grid destroys the child grids of records that are no longer in its data, for example after remote paging, deleting a row or binding new records. Previously these child grids stayed alive, and kept receiving row island changes, until the root grid was destroyed (#17808). Records that filtering, paging or a collapsed row hides are still in the data and keep their child grids. With remote virtualization, when `totalItemCount` is set, the data holds only the loaded records, so the grid cannot tell a removed record from one that is not loaded. It keeps all its child grids until it is destroyed.
 - `IgxGridComponent`, `IgxTreeGridComponent`, `IgxHierarchicalGridComponent`
