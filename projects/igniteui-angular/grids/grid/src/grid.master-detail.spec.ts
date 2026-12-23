@@ -1479,6 +1479,33 @@ describe('IgxGrid Master Detail #grid', () => {
             expect(renderedDetailViews()).toBe(3);
             expect(aliveDetailViews()).toBe(3);
         });
+
+        it('Should keep the detail view of a row with a primary key changed in a transaction', async () => {
+            await createProbeGrid(component => {
+                component.batchEditing = true;
+                component.data = component.data.slice(0, 3);
+            });
+            const [record] = fix.componentInstance.data;
+            grid.updateRow({ ...record, ID: 'NEW' }, record.ID);
+            fix.detectChanges();
+            await fix.whenStable();
+            expect(renderedDetailViews()).toBe(3);
+
+            grid.collapseRow('NEW');
+            fix.detectChanges();
+            await fix.whenStable();
+            expect(renderedDetailViews()).toBe(2);
+            const created = DetailProbeComponent.created;
+
+            // The data still has the old key.
+            await setData([...fix.componentInstance.data]);
+            grid.expandRow('NEW');
+            fix.detectChanges();
+            await fix.whenStable();
+
+            expect(DetailProbeComponent.created).toBe(created);
+            expect(renderedDetailViews()).toBe(3);
+        });
     });
 });
 
