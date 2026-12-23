@@ -33,6 +33,7 @@
 | Version | Date | Notes |
 |---|---|---|
 | 1 | 2026-12-04 | Moved from the wiki (Hierarchical-Grid-Specification) and updated to the current implementation (22.4.0) |
+| 2 | 2026-12-23 | The child grids of records that leave the data are destroyed (#17808) |
 
 ## Overview
 
@@ -119,6 +120,7 @@ public onGridCreated(event: IGridCreatedEventArgs) {
 <igx-row-island key="Orders" [autoGenerate]="true" (gridCreated)="onGridCreated($event)"></igx-row-island>
 ```
 
+- **Lifetime of the child grids.** A child grid keeps its state while its parent record is in the data of the parent grid. The parent row can be scrolled out of view, on another page with local paging, filtered out or collapsed. When the record leaves the data, for example because its row is deleted, other data is bound or remote paging loads another page, its child grids and the child grids in them are destroyed. A record that comes back gets new child grids with the settings of their row islands, and `gridCreated` is emitted for them. Records are matched by row ID, so with `primaryKey` a new object with the same key keeps its child grids.
 - **Expansion.** `expansionStates` holds the rows whose state differs from the default; the default is `expandChildren` (`false`). Setting `expandChildren` clears `expansionStates`. Setting `expandChildren` on a row island sets it on all its child grids. `expandAll()` and `collapseAll()` change the default state and clear `expansionStates`. `expandRow`, `collapseRow`, `toggleRow` and the cancelable `rowToggle` event come from the [shared grid API](../grid/specification.md). The row ID is the primary key value, or the data record when `primaryKey` is not set.
 - **Child grid outputs.** A row island emits the outputs of its child grids, except `rendered` and the `<input>Change` outputs of two-way bound inputs, with `owner` set to the child grid. The outputs of the columns of a child grid are emitted by the matching column of the row island as `{ args, owner }`.
 - **Toolbar and paginator.** A row island can define a toolbar and a paginator for each of its child grids, with `*igxGridToolbar` and `*igxPaginator` templates inside it or with the `toolbarTemplate` and `paginatorTemplate` inputs. The template context `$implicit` is the child grid.
@@ -270,7 +272,7 @@ The expand indicator, the child grid indentation and the highlight bar use logic
 | Group by | The grid Group By feature is not available. |
 | Multi-row layouts | Column layouts (`igx-column-layout`) and their child columns are ignored. |
 | Row island keys | Each row island of a level needs a unique `key`. |
-| Remote virtualization | When `totalItemCount` is set, the grid does not add child grid records to its data view. |
+| Remote virtualization | When `totalItemCount` is set, the grid does not add child grid records to its data view, and the child grids of removed records are kept until the grid is destroyed. |
 | Child data | For a parent record without data in a row island `key` field, an empty array is set on that field of the record. |
 | Mouse-only buttons | The row expand indicator and the header expand all / collapse all button are not focusable; use `Alt` + arrow keys to expand and collapse rows. |
 | Search | Search does not cross grid boundaries. |
