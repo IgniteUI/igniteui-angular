@@ -163,8 +163,8 @@ There is no expand or collapse indicator in the header.
 
 - The detail row is added to the data view after paging, so detail rows do not count as records for paging and do not change the number of records per page.
 - `dataView` contains a record `{ detailsData: <master record> }` after each expanded master record. Row indexes (for example in `navigateTo`, `getRowByIndex` and `getCellByColumn`) count these detail rows.
-- A detail view keeps the state of its template while its master record is in the data of the grid. The row can be scrolled out of view, on another page with local paging, filtered out, collapsed or in a collapsed group. A row added with batch editing keeps its detail view also before it is committed.
-- When a record leaves the data, for example because its row is deleted, other data is bound or remote paging loads another page, its detail view is destroyed. A record that comes back gets a new detail view, with the initial state of the template. Records are matched by row identifier, so with `primaryKey` a new object with the same key keeps the detail view.
+- A detail view keeps the state of its template while its master record is in the data of the grid. The row can be scrolled out of view, on another page with local paging, filtered out, collapsed or in a collapsed group. With batch editing, a row with pending changes, such as an added row or a row with a new key, keeps its detail view too.
+- When a record leaves the data, for example because its row is deleted, other data is bound or remote paging loads another page, its detail view is destroyed. A record that comes back gets a new detail view, with the initial state of the template. Records are matched by row identifier, so with `primaryKey` a new object with the same key keeps the detail view, and a record whose key is edited gets a new one.
 - With remote virtualization (`totalItemCount`), the data holds only the loaded records, so the detail views of records that leave it are kept.
 - All detail views are destroyed when the grid is destroyed.
 
