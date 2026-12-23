@@ -3,6 +3,7 @@ import {
     EmbeddedViewRef,
     Input,
     OnChanges,
+    OnDestroy,
     SimpleChange,
     SimpleChanges,
     TemplateRef,
@@ -20,7 +21,7 @@ import { IBaseEventArgs } from 'igniteui-angular/core';
     selector: '[igxTemplateOutlet]',
     standalone: true
 })
-export class IgxTemplateOutletDirective implements OnChanges {
+export class IgxTemplateOutletDirective implements OnChanges, OnDestroy {
     private readonly _viewContainerRef = inject(ViewContainerRef);
 
     /**
@@ -29,6 +30,9 @@ export class IgxTemplateOutletDirective implements OnChanges {
      * where the key is the template id and value is the embedded view for the related template.
      */
     private readonly _embeddedViewsMap: Map<string, Map<any, EmbeddedViewRef<any>>> = new Map();
+
+    /** The template IDs of the cached views, so a view is removed from the cache without searching for it. */
+    private readonly _cachedViewIds = new WeakMap<EmbeddedViewRef<any>, { type: string; id: any }>();
 
     private _viewRef!: EmbeddedViewRef<any>;
 
@@ -60,6 +64,11 @@ export class IgxTemplateOutletDirective implements OnChanges {
         }
     }
 
+    public ngOnDestroy(): void {
+        // The grids keep destroyed outlets in their caches, and with them the view that an outlet showed last.
+        this._viewRef = null!;
+    }
+
     public cleanCache(): void {
         for (const collection of this._embeddedViewsMap.values()) {
             for (const item of collection.values()) {
@@ -80,6 +89,46 @@ export class IgxTemplateOutletDirective implements OnChanges {
         if (view) {
             view.destroy();
             this._embeddedViewsMap.get(templateId.type).delete(templateId.id);
+        }
+    }
+
+    /**
+     * Checks whether a view is inserted in the outlet.
+     *
+     * @hidden @internal
+     * @param view The view to look for.
+     * @returns `true` when the view is in the outlet's view container.
+     * @example
+     * ```typescript
+     * const attached = outlet.hasAttachedView(view);
+     * ```
+     */
+    public hasAttachedView(view: EmbeddedViewRef<any>): boolean {
+        return this._viewContainerRef.indexOf(view) !== -1;
+    }
+
+    /**
+     * Removes a view from the cache without destroying it, so the outlet does not insert it again.
+     * Unlike `cleanView`, it takes the view itself rather than its template ID, because a reused view
+     * gets the new context, so its template ID can differ from the key it is cached under.
+     *
+     * @hidden @internal
+     * @param view The view to remove.
+     * @example
+     * ```typescript
+     * outlet.uncacheView(view);
+     * view.destroy();
+     * ```
+     */
+    public uncacheView(view: EmbeddedViewRef<any>): void {
+        const templateId = this._cachedViewIds.get(view);
+        if (!templateId) {
+            return;
+        }
+
+        const collection = this._embeddedViewsMap.get(templateId.type);
+        if (collection?.get(templateId.id) === view) {
+            collection.delete(templateId.id);
         }
     }
 
@@ -111,6 +160,7 @@ export class IgxTemplateOutletDirective implements OnChanges {
 
                 if (!resCollection.has(templateId.id)) {
                     resCollection.set(templateId.id, this._viewRef);
+                    this._cachedViewIds.set(this._viewRef, templateId);
                 }
             }
         }
@@ -120,6 +170,8 @@ export class IgxTemplateOutletDirective implements OnChanges {
         // using external view and inserting it in current view.
         const view = this.igxTemplateOutletContext['moveView'];
         const owner = this.igxTemplateOutletContext['owner'];
+        // The contexts outlive the move and would keep the view in memory after the grid destroys it.
+        this.igxTemplateOutletContext['moveView'] = null;
 
         if (view !== this._viewRef) {
             const viewIndex = owner._viewContainerRef.indexOf(view);
