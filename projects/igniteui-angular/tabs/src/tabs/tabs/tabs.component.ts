@@ -25,6 +25,9 @@ export type IgxTabsAlignment = (typeof IgxTabsAlignment)[keyof typeof IgxTabsAli
 /** @hidden */
 let NEXT_TAB_ID = 0;
 
+/** Time in ms without a scroll event, after which the headers are taken to have stopped scrolling. */
+const FOCUS_SCROLL_SETTLE_TIME = 100;
+
 /**
  * Tabs component is used to organize or switch between similar data sets.
  *
@@ -132,6 +135,10 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
 
     private _tabAlignment: string | IgxTabsAlignment = 'start';
     private _resizeObserver: ResizeObserver;
+    private _focusFrame = 0;
+    private _focusScrollTimer: ReturnType<typeof setTimeout> | undefined;
+    private _focusScrollListener: (() => void) | null = null;
+    private _pointerFocus = false;
 
     /** @hidden @internal */
     public override ngAfterViewInit(): void {
@@ -155,6 +162,7 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
 
         this.ngZone.runOutsideAngular(() => {
             this._resizeObserver?.disconnect();
+            this.stopFocusScrollRestore();
         });
     }
 
@@ -184,6 +192,41 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
             'igx-tabs__header-scroll--center': this.tabAlignment === 'center',
             'igx-tabs__header-scroll--justify': this.tabAlignment === 'justify',
         };
+    }
+
+    /** @hidden @internal */
+    public onViewPortPointerDown(): void {
+        // A press focuses the element under the pointer, and the browser does not scroll to it.
+        // Scrolling the headers then would move the element away from the pointer before the
+        // release, so that the click does not happen. The press is over in the next task.
+        this._pointerFocus = true;
+        this.ngZone.runOutsideAngular(() => setTimeout(() => this._pointerFocus = false));
+    }
+
+    /** @hidden @internal */
+    public onHeaderFocusIn(event: FocusEvent): void {
+        // Focusing a header that is out of view lets the browser scroll the viewport, which leaves
+        // the tracked offset behind. Scrolling to the header brings the offset, the scroll position
+        // and the scroll buttons back in line with the header the browser scrolled into view.
+        const path = event.composedPath();
+        const header = this.items
+            .map(item => item.headerComponent.nativeElement)
+            .find(element => path.includes(element));
+        if (!header || this._pointerFocus) {
+            return;
+        }
+
+        // A header wider than the viewport is scrolled to its start, which can hide a control
+        // in it, so for a focused control of such a header the control is scrolled into view.
+        const target = path[0];
+        const viewPortWidth = this.viewPort.nativeElement.offsetWidth;
+        if (target instanceof Element && target !== header && header.offsetWidth > viewPortWidth) {
+            this.scrollToDescendant(target);
+        } else {
+            this.scrollToRange(this.getElementOffset(header), header.offsetWidth);
+        }
+
+        this.restoreOffsetAfterFocusScroll();
     }
 
     /** @hidden */
@@ -242,22 +285,16 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
     }
 
     private scroll(scrollNext: boolean): void {
-        const tabsArray = this.items.toArray();
+        const headers = this.items.map(item => item.headerComponent.nativeElement);
 
-        for (let index = 0; index < tabsArray.length; index++) {
-            const tab = tabsArray[index];
-            const element = tab.headerComponent.nativeElement;
-            if (scrollNext) {
-                if (element.offsetWidth + this.getElementOffset(element) > this.viewPort.nativeElement.offsetWidth + this.offset) {
-                    this.scrollElement(element, scrollNext);
-                    break;
-                }
-            } else {
-                if (this.getElementOffset(element) >= this.offset) {
-                    this.scrollElement(tabsArray[index - 1].headerComponent.nativeElement, scrollNext);
-                    break;
-                }
-            }
+        // Scrolling back goes to the last header that starts before the offset, also when the offset
+        // is past the start of the last header, as after a control at the end of a wide header is focused
+        const header = scrollNext
+            ? headers.find(element => element.offsetWidth + this.getElementOffset(element) > this.viewPort.nativeElement.offsetWidth + this.offset)
+            : headers.filter(element => this.getElementOffset(element) < this.offset).pop();
+
+        if (header) {
+            this.scrollElement(header, scrollNext);
         }
     }
 
@@ -265,6 +302,80 @@ export class IgxTabsComponent extends IgxTabsDirective implements AfterViewInit,
         const viewPortWidth = this.viewPort.nativeElement.offsetWidth;
 
         this.offset = (scrollNext) ? element.offsetWidth + this.getElementOffset(element) - viewPortWidth : this.getElementOffset(element);
+        this.viewPort.nativeElement.scrollLeft = this.getOffset(this.offset);
+        this.updateScrollButtons();
+    }
+
+    /**
+     * Safari scrolls a focused element to the center or to an edge after focusin, in place of the
+     * scroll of the headers, also when the offset does not change. With smooth scrolling, that scroll
+     * can start after the next frame and last for several frames. Scrolling to the offset again in
+     * the next frame, and again once the headers stop scrolling, brings the headers there.
+     */
+    private restoreOffsetAfterFocusScroll(): void {
+        this.ngZone.runOutsideAngular(() => {
+            this.stopFocusScrollRestore();
+
+            this._focusFrame = requestAnimationFrame(() => {
+                this._focusFrame = 0;
+                this.viewPort.nativeElement.scrollLeft = this.getOffset(this.offset);
+            });
+
+            const viewPort = this.viewPort.nativeElement;
+            const restoreWhenStopped = () => {
+                clearTimeout(this._focusScrollTimer);
+                this._focusScrollTimer = setTimeout(() => {
+                    this.stopFocusScrollRestore();
+                    viewPort.scrollLeft = this.getOffset(this.offset);
+                }, FOCUS_SCROLL_SETTLE_TIME);
+            };
+            viewPort.addEventListener('scroll', restoreWhenStopped, { passive: true });
+            this._focusScrollListener = () => viewPort.removeEventListener('scroll', restoreWhenStopped);
+            // Started without a scroll event too, so that it ends when the headers do not scroll
+            restoreWhenStopped();
+        });
+    }
+
+    private stopFocusScrollRestore(): void {
+        if (this._focusFrame) {
+            cancelAnimationFrame(this._focusFrame);
+        }
+        this._focusFrame = 0;
+        clearTimeout(this._focusScrollTimer);
+        this._focusScrollTimer = undefined;
+        this._focusScrollListener?.();
+        this._focusScrollListener = null;
+    }
+
+    /** Scrolls the headers just enough to bring an element inside a header into view. */
+    private scrollToDescendant(element: Element): void {
+        // Measured against the headers wrapper like the headers are, so that the scroll position does not matter
+        const rect = element.getBoundingClientRect();
+        const wrapperElement = this.itemsWrapper.nativeElement;
+        const wrapper = wrapperElement.getBoundingClientRect();
+        // The rects include a transform of an ancestor, such as a scale, and the offsets and the scroll position do not
+        const scale = wrapper.width / wrapperElement.offsetWidth || 1;
+        const start = (isLeftToRight(this._element.nativeElement) ? rect.left - wrapper.left : wrapper.right - rect.right) / scale;
+        const end = start + rect.width / scale;
+
+        this.scrollToRange(Math.floor(start), Math.ceil(end) - Math.floor(start));
+    }
+
+    /**
+     * Scrolls the headers just enough to bring the range that starts at `start` into view,
+     * or to its start when the range is wider than the viewport.
+     */
+    private scrollToRange(start: number, width: number): void {
+        const viewPortWidth = this.viewPort.nativeElement.offsetWidth;
+
+        if (start < this.offset || width > viewPortWidth) {
+            this.offset = start;
+        } else if (start + width - (viewPortWidth + this.offset) > 1) {
+            this.offset = start + width - viewPortWidth;
+        } else {
+            return;
+        }
+
         this.viewPort.nativeElement.scrollLeft = this.getOffset(this.offset);
         this.updateScrollButtons();
     }
