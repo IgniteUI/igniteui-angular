@@ -20,6 +20,9 @@ A walkthrough of how to get started can be found [here](https://www.infragistics
 | `icon` | string | Set an icon for the badge from the material icons set. Will not be displayed if `value` for the badge is already set. |
 | `outlined` | boolean | Set whether the badge should have an outline. Default is `false`. |
 | `shape` | string | Set the shape of the badge to either `rounded` or `square`. Default is `rounded`. |
+| `role` | string | Set the `role` attribute of the badge. Default is `status`. |
+| `label` | string | Set the `aria-label` of the badge, its accessible name. Default is `badge`. |
+| `aria-label` | string | Alias of `label`. An `aria-label` set on the badge in a template becomes its accessible name. |
 
 # Examples
 
@@ -34,6 +37,12 @@ Using `igx-badge` as a dot indicator for notifications.
 ```html
 <igx-badge dot type="success"></igx-badge>
 <igx-badge dot outlined type="error"></igx-badge>
+```
+
+Giving the badge an accessible name.
+```html
+<igx-badge dot type="success" aria-label="Online"></igx-badge>
+<igx-badge type="error" value="3" label="3 new messages"></igx-badge>
 ```
 
 Using different badge types.
