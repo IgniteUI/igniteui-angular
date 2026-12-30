@@ -78,7 +78,7 @@ describe('Update 7.2.0', () => {
             extensions: expect.anything(),
             projects: expect.anything()
         }), appTree);
-        expect(tree.readContent('/testSrc/styles.scss')).toContain(addNormalize.scssImport);
+        expect(tree.readContent('/testSrc/styles.scss')).toContain(addNormalize.resetImport);
         expect(JSON.parse(tree.readContent('package.json'))).toEqual({
             dependencies: { 'minireset.css': '~0.0.4' }
         });

@@ -54,6 +54,11 @@
 ) {
     $_scope: if(is-root() or is-host(), '.ig-typography', '&');
 
+    // Layers rank by first appearance, so `ig.reset` must be named before the `ig.base` block below.
+    @at-root (without: all) {
+        @layer ig.reset, ig.base;
+    }
+
     #{$_scope} {
         @layer ig.base {
             @include _component-typography($type-scale, $exclude);
