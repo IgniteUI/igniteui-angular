@@ -56,7 +56,7 @@ import { IgxGridSummaryPipe } from './grid.summary.pipe';
 import { IgxGridGroupingPipe, IgxGridPagingPipe, IgxGridSortingPipe, IgxGridFilteringPipe, IgxGridCellMergePipe, IgxGridUnmergeActivePipe } from './grid.pipes';
 import { IgxGridRowComponent } from './grid-row.component';
 import { Observable, Subject } from 'rxjs';
-import { IForOfState, IgxButtonDirective, IgxForOfScrollSyncService, IgxForOfSyncService, IgxGridForOfDirective, IgxRippleDirective, IgxScrollInertiaDirective, IgxTemplateOutletDirective, IgxToggleDirective } from 'igniteui-angular/directives';
+import { IForOfState, IgxButtonDirective, IgxForOfScrollSyncService, IgxForOfSyncService, IgxGridForOfDirective, IgxRippleDirective, IgxScrollInertiaDirective, IgxTemplateOutletDirective, IgxToggleDirective, IViewChangeEventArgs } from 'igniteui-angular/directives';
 import { IgxCircularProgressBarComponent } from 'igniteui-angular/progressbar';
 import { IgxSnackbarComponent } from 'igniteui-angular/snackbar';
 import { IgxIconComponent } from 'igniteui-angular/icon';
@@ -461,7 +461,11 @@ export class IgxGridComponent extends IgxGridBaseDirective implements GridType, 
         return this.gridAPI as IgxGridAPIService;
     }
 
-    private childDetailTemplates: Map<any, any> = new Map();
+    /**
+     * The detail views by row ID. An entry holds the `view`, the `owner` outlet it is in or was last in,
+     * and the `creator` outlet that created it, which keeps the view in its own cache as well.
+     */
+    private childDetailTemplates = new Map<any, IViewChangeEventArgs & { creator: IgxTemplateOutletDirective }>();
 
     /**
      * @hidden @internal
@@ -930,8 +934,8 @@ export class IgxGridComponent extends IgxGridBaseDirective implements GridType, 
      */
     public getContext(rowData: any, rowIndex: number, pinned?: boolean): any {
         if (this.isDetailRecord(rowData)) {
-            const cachedData = this.childDetailTemplates.get(rowData.detailsData);
             const rowID = this.primaryKey ? rowData.detailsData[this.primaryKey] : rowData.detailsData;
+            const cachedData = this.childDetailTemplates.get(rowID);
             if (cachedData) {
                 const view = cachedData.view;
                 const tmlpOutlet = cachedData.owner;
@@ -974,7 +978,7 @@ export class IgxGridComponent extends IgxGridBaseDirective implements GridType, 
      */
     public viewCreatedHandler(args) {
         if (args.context.templateID.type === 'detailRow') {
-            this.childDetailTemplates.set(args.context.$implicit, args);
+            this.childDetailTemplates.set(args.context.templateID.id, { ...args, creator: args.owner });
         }
     }
 
@@ -984,9 +988,9 @@ export class IgxGridComponent extends IgxGridBaseDirective implements GridType, 
     public viewMovedHandler(args) {
         if (args.context.templateID.type === 'detailRow') {
             // view was moved, update owner in cache
-            const key = args.context.$implicit;
+            const key = args.context.templateID.id;
             const cachedData = this.childDetailTemplates.get(key);
-            cachedData.owner = args.owner;
+            cachedData!.owner = args.owner;
         }
     }
 
@@ -1032,10 +1036,10 @@ export class IgxGridComponent extends IgxGridBaseDirective implements GridType, 
         this.verticalScrollContainer.beforeViewDestroyed.pipe(takeUntil(this.destroy$)).subscribe((view) => {
             const rowData = view.context.$implicit;
             if (this.isDetailRecord(rowData)) {
-                const cachedData = this.childDetailTemplates.get(rowData.detailsData);
+                const cachedData = this.childDetailTemplates.get(this.gridAPI.get_row_id(rowData.detailsData));
                 if (cachedData) {
                     const tmlpOutlet = cachedData.owner;
-                    tmlpOutlet._viewContainerRef.detach(0);
+                    tmlpOutlet['_viewContainerRef'].detach(0);
                 }
             }
         });
@@ -1053,6 +1057,13 @@ export class IgxGridComponent extends IgxGridBaseDirective implements GridType, 
                 }
             });
         });
+    }
+
+    /**
+     * @hidden @internal
+     */
+    protected override get recordViews() {
+        return this.childDetailTemplates;
     }
 
     /**
